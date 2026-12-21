@@ -66,14 +66,26 @@ export const claudeCode: Backend = async (model, req) => {
   }
 };
 
-export function gameModel(provider: string, narrator?: string, small?: string) {
-  if (provider !== "codex" && provider !== "api" && provider !== "claude")
-    throw new Error("AIRPG_PROVIDER must be codex, api, or claude");
-  const backend = provider === "api" ? api : provider === "claude" ? claudeCode : codex;
-  const narratorModel = narrator ?? (provider === "claude" ? "sonnet" : luna);
+const PROVIDERS = ["codex", "api", "claude"] as const;
+const backendFor = (provider: string): Backend => provider === "api" ? api : provider === "claude" ? claudeCode : codex;
+const defaultModel = (provider: string) => provider === "claude" ? "sonnet" : luna;
+
+/** `adult` (AIRPG_ADULT_PROVIDER) sends intimate adult scenes, and their consistency check, to another
+ *  provider such as codex, so they can be written explicitly. Without it those scenes fade to black. */
+export function gameModel(provider: string, narrator?: string, small?: string, adult?: string, adultModel?: string) {
+  for (const p of [provider, ...(adult ? [adult] : [])])
+    if (!PROVIDERS.includes(p as (typeof PROVIDERS)[number])) throw new Error("AIRPG_PROVIDER and AIRPG_ADULT_PROVIDER must be codex, api, or claude");
+  const backend = backendFor(provider);
+  const narratorModel = narrator ?? defaultModel(provider);
   const smallModel = small ?? narratorModel;
-  const model: Model = async request => JSON.parse((await backend(request.tool.name === "narrate" ? narratorModel : smallModel, request)).text);
-  return { model, narrator: narratorModel, small: smallModel };
+  const adultBackend = adult ? backendFor(adult) : undefined;
+  const adultName = adult ? adultModel ?? defaultModel(adult) : undefined;
+  const model: Model = async request => {
+    if (request.mature && adultBackend && adultName) return JSON.parse((await adultBackend(adultName, request)).text);
+    return JSON.parse((await backend(request.tool.name === "narrate" ? narratorModel : smallModel, request)).text);
+  };
+  if (adultBackend && adult !== "claude") model.explicitAdult = true;
+  return { model, narrator: narratorModel, small: smallModel, adult: adultName };
 }
 
 export const api: Backend = async (model, req) => {

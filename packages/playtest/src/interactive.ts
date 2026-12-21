@@ -16,7 +16,7 @@ async function main() {
     return;
   }
   const provider = process.env.AIRPG_PROVIDER ?? "codex";
-  const { model, narrator, small } = gameModel(provider, process.env.AIRPG_MODEL, process.env.AIRPG_SMALL_MODEL);
+  const { model, narrator, small } = gameModel(provider, process.env.AIRPG_MODEL, process.env.AIRPG_SMALL_MODEL, process.env.AIRPG_ADULT_PROVIDER || undefined, process.env.AIRPG_ADULT_MODEL || undefined);
   const dir = resolve(process.env.AIRPG_DIR ?? ".airpg");
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const memory = new Memory(resolve(dir, "campaign.sqlite"));

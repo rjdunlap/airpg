@@ -26,3 +26,13 @@ it("uses an isolated, tool-free Claude session and accepts its structured respon
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+it("routes adult scenes to a separate provider only when one is set", () => {
+  expect(gameModel("claude").model.explicitAdult).toBeUndefined();
+  const routed = gameModel("claude", undefined, undefined, "codex");
+  expect(routed.model.explicitAdult).toBe(true);
+  expect(routed.adult).toBe("gpt-6-luna");
+  expect(routed.narrator).toBe("sonnet");
+  expect(gameModel("claude", undefined, undefined, "claude").model.explicitAdult).toBeUndefined();
+  expect(() => gameModel("claude", undefined, undefined, "grok")).toThrow(/AIRPG_ADULT_PROVIDER/);
+});

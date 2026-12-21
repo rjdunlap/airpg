@@ -110,7 +110,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
 
 export async function startGameServer() {
   const provider = process.env.AIRPG_PROVIDER ?? "codex";
-  const { model, narrator } = gameModel(provider, process.env.AIRPG_MODEL, process.env.AIRPG_SMALL_MODEL);
+  const { model, narrator } = gameModel(provider, process.env.AIRPG_MODEL, process.env.AIRPG_SMALL_MODEL, process.env.AIRPG_ADULT_PROVIDER || undefined, process.env.AIRPG_ADULT_MODEL || undefined);
   const token = randomBytes(24).toString("base64url");
   const app = createGameServer(model, resolve(process.env.AIRPG_DIR ?? ".airpg"), token);
   await app.recover();
