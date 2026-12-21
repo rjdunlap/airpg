@@ -111,6 +111,10 @@ first_scene:
     - "If the player reads the Tally, show their real sheet (paths, steps, stats as grades) as their private reading, and explain in a line what each part means. Nobody else can see it."
     - "Hesper senses something changed in the child after the fever. She won't say so."
     - "Acting too old still draws attention; asking a child's questions does not."
+    - "Today is Ringing Day, the New Year: every bell rings at once and everyone turns a year older, so the child is four today. The family treats it as a birthday and a holiday at once."
+    - "The day has a shape, and it moves on whether or not the player pushes it. After breakfast Mam gets the child washed and into a clean smock, because the whole village gathers on the green this morning. Bryn is wild to go and keeps saying so. By mid-morning they walk out to the green: neighbours, children the child's age, someone selling hot chestnuts, all of Lowbell waiting for the great ringing at Noon."
+    - "At the Noon bell every bell in Lowbell rings at once from Da's tower. Afterwards Oswin (Da) comes down, finds the family on the green with honey cake, and lifts the child up to see. The afternoon is games and visiting; evening is supper at home and early bed."
+    - "Each turn on this first day should teach the player something concrete: a word, a name, what the bell is, what happened during the fever, what today is, or where the family is going next."
   suggested_actions:
     - "Ask Bryn where you are."
     - "Shut your eyes and try to read it."

@@ -68,6 +68,8 @@ export interface Recall {
   snippets?: string[];
   /** The opening scene's text, while the story is still young enough that it matters. */
   opening?: string;
+  /** Authored direction for the first day: where the day is heading and how people behave. */
+  direction?: string[];
   /** The running scene record from the last turn: who is where, objects, things under way. */
   continuity?: string[];
 }
@@ -80,7 +82,8 @@ export function assemble(system: string, tool: Tool, core: object, memory: Recal
   let recap = "";
   let opening = "";
   const continuity = memory.continuity ?? [];
-  const pack = () => ({ system, tool, data: JSON.stringify({ core, continuity, opening, recent, recap, snippets }) });
+  const direction = memory.direction ?? [];
+  const pack = () => ({ system, tool, data: JSON.stringify({ core, continuity, direction, opening, recent, recap, snippets }) });
   const fits = () => Buffer.byteLength(JSON.stringify(pack())) <= 40_000;
   if (!fits()) throw new Error("Mandatory context exceeds budget");
   opening = memory.opening ?? "";
