@@ -33,17 +33,19 @@ The answers become canon facts about you with **no mechanical effect**. The one 
 
 ## Prologue (read before the first turn)
 
-> There was a life, and then there wasn't.
->
-> Afterward there was water, and warmth, and a heartbeat that wasn't yours. Then cold, and light, and a sound so huge it shook the bones you didn't know you had: a bell, ringing somewhere above you, ringing and ringing. And then, for the space of one breath, not ringing. A man's voice in the silence, very quiet: "Keeper keep us."
->
-> The bell went on. So did you.
->
-> The next years come back to you only in pieces. A woman's scarred hand cupping your head. A girl with a gap in her teeth shouting a word at you over and over until you said it back. Smoke and bread and brass. Stairs that went up forever into the clanging dark. Words that almost made sense and then slid away, as if you were listening through a wall.
->
-> On the Long Night you turned four, you burned with fever. Your mother held you while the bells rang until dawn, and somewhere in the heat the wall came down. When you woke, you remembered everything. Who you had been. How it ended.
->
-> And when you looked inward, the way you might look for a word on the tip of your tongue, something looked back: lines of quiet, certain text, as plain as print.
+The prologue and the first scene live in `content/world/opening.yaml` (`prologue`, `first_scene.text`); that file is canon.
+
+### Style rules for opening and narration copy
+
+Written to read like a person wrote it (Dec 2026 rewrite):
+
+- Second person, present tense in scenes. Short paragraphs, 60-180 words a turn, the first scene a little longer.
+- Concrete nouns and plain verbs; at most one simile a passage. Use two senses, sometimes three.
+- The child understands the world only partly, so show it through what people do and point at, and the words the child catches. No "as you know" exposition.
+- Dialogue sounds spoken: short, interrupted, with things left unsaid.
+- Avoid the common AI tells: "not X but Y" contrasts, lists of three, stacked metaphors, stock phrases ("a long moment", "somehow", "the weight of", "something shifted"), and closing on a one-line dramatic paragraph.
+- End a scene on the situation, not an instruction. Suggestions are separate.
+- The out-of-character guide is plain and brief, like help text a person wrote.
 
 ## First scene
 
@@ -53,7 +55,7 @@ Before the game starts the player answers two questions: their name (a first nam
 
 The scene text lives in `content/world/opening.yaml` (`first_scene.text`). It is written for a player with no knowledge of the world: Bryn and Hesper introduce themselves by name, the fever explains why the child knows nothing, and every place and person is named as it's pointed at. The child knows only Bryn and Hesper at the start; anyone else is introduced when met in a scene or spoken to (`GameState.known`), and the narrator and the Ideas line never name a stranger.
 
-Suggested actions: *Ask Bryn where you are and who everyone is.* · *Look inward and read the quiet text.* · *Ask your mam what happened while you were sick.* · *Ask what the bell is.* · *Try to climb down the ladder on your own.*
+Suggested actions: *Ask Bryn where you are and who everyone is.* · *Shut your eyes and read the text.* · *Ask your mam what happened while you were sick.* · *Ask what the bell is.* · *Try to climb down the ladder on your own.*
 
 Narrator notes: show the player their real sheet when they read the Tally (paths, steps, stats as letter grades). Hesper senses the child changed after the fever and won't say so. Oswin is up in the tower and comes down at the Noon bell with honey cake.
 

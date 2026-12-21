@@ -53,26 +53,16 @@ creation:
       - { id: stillness, label: "Stillness: meditation, music, prayer",   bonus: { pathId: breath, pct: 0.05 } }
 
 prologue: |
-  There was a life, and then there wasn't.
+  You remember dying, though not how. Mostly you remember being tired all the way down,
+  and then not having anything left to be tired with.
 
-  Afterward there was water, and warmth, and a heartbeat that wasn't yours. Then cold, and
-  light, and a sound so huge it shook the bones you didn't know you had: a bell, ringing
-  somewhere above you, ringing and ringing. And then, for the space of one breath, not ringing.
-  A man's voice in the silence, very quiet: "Keeper keep us."
+  After that came warmth, and a heartbeat that wasn't yours. Then cold air and too much light,
+  and a bell so loud it rattled in your new chest. It rang and rang. Once it stopped for the
+  space of a breath, and a man's voice in the gap said quietly, "Keeper keep us." Then it rang on.
 
-  The bell went on. So did you.
-
-  The next years come back to you only in pieces. A woman's scarred hand cupping your head.
-  A girl with a gap in her teeth shouting a word at you over and over until you said it back.
-  Smoke and bread and brass. Stairs that went up forever into the clanging dark. Words that
-  almost made sense and then slid away, as if you were listening through a wall.
-
-  On the Long Night before you were counted four, you burned with fever. Your mother held you while the
-  bells rang until dawn, and somewhere in the heat the wall came down. When you woke, you
-  remembered everything. Who you had been. How it ended.
-
-  And when you looked inward, the way you might look for a word on the tip of your tongue,
-  something looked back: lines of quiet, certain text, as plain as print.
+  The next three years are fog. A woman's hand with a burn scar across the knuckles. A girl with
+  a gap in her teeth, saying one word at you over and over until you said it back. Bread, smoke,
+  stairs. Then a fever, the night before you turned four, and when it broke you could think again.
 
 first_scene:
   id: ringing_day_morning
@@ -83,33 +73,32 @@ first_scene:
   weather: "Clear and very cold. Frost on the inside of the shutters."
   # Out-of-character orientation shown once, before the prologue. Plain words, no lore.
   guide: |
-    You remember your old life clearly. You know nothing about this one: not the people, not the
-    place, not the language beyond a few words. That's fine. The people around you will explain
-    things as you go, and nobody expects a four-year-old who's been ill to know much.
+    A quick note before you start. Your character remembers their old life, but nothing about
+    this one: not these people, not this place, and only a few words of the language. Ask
+    questions, poke at things, and let people explain.
 
-    Type what you want to do or say in plain words, or tap one of the ideas under each scene.
-    Ask questions. Look around. The game keeps the numbers; you just play.
+    Type whatever you want to do or say, or tap one of the suggestions under a scene.
+    The game keeps track of time, stats and everything else.
   text: |
-    You wake under three blankets in a low loft, too hot and too small, with no idea where you are.
+    Three blankets, a slanted ceiling close enough to touch, and the smell of woodsmoke. Your
+    hands are small and damp. Right above the roof a bell is going, big and slow, and further
+    off other bells answer it.
 
-    Bells. One enormous bell somewhere right above the roof, and others answering from far off,
-    so that the whole house hums with it.
+    A girl of about ten is sitting on your feet. She has the gap in her teeth.
 
-    A girl of about ten is sitting on your feet. "Mam! Pudding's awake!" She leans in close,
-    and when she sees your face she slows right down, the way you'd talk to someone very small.
-    "It's me. Bryn. Your sister." She taps her own chest, then yours. "You. {name}. You had the
-    fever and didn't know anybody. Mam said you might not, after." The words come in a quick,
-    sing-song accent, and you only catch some of them: sister, fever, Mam. The rest goes past like birds.
+    "Mam!" she yells down through the floorboards. "Pudding's awake!" Then to you, slower,
+    tapping her own chest: "Bryn." Tapping yours: "{name}. You. {name}." The rest comes out
+    quick and sing-song, and you pick out "fever", "Mam" and your name again.
 
-    A woman climbs the ladder, favouring a stiff leg, and lays a hard, cool palm on your forehead.
-    Her eyes are the grey of rain on heather. "Easy, little hawk," she says, slow and plain.
-    "I'm your mam. Hesper. You're home. Lowbell." She points down through the floor, then up
-    toward the bell. "That's your da up there, ringing in the new year. You're four today.
-    {name} {family}." She looks at you a long moment, as if you are someone she half recognises.
+    The ladder creaks. A woman climbs it favouring her left leg and lays her palm on your
+    forehead. It's rough and cool, and the burn scar is there across the knuckles.
 
-    And inside you, when you reach for it the way you'd reach for a word on the tip of your
-    tongue, lines of quiet, certain text are waiting to be read. Somehow you're sure no one else
-    can see them.
+    "Little hawk," she says, and points at herself. "Mam. Hesper." She points down at the
+    floor, then up at the noise. "Lowbell. Da's up there, ringing." She watches you a little
+    too carefully. "{name} {family}. Four today."
+
+    When you shut your eyes there's something else in there with you: rows of plain text,
+    waiting to be read.
   narrator_notes:
     - "The player knows nothing of this world. The fever is the in-world reason: the family patiently answers 'who, where, what' questions and points at things as they name them. Teach a word or two at a time."
     - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake and introduces himself then."
@@ -118,7 +107,7 @@ first_scene:
     - "Acting too old still draws attention; asking a child's questions does not."
   suggested_actions:
     - "Ask Bryn where you are and who everyone is."
-    - "Look inward and read the quiet text."
+    - "Shut your eyes and read the text."
     - "Ask your mam what happened while you were sick."
     - "Ask what the bell is."
     - "Try to climb down the ladder on your own."
