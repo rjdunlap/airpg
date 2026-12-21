@@ -2,6 +2,8 @@
 
 A chat RPG set in a magic academy. An AI DM describes the world and asks what you do next. A deterministic rules engine owns every number, date and unlock, so you can't talk your way into power. Inspired by OOC's *Lumencia Academy* (world bible, status header, tiered Arms/Magic ladders) and Ellake's *Gifted* (slow, earned path progression). Original setting and names; neither work is copied.
 
+Companions, relationships and faction standing: [`docs/COMPANIONS.md`](COMPANIONS.md).
+
 Full research with sources: [`reports/AI DM academy RPG design.md`](../reports/AI%20DM%20academy%20RPG%20design.md). Raw notes: [`research_notes/`](../research_notes/).
 
 ## 1. Separation of powers
