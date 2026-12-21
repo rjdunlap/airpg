@@ -14,8 +14,10 @@ import { practiceKey, type AchievementDef, type Content, type Maturation } from 
 import { MAX_ACTIVE_PATHS, DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
   DAY_SLOTS,
+  PRONOUNS,
   STAT_IDS,
   type Character,
+  type Pronouns,
   type Clock,
   type Gate,
   type GameState,
@@ -820,6 +822,8 @@ export interface NewWorldGameOptions {
   name?: string;
   /** Family surname; overrides a surname given in `name`. Defaults to the world's own family name. */
   familyName?: string;
+  /** he, she or they; the narrator uses it so it never has to guess. */
+  pronouns?: string;
   start?: string;
   knack?: string;
 }
@@ -880,6 +884,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   const start = world.starts[opts.start ?? world.defaultStart];
   if (!start) throw new Error(`Unknown start option ${opts.start ?? world.defaultStart}`);
   const { given, family } = parsePlayerName(opts.name, opts.familyName);
+  if (opts.pronouns !== undefined && !(PRONOUNS as readonly string[]).includes(opts.pronouns)) throw new Error("Pronouns must be he, she or they.");
   const achievements: string[] = [];
   if (opts.knack !== undefined) {
     const k = world.knacks[opts.knack];
@@ -895,6 +900,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     id: "player",
     name: given,
     familyName: family,
+    ...(opts.pronouns ? { pronouns: opts.pronouns as Pronouns } : {}),
     stats: { ...start.stats },
     advanced: {},
     unallocated: 0,

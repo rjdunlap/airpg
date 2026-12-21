@@ -84,11 +84,16 @@ export interface PathProgress {
   work?: number;
 }
 
+export const PRONOUNS = ["he", "she", "they"] as const;
+export type Pronouns = (typeof PRONOUNS)[number];
+
 export interface Character {
   id: string;
   name: string;
   /** Hunger and fatigue (player only; absent on older saves, which start fed and rested). */
   needs?: import("./needs.js").Needs;
+  /** How the narrator refers to the player (player only). */
+  pronouns?: Pronouns;
   /** The player's family surname (NPC learners leave it unset). */
   familyName?: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades

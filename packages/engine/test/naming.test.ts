@@ -24,7 +24,7 @@ describe("player name and family", () => {
     expect(named.world.npcs.bryn_fenwick!.name).toBe("Bryn Ashby");
     expect(named.world.places.fenwick_house?.name).toBe("The Ashby house");
     const scene = String((named.world.raw.opening.first_scene as { text: string }).text);
-    expect(scene).toContain("Wren Ashby");
+    expect(scene).toContain("\"Wren\"");
     expect(scene).not.toMatch(/Fenwick|\{name\}|\{family\}/);
     // Ids and the original world are untouched.
     expect(Object.keys(named.world.npcs)).toEqual(Object.keys(game.world.npcs));
@@ -144,4 +144,10 @@ describe("timed training", () => {
     full = resolve(full, { ...drill, minutes: 240 }, game.content).state;
     expect(s.player.paths.footing!.steps - start).toBeLessThanOrEqual(full.player.paths.footing!.steps - start);
   });
+});
+
+it("stores the player's pronouns and refuses anything else", () => {
+  expect(newGameFromWorld(game, { seed: 1, pronouns: "she" }).player.pronouns).toBe("she");
+  expect(newGameFromWorld(game, { seed: 1 }).player.pronouns).toBeUndefined();
+  expect(() => newGameFromWorld(game, { seed: 1, pronouns: "it'); drop" })).toThrow(/he, she or they/);
 });

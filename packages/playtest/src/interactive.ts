@@ -44,8 +44,9 @@ async function main() {
         const pick = await ask(`\n${questions.knack}\n${list}`);
         knack = questions.knacks[Number(pick) - 1]?.id ?? questions.knacks.find(k => k.id === pick)?.id;
       }
+      const pronouns = process.env.AIRPG_PRONOUNS ?? await ask("\nWho are you in this life? (he, she or they)");
       try {
-        state = newGameFromWorld(game, { seed: 7, name: name || "Wren", knack: knack ?? "maker" });
+        state = newGameFromWorld(game, { seed: 7, name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
         memory.createSave(session, state);
       } catch (error) {
         console.log(error instanceof Error ? error.message : error);
