@@ -54,7 +54,8 @@ it("pays incidental Letters only once per day for paid conversation and only bef
   expect(s.player.paths.letters!.steps).toBe(24);
   s = go(s, talk).state;
   expect(s.player.paths.letters!.steps).toBe(24);
-  s = go(s, { kind: "rest" }).state;
+  // Talks take minutes now, so rest through to the next day.
+  for (let i = 0; i < 3; i++) s = go(s, { kind: "rest" }).state;
   s = go(s, talk).state;
   expect(s.player.paths.letters!.tier).toBe(2);
   const steps = s.player.paths.letters!.steps;

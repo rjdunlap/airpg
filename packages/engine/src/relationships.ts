@@ -178,10 +178,12 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
     return "You need a free, healthy shift to help.";
   if (action === "maintain" && (!old || old.promise)) return "No available bond to maintain.";
   const b = bond(s, id, now);
+  // Talks now take minutes, not a whole slot: a bond moves at most once per person per slot.
+  const again = old !== undefined && old.lastContact === now && (action === "talk" || action === "maintain");
   b.lastContact = now;
   b.mode = action === "maintain" ? "maintenance" : "active";
   emit("rel.visit", { npcId: id, action, location: whereIs(w, id, s.clock) });
-  if (b.mode === "maintenance") return;
+  if (b.mode === "maintenance" || again) return;
   b.visits++;
   if (b.promise && now >= b.promise.from) {
     delete b.promise;

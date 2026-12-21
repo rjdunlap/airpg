@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "@airpg/engine/load";
-import { clockYearOf, newGameFromWorld, resolve } from "@airpg/engine";
+import { clockYearOf, newGameFromWorld, resolve, toSlotIndex } from "@airpg/engine";
 import { assemble, card, Chat, Memory, play, tool, type Model } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
@@ -94,12 +94,12 @@ it("replays unchanged after failed, recovered, duplicate and malicious dreams", 
 it("does not publish an in-flight report after rollback", async () => {
   const memory = new Memory(":memory:");
   const s = resolve(start(), action, game.content).state;
-  memory.archive(key, { revision: 1, slot: 1, player: text, prose: "hello", events: [] });
+  memory.archive(key, { revision: 1, slot: toSlotIndex(s.clock), player: text, prose: "hello", events: [] });
   await memory.closeSession(key, s, async (r) => {
     memory.rollback(key, 0);
     return fake(r);
   });
-  memory.archive(key, { revision: 1, slot: 1, player: "rest", prose: "rest", events: [] });
+  memory.archive(key, { revision: 1, slot: toSlotIndex(s.clock), player: "rest", prose: "rest", events: [] });
   expect(memory.recall(key, s, "Bryn").recap).toBeUndefined();
   memory.dispose();
 });

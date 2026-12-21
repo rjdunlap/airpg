@@ -83,10 +83,11 @@ it("requires elapsed weeks, a real shift and authored scenes, then permits betra
   f.state().clock.year = 12;
   f.state().player.flags.push("enrolled");
   function week() {
+    // Promises and talks take minutes, so the rests fill the rest of the 21-slot week.
     f.visit("promise");
-    f.wait(2);
+    f.wait(3);
     f.visit("talk");
-    f.wait(17);
+    f.wait(18);
   }
   for (let i = 0; i < 3; i++) week();
   expect(f.bond().stage).not.toBe("friend");
@@ -99,7 +100,7 @@ it("requires elapsed weeks, a real shift and authored scenes, then permits betra
   expect(f.bond().stage).toBe("confidant");
   expect(f.bond().beats).toEqual(["tamsin_1", "tamsin_2", "tamsin_3", "tamsin_4"]);
   f.visit("promise");
-  f.wait(20);
+  f.wait(21); // the promise itself takes minutes, so the deadline is a full 21 slots away
   expect(f.bond().stage).toBe("close_friend");
   for (let i = 0; i < 6; i++) week();
   expect(f.bond().stage).toBe("confidant");

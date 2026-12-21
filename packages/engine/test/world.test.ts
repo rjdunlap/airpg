@@ -141,7 +141,7 @@ describe("the awakening opening", () => {
   it("starts a four-year-old on Ringing Day 1188", () => {
     const s = start({ knack: "scholar" });
     expect(s.player.age).toBe(4);
-    expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR");
+    expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 4 · Firstbell morning 6:00 AM, Week 1 of Seedtide, 1188 AR");
     expect(Object.keys(s.player.paths).sort()).toEqual(["footing", "letters"]);
     expect(s.player.achievements).toEqual(["knack:scholar"]);
     expect(s.player.flags).toContain("memories_clear");
@@ -211,7 +211,7 @@ describe("the awakening opening", () => {
   it("supports the cradle start, whose memories clear at the fever", () => {
     let s = start({ start: "cradle" });
     expect(s.player.age).toBe(0);
-    expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 0 · Stillday evening, Week 12 of Frosttide, 1184 AR");
+    expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 0 · Stillday evening 6:00 PM, Week 12 of Frosttide, 1184 AR");
     expect(s.player.flags).toEqual(["memories_fogged"]);
     s = restUntilYear(s, 1);
     expect(s.player.flags).toEqual(["memories_clear"]);
