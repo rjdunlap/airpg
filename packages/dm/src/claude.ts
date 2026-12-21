@@ -5,8 +5,11 @@ export interface Request {
   system: string;
   data: string;
   tool: Tool;
+  /** An intimate scene between eligible adults. Providers may route it to a separate backend. */
+  mature?: boolean;
 }
-export type Model = (request: Request) => Promise<unknown>;
+/** `explicitAdult` is set when mature requests go to a backend configured for explicit adult content. */
+export type Model = ((request: Request) => Promise<unknown>) & { explicitAdult?: boolean };
 
 export function claude(client: Anthropic, models: { narrator: string; small: string }): Model {
   return async ({ system, data, tool }) => {
