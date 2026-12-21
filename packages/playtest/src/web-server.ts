@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Chat, Memory, type Model, type Session } from "@airpg/dm";
+import { Chat, Memory, readsTally, type Model, type Session } from "@airpg/dm";
 import { newGameFromWorld } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
@@ -36,7 +36,6 @@ export function createGameServer(model: Model, dir: string, token: string) {
   };
   let busy = false;
   // Reading the text in your head (the Tally) plays the turn and shows the status card under it.
-  const readsTally = /\b(tally|the text|quiet text|text in my head|read it|shut (my|your) eyes|my stats|my status)\b/i;
   const page = readFileSync(fileURLToPath(new URL("./web.html", import.meta.url)), "utf8");
   const authorized = (req: IncomingMessage) => {
     const candidate = Buffer.from(req.headers.authorization?.replace(/^Bearer /, "") ?? "");
@@ -90,7 +89,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
           const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined);
           const now = live.state;
           const ideas = [...new Set(reply.suggestions.map(suggestion => describeSuggestion(suggestion, game, now)).filter((idea): idea is string => !!idea))];
-          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally.test(input.text) ? { status: statusCard(game, now) } : {}) };
+          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
           if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
         } catch (error) {
           if (!streaming) throw error;
