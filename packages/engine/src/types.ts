@@ -4,7 +4,7 @@
 export type StatId = "body" | "mana" | "mind" | "spirit" | "presence";
 export const STAT_IDS: readonly StatId[] = ["body", "mana", "mind", "spirit", "presence"];
 
-/** How rare a path is. Multiplies every tier threshold. */
+/** How rare a path is. Scales Basic thresholds and Advanced practice costs. */
 export type Difficulty = "common" | "uncommon" | "rare" | "legendary";
 
 /**
@@ -55,10 +55,8 @@ export interface PathDef {
   category: PathCategory;
   difficulty: Difficulty;
   drills: DrillDef[];
-  /** Stat points granted on reaching each tier. */
+  /** Ordered fixed-stat rotation. Each entry has unit weight. */
   tierStats: Partial<Record<StatId, number>>;
-  /** First tier that grants the permanent stat reward. Defaults to I. */
-  statFromTier?: number;
   /** Gates to unlock the path. Basic paths with no gates unlock the first time you train them. */
   unlockGates: Gate[];
   /** Gates to ENTER a given tier (1-based). Steps are held at the threshold until they pass. */
@@ -74,6 +72,8 @@ export interface PathProgress {
   status: "active" | "dormant";
   /** Mark (achievement) steps earned while held at a gate. Paid out when the gate passes. */
   reserve?: number;
+  /** Fraction of the next whole step (0 <= work < 1). Lost on drop or a held gate. */
+  work?: number;
 }
 
 export interface Character {
@@ -82,7 +82,9 @@ export interface Character {
   stats: Record<StatId, number>; // 0..100, shown as letter grades
   advanced: Partial<Record<AdvancedAttribute, number>>;
   unallocated: number;
+  noviceGains?: Partial<Record<StatId, number>>;
   skillSeeds: number;
+  seeds: { pathId: string; grade: "minor" | "lesser" | "greater" }[];
   paths: Record<string, PathProgress>;
   achievements: string[];
   examsPassed: string[];

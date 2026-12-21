@@ -1,7 +1,7 @@
 // Step and tier math. Shape follows Gifted's step-threshold tiers; the numbers are airpg's
 // own starting points to tune in playtesting.
 
-import type { Character, Difficulty, DrillDef, Gate, PathCategory, PathDef } from "./types.js";
+import type { StatId, Character, Difficulty, DrillDef, Gate, PathCategory, PathDef } from "./types.js";
 
 export const DIFFICULTY_MULT: Record<Difficulty, number> = {
   common: 1,
@@ -10,13 +10,11 @@ export const DIFFICULTY_MULT: Record<Difficulty, number> = {
   legendary: 4,
 };
 
-/** Cumulative steps needed to reach each tier (index 0 = tier 1), before the difficulty multiplier. */
+/** Cumulative steps (index 0 = tier 1). Only Basic thresholds scale with rarity. */
 export const TIER_LADDERS: Record<PathCategory, readonly number[]> = {
-  basic: [10, 25, 50, 100, 200, 400, 800, 1500, 2500, 4000],
-  // Advanced and elite ladders are steep enough that a rare or legendary path always costs
-  // more in total than an uncommon basic one (Astra review: Wards and Hourglass were cheaper than Circles).
-  advanced: [50, 200, 600, 1400, 3000],
-  elite: [100, 600, 2400],
+  basic: [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000],
+  advanced: [10, 50, 200, 500, 1000],
+  elite: [10, 100, 500],
 };
 
 export const MAX_ACTIVE_PATHS = 10;
@@ -33,8 +31,9 @@ export function maxTier(path: PathDef): number {
 /** Cumulative steps needed to reach `tier` (1-based) on this path. */
 export function tierThreshold(path: PathDef, tier: number): number {
   if (tier <= 0) return 0;
-  const ladder = TIER_LADDERS[path.category];
-  return Math.round(ladder[Math.min(tier, ladder.length) - 1]! * DIFFICULTY_MULT[path.difficulty]);
+  const ladder = path.stepsPerCompletion ? [100, 600, 2400] : TIER_LADDERS[path.category];
+  const scale = path.category === "basic" ? DIFFICULTY_MULT[path.difficulty] : 1;
+  return Math.round(ladder[Math.min(tier, ladder.length) - 1]! * scale);
 }
 
 /** Fire Emblem: Three Houses-style quality multiplier from a d20 + stat bonus. */
@@ -51,9 +50,9 @@ export function challengeMultiplier(drill: DrillDef, tier: number): number {
   return tier - drill.designTier >= 3 ? 0.25 : 1;
 }
 
-/** The more total mastery you hold, the slower new gains come. */
+/** The more active mastery you hold, the slower new gains come. */
 export function masteryTax(c: Character): number {
-  const totalTiers = Object.values(c.paths).reduce((s, p) => s + p.tier, 0);
+  const totalTiers = Object.values(c.paths).reduce((s, p) => s + (p.status === "active" ? p.tier : 0), 0);
   return 1 / (1 + totalTiers / 50);
 }
 
@@ -141,4 +140,38 @@ export function roman(n: number): string {
   let out = "";
   for (const [v, s] of table) while (n >= v) { out += s; n -= v; }
   return out || "0";
+}
+
+// The small step counts on higher Paths represent harder work. Preserve
+// fractional progress between sessions rather than rounding poor rolls to zero.
+export function workPerStep(path: PathDef, tier: number, c: Character): number {
+  if (path.category === "elite") return Infinity; // milestones only
+  if (path.category === "advanced") return Math.round((tier < 3 ? 4 : 8) * DIFFICULTY_MULT[path.difficulty]);
+  if (!path.id.startsWith("everyday_") || tier >= 4) return 1;
+  // A burst of easy beginner rewards slows further gains that year. This
+  // history is independent of the library and cannot be erased by dropping.
+  const stat = path.drills[0]!.stat;
+  const recent = c.noviceGains?.[stat] ?? 0;
+  return 1 + Math.floor(recent / 2) ** 2;
+}
+
+interface Reward {
+  points: number;
+  stat?: StatId;
+  grade?: Character["seeds"][number]["grade"];
+  talent?: boolean;
+}
+
+export function tierReward(path: PathDef, tier: number): Reward {
+  if (path.category === "elite") {
+    if (path.id === "hourglass" && tier === 1) return {points:0,talent:true};
+    return {points: tier === 3 ? 5 : 3};
+  }
+  const rotation = Object.keys(path.tierStats) as (keyof Character["stats"])[];
+  const stat = rotation[(tier - 1) % rotation.length]!;
+  if (path.category === "basic") {
+    return tier <= 8 ? {stat,points:0} : {points:tier===9?1:2};
+  }
+  if (tier <= 2) return {stat,points:2};
+  return {points:0,grade:tier===3?"minor":tier===4?"lesser":"greater"};
 }

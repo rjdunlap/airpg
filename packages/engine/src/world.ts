@@ -124,7 +124,7 @@ export interface CompiledWorld {
 /** Romance and attraction are never allowed below this age, whatever the content says. */
 export const ROMANCE_MIN_AGE = 18;
 export const STAGES = ["stranger", "acquaintance", "friendly", "friend", "close_friend", "confidant"] as const;
-const LIMITS = { baseSteps: 50, tierStat: 3, markSteps: 500, markPct: 0.1, startTier: 2 };
+const LIMITS = { baseSteps: 50, markSteps: 500, markPct: 0.1, startTier: 2 };
 
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
@@ -328,9 +328,11 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     };
     const top = TIER_LADDERS[category].length;
     if (!["common", "uncommon", "rare", "legendary"].includes(def.difficulty)) err(`path ${id}: bad difficulty ${String(def.difficulty)}`);
+    const count = Object.keys(def.tierStats).length;
+    if (category === "elite" ? count !== 0 : count < 1 || count > 3) err(`path ${id}: invalid stat rotation`);
     for (const [k, v] of Object.entries(def.tierStats)) {
       if (!STAT_IDS.includes(k as StatId)) err(`path ${id}: tierStats on unknown stat ${k}`);
-      if (!isNum(v, 0, LIMITS.tierStat)) err(`path ${id}: tierStats.${k} must be 0-${LIMITS.tierStat}`);
+      if (v !== 1) err(`path ${id}: tierStats.${k} must be 1`);
     }
     const drillIds = new Set<string>();
     for (const d of def.drills) {
@@ -340,7 +342,8 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       if (!isNum(d.baseSteps, 1, LIMITS.baseSteps)) err(`path ${id}: drill ${d.id} baseSteps must be 1-${LIMITS.baseSteps}`);
       if (!isInt(d.designTier) || d.designTier < 0 || d.designTier >= top) err(`path ${id}: drill ${d.id} designTier must be 0-${top - 1}`);
     }
-    if (!def.drills.length) err(`path ${id}: no drills`);
+    if (category === "elite" && def.drills.length) err(`path ${id}: elite paths require milestones`);
+    if (category !== "elite" && !def.drills.length) err(`path ${id}: no drills`);
     checkGates(def.unlockGates, `path ${id} unlock`, id);
     if (p.tierGates !== undefined) {
       const tg: Record<number, Gate[]> = {};
@@ -729,6 +732,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     advanced: {},
     unallocated: 0,
     skillSeeds: 0,
+    seeds: [],
     paths,
     achievements,
     examsPassed: [],

@@ -40,6 +40,7 @@ export function learners(w: World, content: Content, clock: Clock, seed: number)
       advanced: {},
       unallocated: 0,
       skillSeeds: 0,
+      seeds: [],
       achievements: [],
       examsPassed: [],
       mentorApprovals: [],
@@ -62,6 +63,7 @@ export function lesson(c: Character, plan: string[], content: Content, clock: Cl
   for (let i = 0; i < plan.length; i++) {
     const id = plan[(((start + i) % plan.length) + plan.length) % plan.length]!;
     const path = content.paths[id]!;
+    if (path.category === "elite") continue;
     const p = c.paths[id];
     if (!p && checkGates(c, path.unlockGates, id).length) continue;
     if (

@@ -38,6 +38,9 @@ const authored: Record<string, [string, string]> = {
 export function activityId(input: string) {
   const word = input.toLowerCase().trim().replace(/[ -]+/g, " ");
   const verb = Object.hasOwn(aliases, word) ? aliases[word]! : word;
+  // Changing the blend, walking surface or adjective is not a new discipline.
+  if (verb.endsWith(" brewing")) return "everyday_brewing";
+  if (verb.endsWith(" walking")) return "footing";
   if (Object.hasOwn(authored, verb)) return authored[verb]![0];
   if (!/^(?:[a-z]{2,16} )?[a-z]{2,24}ing$/.test(verb)) return;
   return "everyday_" + verb.replace(" ", "_");
@@ -81,7 +84,11 @@ export function everydayPath(id: string): PathDef | undefined {
   const verb = id.slice(9).replaceAll("_", " ");
   if (activityId(verb) !== id) return;
   const stat = activityStat(verb);
-  const name = verb.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  const name = verb
+    .split(" ")
+    .reverse()
+    .map((word) => word[0]!.toUpperCase() + word.slice(1))
+    .join(" – ");
   const tasks =
     verb === "brewing"
       ? ["Steep a pot of tea", "Vary heat and steep time", "Balance a blend by taste", "Reproduce a blend blind"]
@@ -91,8 +98,7 @@ export function everydayPath(id: string): PathDef | undefined {
     name: "Path of " + name,
     category: "basic",
     difficulty: "common",
-    tierStats: { [stat]: 0.25 },
-    statFromTier: 5,
+    tierStats: { [stat]: 1 },
     unlockGates: [],
     tierGates: { 4: [{ kind: "age", min: 7 }], 7: [{ kind: "age", min: 10 }], 9: [{ kind: "age", min: 12 }] },
     drills: tasks.map((name, i) => ({
@@ -138,4 +144,15 @@ export function pathLibrary(player: import("./types.js").Character, content: Con
       canSlot: p.status === "dormant" && p.tier < maxTier(def) && room,
     };
   });
+}
+
+// Qualified variants share a technique but keep independent records and slots.
+export function siblingPractice(id: string, tier: number, player: import("./types.js").Character) {
+  if (!id.startsWith("everyday_") || tier >= 3) return 0;
+  const suffix = "_" + id.split("_").at(-1);
+  return Object.values(player.paths).some(
+    (p) => p.pathId !== id && p.pathId.startsWith("everyday_") && p.pathId.endsWith(suffix) && p.tier >= 4,
+  )
+    ? 0.25
+    : 0;
 }

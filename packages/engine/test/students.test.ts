@@ -48,6 +48,7 @@ it("graduates independent specialists even when the player never trains", () => 
     expect(c.mentorApprovals).toContain("sister_ilse:wards");
     expect(c.paths.wards!.tier).toBeGreaterThanOrEqual(3);
     expect(c.skillSeeds).toBeGreaterThan(0);
+    expect(c.seeds).toContainEqual({ pathId: "wards", grade: "minor" });
   }
   expect(s.player.paths.blade).toBeUndefined();
 });

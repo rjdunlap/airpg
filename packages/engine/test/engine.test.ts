@@ -8,6 +8,8 @@ import {
   resolve,
   sessionSteps,
   tierThreshold,
+  workPerStep,
+  type PathDef,
   validateProposals,
   type GameState,
   type Intent,
@@ -19,16 +21,23 @@ function snapshot(s: GameState) {
 
 describe("tier ladders", () => {
   it("scales thresholds by category and rarity", () => {
-    expect(tierThreshold(PATHS.blade!, 10)).toBe(4000); // basic common
-    expect(tierThreshold(PATHS.circles!, 10)).toBe(6000); // basic uncommon
-    expect(tierThreshold(PATHS.wards!, 5)).toBe(7500); // advanced rare
-    expect(tierThreshold(PATHS.hourglass!, 3)).toBe(9600); // elite legendary
+    expect(tierThreshold(PATHS.blade!, 10)).toBe(10000); // basic common
+    expect(tierThreshold(PATHS.circles!, 10)).toBe(15000); // basic uncommon
+    expect(tierThreshold(PATHS.wards!, 5)).toBe(1000); // advanced rare
+    expect(tierThreshold(PATHS.hourglass!, 3)).toBe(500); // elite legendary
   });
 
   it("makes rarer paths cost more in total than an uncommon basic path", () => {
-    const circles = tierThreshold(PATHS.circles!, 10);
-    expect(tierThreshold(PATHS.wards!, 5)).toBeGreaterThan(circles);
-    expect(tierThreshold(PATHS.hourglass!, 3)).toBeGreaterThan(tierThreshold(PATHS.wards!, 5));
+    const work = (path: PathDef) => {
+      let total = 0;
+      for(let tier = 0; tier < 10; tier++) {
+        total += (tierThreshold(path,tier+1)-tierThreshold(path,tier))*workPerStep(path,tier,newGame(1).player);
+      }
+      return total;
+    };
+    expect(work(PATHS.circles!)).toBe(15000);
+    expect(work(PATHS.wards!)).toBe(18000);
+    expect(workPerStep(PATHS.hourglass!, 0, newGame(1).player)).toBe(Infinity);
   });
 });
 
@@ -124,7 +133,7 @@ describe("paths", () => {
 
   it("completing a path frees its slot, grants points, and opens the meta path", () => {
     const s = newGame(3);
-    s.player.paths.blade = { pathId: "blade", steps: 3999, tier: 9, status: "active" };
+    s.player.paths.blade = { pathId: "blade", steps: 9999, tier: 9, status: "active" };
     s.player.examsPassed.push("blade_midterm");
     const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
     const p = r.state.player;
@@ -133,16 +142,16 @@ describe("paths", () => {
     // Steadfast opens on the first completion and is credited for that same completion, once.
     expect(p.paths.steadfast).toMatchObject({ status: "active", steps: 100, tier: 1 });
     expect(r.events.filter((e) => e.type === "steps" && e.payload.pathId === "steadfast")).toHaveLength(1);
-    expect(p.unallocated).toBe(4); // 2 for Blade X, 2 for Steadfast I
+    expect(p.unallocated).toBe(5); // 2 for Blade X, 3 for Steadfast I
   });
 });
 
 describe("tier gates", () => {
   it("holds steps at a gated tier until the exam is passed", () => {
     const s = newGame(4);
-    s.player.paths.blade = { pathId: "blade", steps: 395, tier: 5, status: "active" };
+    s.player.paths.blade = { pathId: "blade", steps: 495, tier: 5, status: "active" };
     const r1 = resolve(s, { kind: "train", pathId: "blade", drillId: "sparring" });
-    expect(r1.state.player.paths.blade).toMatchObject({ tier: 5, steps: 400 });
+    expect(r1.state.player.paths.blade).toMatchObject({ tier: 5, steps: 500 });
     expect(r1.events.find((e) => e.type === "bottleneck")?.payload.missing).toEqual(["exam blade_midterm not passed"]);
 
     const r2 = resolve(r1.state, { kind: "breakthrough", pathId: "blade" });

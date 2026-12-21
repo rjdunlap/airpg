@@ -3,7 +3,7 @@ import { validateProposals } from "./proposals.js";
 import type { GameState } from "./types.js";
 import { STAGES, whereIs, type World, type NpcSheet } from "./world.js";
 
-export const VISITS = ["talk", "promise", "help", "maintain"] as const;
+export const VISITS = ["talk", "promise", "help", "maintain", "confide"] as const;
 export type Visit = (typeof VISITS)[number];
 type Stage = (typeof STAGES)[number];
 type Axis = "familiarity" | "trust" | "respect" | "affection";
@@ -157,6 +157,13 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
   const npc = w.npcs[id]!;
   const now = toSlotIndex(s.clock);
   const old = s.bonds[id];
+  if (action === "confide") {
+    if (id !== "oriel_dask" || !old?.beats.includes("dask_4") || !s.player.flags.includes("enrolled") ||
+        s.player.flags.includes("told_dask_truth")) return "There is no unanswered question from Dask.";
+    s.player.flags.push("told_dask_truth");
+    emit("rel.confided", { npcId: id });
+    return;
+  }
   if (action === "promise" && old?.promise) return "You already promised to return.";
   const era = s.player.flags.includes("enrolled") ? "academy" : "childhood";
   const needs = npc.needs as { id: string; era?: string; status: string }[] | undefined;

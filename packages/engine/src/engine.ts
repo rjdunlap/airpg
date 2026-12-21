@@ -1,5 +1,5 @@
 import { lesson } from "./students.js";
-import { activityId, activityDrill, withEveryday } from "./everyday.js";
+import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
 import { decide, options, finishRepairs } from "./decisions.js";
 import { tickWorld } from "./worldTick.js";
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
@@ -17,6 +17,8 @@ import {
   maxTier,
   roman,
   sessionSteps,
+  workPerStep,
+  tierReward,
   talentMultiplier,
   tierThreshold,
 } from "./progression.js";
@@ -48,6 +50,7 @@ export function newGame(seed: number, name = "Student"): GameState {
     advanced: {},
     unallocated: 0,
     skillSeeds: 0,
+    seeds: [],
     paths: {
       blade: { pathId: "blade", steps: 0, tier: 0, status: "active" },
       circles: { pathId: "circles", steps: 0, tier: 0, status: "active" },
@@ -261,6 +264,7 @@ class Turn {
     const c = this.player;
     if (c.bornYear === undefined) return;
     c.age = this.s.clock.year - c.bornYear;
+    delete c.noviceGains;
     this.emit("birthday", { age: c.age });
     const m = this.content.maturation;
     if (m && c.age >= m.fromAge && c.age <= m.toAge) {
@@ -340,6 +344,7 @@ class Turn {
         const excess = p.steps - tierThreshold(path, next);
         const reserved = Math.min(excess, markSteps);
         p.steps = tierThreshold(path, next);
+        delete p.work;
         if (reserved > 0) p.reserve = (p.reserve ?? 0) + reserved;
         this.emit("bottleneck", { pathId: path.id, tier: next, missing, reserved });
         return false;
@@ -358,25 +363,33 @@ class Turn {
   rewardTier(path: PathDef, tier: number) {
     const c = this.player;
     const stats: Partial<Record<StatId, number>> = {};
-    const earned = tier >= (path.statFromTier ?? 1) ? path.tierStats : {};
-    for (const [stat, per] of Object.entries(earned) as [StatId, number][]) {
-      const before = c.stats[stat];
-      c.stats[stat] = Math.min(100, before + per);
-      stats[stat] = c.stats[stat] - before;
+    const { stat, points, grade, talent } = tierReward(path, tier);
+    let unallocated = points;
+    if (stat) {
+      const order = Object.keys(path.tierStats) as StatId[];
+      const start = order.indexOf(stat);
+      const target = [...order.slice(start), ...order.slice(0, start)].find(k => c.stats[k] <= 99);
+      if (target) {
+        c.stats[target]++;
+        stats[target] = 1;
+      } else unallocated++;
+      if (path.id.startsWith("everyday_") && tier <= 4) {
+        c.noviceGains ??= {};
+        c.noviceGains[stat] = (c.noviceGains[stat] ?? 0) + 1;
+      }
     }
-    const top = maxTier(path);
-    let points = 0;
-    let seeds = 0;
-    if (path.category === "basic" && !path.id.startsWith("everyday_")) points = tier === top ? 2 : tier === top - 1 ? 1 : 0;
-    if (path.category === "advanced") {
-      points = 1;
-      seeds = tier >= 3 ? 1 : 0;
+    if (talent && c.advanced.talent === undefined) {
+      c.advanced.talent = 10;
+      this.emit("advanced_attribute", { attribute: "talent", value: 10 });
     }
-    if (path.category === "elite") points = 2;
-    c.unallocated += points;
-    c.skillSeeds += seeds;
-    this.emit("tier_reached", { pathId: path.id, tier, label: roman(tier), stats, unallocated: points, skillSeeds: seeds });
-    if (tier === top) this.complete(path);
+    c.unallocated += unallocated;
+    if (grade) {
+      c.seeds.push({ pathId: path.id, grade });
+      c.skillSeeds = c.seeds.length;
+    }
+    this.emit("tier_reached", { pathId: path.id, tier, label: roman(tier), stats, unallocated,
+      skillSeeds: grade ? 1 : 0, ...(grade ? { grade } : {}) });
+    if (tier === maxTier(path)) this.complete(path);
   }
 
   /**
@@ -386,8 +399,16 @@ class Turn {
   complete(path: PathDef) {
     const p = this.player.paths[path.id]!;
     p.status = "dormant";
+    delete p.work;
     this.emit("path_completed", { pathId: path.id });
     if (path.id.startsWith("everyday_")) return;
+    // Completion happens exactly once. Only an already-active successor learns from it.
+    if (path.category === "basic") {
+      for (const next of Object.values(this.content.paths)) {
+        if (next.category === "advanced" && next.unlockGates.some(g => g.kind === "path" && g.pathId === path.id))
+          this.addSteps(next, 6, "overlap:" + path.id, true);
+      }
+    }
     for (const meta of Object.values(this.content.paths)) {
       if (meta.stepsPerCompletion && meta.id !== path.id) this.addSteps(meta, meta.stepsPerCompletion, `completion:${path.id}`);
     }
@@ -455,6 +476,7 @@ class Turn {
     for (const { pathId, drillId } of parts) {
       const path = own(this.content.paths, pathId);
       if (!path) return { reason: `There is no path called ${pathId}.`, costsTime: false };
+      if (path.category === "elite") return { reason: "Elite Paths require a milestone.", costsTime: false };
       const drill = path.drills.find((d) => d.id === drillId);
       if (!drill) return { reason: `${path.name} has no drill called ${drillId}.`, costsTime: false };
       const progress = own(this.player.paths, pathId);
@@ -494,9 +516,17 @@ class Turn {
       const earned = sessionSteps({
         drill, tier, repeatsToday: repeats, roll, hard, hybrid: !!hybrid,
         stat: this.player.stats[drill.stat], character: this.player,
-        achievementBonus: this.achievementBonus(path.id),
+        achievementBonus: this.achievementBonus(path.id) + siblingPractice(path.id, tier, this.player),
       });
-      return { path, drill, key, repeats, ...earned };
+      const cost = workPerStep(path, tier, this.player);
+      const progress = this.player.paths[path.id]!;
+      // Carry a fraction of a step, never raw work that could be cashed out
+      // at a cheaper rate on a birthday or tier change.
+      const work = earned.steps / cost + (progress.work ?? 0);
+      const steps = Math.floor(work + 1e-10);
+      if (work - steps > 1e-10) progress.work = work - steps;
+      else delete progress.work;
+      return { path, drill, key, repeats, steps, quality: earned.quality };
     });
     this.player.effort -= cost;
     for (const { path, drill, key, repeats, steps, quality } of awards) {
@@ -531,6 +561,12 @@ class Turn {
     const c = this.player;
     decide(this.s, ev, choice ?? available[0], this.emit.bind(this));
     this.assess(ev);
+    const hourglass = this.content.paths.hourglass;
+    if (hourglass && this.content.world && (ev.mentor?.pathId === "hourglass" || ev.id === "graduation_1202") &&
+        c.mentorApprovals.includes("oriel_dask:hourglass") && c.flags.includes("told_dask_truth") &&
+        checkGates(c, ev.mentor?.requires, "hourglass").length === 0) {
+      this.addSteps(hourglass, 10, "milestone:" + ev.id, true);
+    }
     for (const f of ev.setFlags ?? []) if (!c.flags.includes(f)) c.flags.push(f);
     for (const f of ev.clearFlags ?? []) c.flags = c.flags.filter((x) => x !== f);
     // A newly passed gate releases any path held at it.
@@ -731,8 +767,10 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       const lost = p.steps - tierThreshold(path, p.tier) + (p.reserve ?? 0);
       p.steps = tierThreshold(path, p.tier); // completed tiers are kept, partial progress is lost
       p.reserve = 0;
+      const workLost = p.work ?? 0;
+      delete p.work;
       p.status = "dormant";
-      t.emit("path_dropped", { pathId: path.id, tier: p.tier, stepsLost: lost });
+      t.emit("path_dropped", { pathId: path.id, tier: p.tier, stepsLost: lost, workLost });
       return { state: s, events: t.events };
     }
 
