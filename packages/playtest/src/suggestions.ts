@@ -1,7 +1,20 @@
-import { DEFAULT_FAMILY_NAME, encounterView, knows, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
+import { encounterView, knows, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
 
 const words = (id: string) => id.replace(/^class_/, "").replaceAll("_", " ");
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+// What the child would actually call someone: Mam and Da, first names, or a title and surname.
+const KIN: Record<string, string> = { hesper_fenwick: "Mam", oswin_fenwick: "Da" };
+const FIRST_NAME_TITLES = new Set(["Sister", "Mother", "Brother"]);
+const TITLES = new Set(["Master", "Instructor", "Provost", "Auditor", "Sergeant", "Count", "Steward", "Warden", "Lady", "Lord"]);
+export function callName(npcId: string, name: string): string {
+  if (KIN[npcId]) return KIN[npcId];
+  const [first = name, second, ...rest] = name.split(" ");
+  if (!second) return name;
+  if (FIRST_NAME_TITLES.has(first)) return `${first} ${second}`;
+  if (TITLES.has(first)) return `${first} ${rest.at(-1) ?? second}`;
+  return first;
+}
 
 /** Turn the engine's legal intents into player-facing ideas without exposing raw objects.
  *  People the player hasn't been introduced to are never named: those ideas are dropped. */
@@ -23,7 +36,7 @@ export function describeSuggestion(intent: Intent, game: CompiledWorld, state: G
     case "visit": {
       const name = game.world.npcs[intent.npcId]?.name;
       if (!name || !knows(state, intent.npcId)) return undefined;
-      return `Talk to ${name.replace(new RegExp(`\\b${DEFAULT_FAMILY_NAME}\\b`, "g"), state.player.familyName ?? DEFAULT_FAMILY_NAME)}`;
+      return `Talk to ${callName(intent.npcId, name)}`;
     }
     default: return sentence(words(intent.kind));
   }
