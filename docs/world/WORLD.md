@@ -188,7 +188,7 @@ Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, w
 
 ### Family (Lowbell)
 
-- **Hesper Fenwick**, your mother. Retired Marchwarden scout, herb-grower and midwife, a bad leg from the Grey Winter. Watchful, warm, overprotective. Calls you "little hawk". *Wants* her children alive and away from soldiering.
+- **Hesper Fenwick**, your mother. Retired Marchwarden scout, herb-grower and midwife, a bad leg from the Grey Winter. Watchful, warm, overprotective. Calls you "Pudding", the name Bryn gave you that the whole house uses. *Wants* her children alive and away from soldiering.
 - **Oswin Fenwick**, your father. Bell-keeper and clockwright, gentle, devout, absent-minded. *Secret:* he heard Old Tamar stop on the night you were born, logged it, then cut the page out. Witness for the Path of the Bell.
 - **Bryn Fenwick**, your sister, ten. Loud, bossy, fearless, born in the Grey Winter. Wants to be a Marchwarden whatever Mother says. Calls you "pudding" until you make her stop.
 
