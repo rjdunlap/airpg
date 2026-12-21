@@ -62,8 +62,12 @@ export interface Beat extends ScheduledEvent {
   text: string;
 }
 
+/** Romance and attraction are never allowed below this age, whatever the content says. */
+export const ROMANCE_MIN_AGE = 18;
+
 export interface World {
   id: string;
+  romanceMinAge: number;
   name: string;
   epochYear: number;
   seasons: string[];
@@ -110,6 +114,10 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   const weekdays = arr(cal.weekdays).map((d) => String(d.name));
   if (seasons.length !== 3) err(`calendar: expected 3 seasons (one per engine term), got ${seasons.length}`);
   if (weekdays.length !== 7) err(`calendar: expected 7 weekdays, got ${weekdays.length}`);
+
+  const notes = (raw.world.content_notes ?? {}) as Obj;
+  const romanceMinAge = typeof notes.romance_min_age === "number" ? notes.romance_min_age : ROMANCE_MIN_AGE;
+  if (romanceMinAge < ROMANCE_MIN_AGE) err(`content_notes.romance_min_age must be at least ${ROMANCE_MIN_AGE}`);
 
   // ---- id registries ----
   const places: Record<string, Place> = {};
@@ -351,6 +359,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
 
   const world: World = {
     id: String(raw.world.id),
+    romanceMinAge: Math.max(ROMANCE_MIN_AGE, romanceMinAge),
     name: String(raw.world.name),
     epochYear,
     seasons,
@@ -476,4 +485,26 @@ export function whereIs(world: World, npcId: string, clock: Clock): string | und
   const day = world.weekdays[clock.day];
   const season = world.seasons[clock.term - 1];
   return (day && sch.days?.[day]?.[slot]) ?? (season && sch.seasons?.[season]?.[slot]) ?? sch.default?.[slot] ?? str(npc?.home);
+}
+
+/** An NPC's age in years at the given clock (ages at New Year, like the player). */
+export function npcAge(world: World, npcId: string, clock: Clock): number | undefined {
+  const born = world.npcs[npcId]?.born;
+  return typeof born === "number" ? worldYearOf(world, clock) - born : undefined;
+}
+
+/**
+ * Hard gate for every romance or attraction track (COMPANIONS.md §3.3). Both the player and
+ * the NPC must be adults and the NPC's sheet must allow romance. Unknown ages fail closed.
+ * Relationship code must check this before moving attraction or any romance stage.
+ */
+export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
+  const npc = world.npcs[npcId];
+  if (!npc?.romanceable) return { ok: false, why: `${npcId} is not romanceable` };
+  const min = Math.max(ROMANCE_MIN_AGE, world.romanceMinAge);
+  const playerAge = state.player.age;
+  if (playerAge === undefined || playerAge < min) return { ok: false, why: `the player is under ${min}` };
+  const age = npcAge(world, npcId, state.clock);
+  if (age === undefined || age < min) return { ok: false, why: `${npc.name} is under ${min}` };
+  return { ok: true };
 }

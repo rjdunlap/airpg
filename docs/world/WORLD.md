@@ -199,7 +199,7 @@ Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, w
 
 ### Companion candidates (your age-mates)
 
-All born 1183–1185, so they enter Thornwall with you. Romance is possible only once both of you are adults, only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Most will end up friends, rivals or nothing.
+All born 1183–1185, so they enter Thornwall with you. Romance is possible only once both of you are adults (a hard engine gate, `romanceAllowed`: player and NPC both 18+, fails closed on unknown ages, and content can't lower it; Imogen, a year younger, only turns 18 in your second year), only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Most will end up friends, rivals or nothing.
 
 | | Who | Hook | First meeting |
 |---|---|---|---|
@@ -222,4 +222,4 @@ The cast is built around conflicts that exist before you arrive (COMPANIONS.md �
 - **Names and feel.** Are "the Bellreach", "Thornwall" and "Lowbell" the right flavour? Easy to rename now; harder once the narrator has used them.
 - **"Circles".** The engine's magic path was already called Circles. It's a common genre term, but Lumencia also uses it; renaming it (e.g. "Rings") would make the magic more distinctly ours.
 - **How much of the hunt.** The Quiet Choir and the Last Court give the childhood real danger. Should discovery be able to end a run (taken to the cloister), or only make life harder?
-- **Academy age.** This pass enrols at 18 so romance stays adult and age-mates arrive together. That's 14 in-game years of childhood; the engine needs a season-long time-skip before that's playable (see OPENING.md).
+- ~~Academy age.~~ Confirmed: enrol at 18. That's 14 in-game years of childhood, so the engine needs a season-long time-skip before it's playable (see OPENING.md).

@@ -6,6 +6,7 @@ import {
   cumulativeXp,
   formatWorldDate,
   newGameFromWorld,
+  romanceAllowed,
   resolve,
   whereIs,
   type GameState,
@@ -157,5 +158,31 @@ describe("NPC schedules", () => {
     const frostAfternoon = { year: 1, term: 3, week: 2, day: 1, slot: 1 };
     expect(whereIs(world, "hesper_fenwick", frostAfternoon)).toBe("fenwick_house");
     expect(whereIs(world, "instructor_varen", firstbellMorning)).toBe("thornwall");
+  });
+});
+
+describe("romance age gate", () => {
+  it("blocks romance in childhood and opens it only once both are adults", () => {
+    const s = newGameFromWorld(world, content, { seed: 3 });
+    expect(romanceAllowed(world, s, "tamsin_reed")).toEqual({ ok: false, why: "the player is under 18" });
+
+    // Thornwall entrance, Seedtide 1202: player 18, Tamsin (b. 1183) 19, Imogen (b. 1185) 17.
+    const academy = structuredClone(s);
+    academy.clock = { year: 15, term: 1, week: 2, day: 0, slot: 0 };
+    academy.player.age = 18;
+    expect(romanceAllowed(world, academy, "tamsin_reed").ok).toBe(true);
+    expect(romanceAllowed(world, academy, "imogen_saltash")).toEqual({ ok: false, why: "Imogen Saltash is under 18" });
+    expect(romanceAllowed(world, academy, "bryn_fenwick").ok).toBe(false); // family: never
+
+    // A year later Imogen is 18 too.
+    academy.clock.year = 16;
+    academy.player.age = 19;
+    expect(romanceAllowed(world, academy, "imogen_saltash").ok).toBe(true);
+  });
+
+  it("rejects content that lowers the age", () => {
+    const raw = readWorldDir(WORLD_DIR);
+    raw.world = { ...raw.world, content_notes: { romance_min_age: 16 } };
+    expect(compileWorld(raw).errors).toContain("content_notes.romance_min_age must be at least 18");
   });
 });

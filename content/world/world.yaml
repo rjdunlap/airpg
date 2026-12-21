@@ -24,6 +24,7 @@ tone:
   - "People have lives without the player; most of them aren't thinking about you."
 content_notes:
   romance: "Only between adults (18+). Childhood bonds are friendship and family only."
+  romance_min_age: 18   # hard gate in the engine (romanceAllowed); the loader rejects anything lower
   violence: "Frontier danger is real but rarely gory on screen."
 
 # --- Time -----------------------------------------------------------------------------

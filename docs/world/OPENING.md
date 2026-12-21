@@ -103,6 +103,7 @@ Working now (`packages/engine`, tests in `test/world.test.ts`):
 - `newGameFromWorld(world, content, { seed, name, start, knack })` builds the awakening or cradle start with the child's stats, paths, aptitudes and the scheduled beats.
 - `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
 - The engine ages the player at Ringing Day and logs a `birthday` event.
+- `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Childhood meetings with companion candidates are friendship only. The relationship module must call it before moving attraction or a romance stage.
 - `formatWorldDate` prints the childhood status header; `whereIs(world, npcId, clock)` answers where any Lowbell NPC is from their schedule, with no LLM call.
 
 Not yet:
