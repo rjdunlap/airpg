@@ -27,7 +27,7 @@ it("keeps the first morning's clock moving forward and steers the narrator along
     const model: Model = async (r) => {
       seen.push(r);
       if (r.tool.name === "parse") return { intent: intents[last], observations: [] };
-      if (r.tool.name === "narrate") return { prose: `After: ${last}`, continuity: [] };
+      if (r.tool.name === "narrate") return { prose: `After: ${last}`, continuity: [], ideas: ["Follow Bryn down the ladder", " Ask what Ringing Day is ", "Follow Bryn down the ladder", "x".repeat(90)] };
       if (r.tool.name === "check") return { consistent: true };
       return { recap: "", facts: [] };
     };
@@ -36,12 +36,14 @@ it("keeps the first morning's clock moving forward and steers the narrator along
     for (const text of ["Try to climb down the ladder on your own.", "Sit down to eat", "Talk to Bryn", "Eat", "Talk to Bryn"]) {
       last = text;
       seen.length = 0;
-      await chat.turn(text, chat.state.revision);
+      const reply = await chat.turn(text, chat.state.revision);
+      expect(reply.ideas).toEqual(["Follow Bryn down the ladder", "Ask what Ringing Day is"]);
       const now = minutes(chat.state.clock);
       expect(now, text).toBeGreaterThan(before);
       before = now;
       const narrate = seen.find((r) => r.tool.name === "narrate")!;
       expect(narrate.system).toMatch(/Every turn moves the situation forward/);
+      expect(narrate.system).toMatch(/In ideas, give 3 to 5 short things/);
       expect(JSON.parse(narrate.data).direction.join(" ")).toMatch(/whole village gathers on the green/);
     }
     expect(chat.state.clock.minute).toBe(30 + 5 + 15 + 30 + 15);

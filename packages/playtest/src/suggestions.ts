@@ -41,3 +41,18 @@ export function describeSuggestion(intent: Intent, game: CompiledWorld, state: G
     default: return sentence(words(intent.kind));
   }
 }
+
+/** Ideas for the page: event choices from the engine first (they are moves the rules know),
+ *  then the narrator's ideas for this moment. Falls back to the engine's list when the narrator
+ *  gave none. An idea that names someone the player hasn't met is dropped. */
+export function ideasFor(narrated: string[], intents: Intent[], game: CompiledWorld, state: GameState): string[] {
+  const unmet = Object.entries(game.world.npcs)
+    .filter(([id]) => !knows(state, id))
+    .flatMap(([id, npc]) => [callName(id, npc.name), npc.name.split(" ")[0]!].filter(n => n.length > 2 && n !== "Mam" && n !== "Da"));
+  const names = unmet.map(n => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"));
+  const fromEngine = (keep: (i: Intent) => boolean) =>
+    intents.filter(keep).map(i => describeSuggestion(i, game, state)).filter((idea): idea is string => !!idea);
+  const told = narrated.filter(idea => !names.some(n => n.test(idea)));
+  const list = told.length >= 2 ? [...fromEngine(i => i.kind !== "rest" && i.kind !== "visit"), ...told] : fromEngine(() => true);
+  return [...new Set(list)].slice(0, 6);
+}

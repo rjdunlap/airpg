@@ -10,7 +10,7 @@ import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
-import { describeSuggestion } from "./suggestions.js";
+import { ideasFor } from "./suggestions.js";
 import { statusCard } from "./status.js";
 
 export function createGameServer(model: Model, dir: string, token: string) {
@@ -89,7 +89,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
           const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined);
           if (reply.narrationIssues.length) console.error(`[narrator] ${JSON.stringify(input.text.trim().slice(0, 80))}: ${reply.narrationIssues.join(" | ")}`);
           const now = live.state;
-          const ideas = [...new Set(reply.suggestions.map(suggestion => describeSuggestion(suggestion, game, now)).filter((idea): idea is string => !!idea))];
+          const ideas = ideasFor(reply.ideas, reply.suggestions, game, now);
           const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
           if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
         } catch (error) {
