@@ -24,6 +24,6 @@ await chat.close();
 
 Use a fresh session ID for each session. Closing triggers consolidation. Recover interrupted jobs on startup. Memory is advisory. Never use a summary to reconstruct a save. Bellreach version 2 requires a fresh game or an explicit migration from version 1.
 
-Show the full library outside the model prompt. Use `/drop everyday_brewing` to confirm a drop. A natural language request to drop returns an error describing the permanent step loss. Only unfinished dormant Paths can be reactivated. A full library of active Paths blocks new training until the player makes room.
+Show the full library outside the model prompt. Use `/drop everyday_brewing` to confirm a drop. A natural language request to drop returns an error describing the permanent step loss. Only unfinished dormant Paths can be reactivated. At ten active Paths, discoveries enter the library dormant with zero steps. Show the unlock and let the player choose when to make room and reactivate it.
 
 The adapter is covered with injected model responses. Provider credentials and live model compatibility need a deployment smoke test. Retrieval currently uses recent turns, recap and text matches. Private NPC dream journals, semantic search and the automatic canon quiz remain future work.

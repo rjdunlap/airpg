@@ -1,7 +1,7 @@
 import { everydayPath } from "./everyday.js";
 import type { Content } from "./content.js";
 import type { Character, Clock, GameState } from "./types.js";
-import { DAILY_EFFORT, tierThreshold, checkGates, MAX_ACTIVE_PATHS } from "./progression.js";
+import { DAILY_EFFORT, tierThreshold, checkGates } from "./progression.js";
 import type { World } from "./world.js";
 import { toSlotIndex } from "./calendar.js";
 
@@ -63,12 +63,7 @@ export function lesson(c: Character, plan: string[], content: Content, clock: Cl
     const id = plan[(((start + i) % plan.length) + plan.length) % plan.length]!;
     const path = content.paths[id]!;
     const p = c.paths[id];
-    if (
-      !p &&
-      (Object.values(c.paths).filter((p) => p.status === "active").length >= MAX_ACTIVE_PATHS ||
-        checkGates(c, path.unlockGates, id).length)
-    )
-      continue;
+    if (!p && checkGates(c, path.unlockGates, id).length) continue;
     if (
       p &&
       (p.status !== "active" ||

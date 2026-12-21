@@ -96,7 +96,21 @@ describe("paths", () => {
     const s = newGame(3);
     for (let i = 0; i < MAX_ACTIVE_PATHS - 2; i++) s.player.paths[`filler${i}`] = { pathId: `filler${i}`, steps: 0, tier: 0, status: "active" };
     const r = resolve(s, { kind: "train", pathId: "footwork", drillId: "ladder" });
-    expect(r.refusal).toMatch(/slots are full/);
+    expect(r.refusal).toBeUndefined();
+    expect(r.state.player.paths.footwork).toMatchObject({ status: "dormant", tier: 0, steps: 0 });
+    expect(r.events[0]!.payload.status).toBe("dormant");
+    const train = { pathId: "footwork", drillId: "ladder" };
+    const montage = resolve(s, { kind: "montage", ...train, slots: 7 });
+    expect(montage.events.at(-1)!.payload.slotsUsed).toBe(1);
+    const week = resolve(s, { kind: "routine", week: [train], weeks: 1 });
+    expect(week.events.at(-1)!.payload).toMatchObject({ discovered: 1, trained: 0, rested: 20 });
+    expect(week.state.rngCalls).toBe(0);
+    expect(resolve(s, { kind: "train", ...train, drillId: "agility_course" }).state.player.paths.footwork).toBeUndefined();
+    const unlock = { kind: "unlock_path", pathId: "wards" };
+    expect(resolve(s, unlock).state.player.paths.wards).toBeUndefined();
+    s.player.paths.circles!.tier = 5;
+    s.player.stats.spirit = 25;
+    expect(resolve(s, unlock).state.player.paths.wards).toMatchObject({ status: "dormant", tier: 0, steps: 0 });
   });
 
   it("dropping a path keeps completed tiers but loses partial steps", () => {

@@ -305,8 +305,10 @@ class Turn {
   }
 
   unlock(path: PathDef) {
-    this.player.paths[path.id] = { pathId: path.id, steps: 0, tier: 0, status: "active" };
-    this.emit("path_unlocked", { pathId: path.id, name: path.name });
+    const status = activePathCount(this.player) < MAX_ACTIVE_PATHS ? "active" : "dormant";
+    this.player.paths[path.id] = { pathId: path.id, steps: 0, tier: 0, status };
+    this.emit("path_unlocked", { pathId: path.id, name: path.name, status });
+    return status;
   }
 
   /** Bank steps, then climb as many tiers as the steps and gates allow. */
@@ -404,11 +406,11 @@ class Turn {
         const path = own(this.content.paths, a.reward.pathId);
         if (path) this.addSteps(path, Math.round(a.reward.steps * talentMultiplier(this.player)), `achievement:${a.id}`, true);
       }
-      // Meta paths unlocked by achievements open automatically if a slot is free.
+      // Meta paths unlocked by achievements follow the same slot policy as manual unlocks.
       for (const path of Object.values(this.content.paths)) {
         if (this.player.paths[path.id] || path.drills.length) continue;
         if (!path.unlockGates.some((g) => g.kind === "achievement" && g.id === a.id)) continue;
-        if (checkGates(this.player, path.unlockGates, path.id).length === 0 && activePathCount(this.player) < MAX_ACTIVE_PATHS) {
+        if (checkGates(this.player, path.unlockGates, path.id).length === 0) {
           this.unlock(path);
         }
       }
@@ -444,7 +446,7 @@ class Turn {
    * One training session. Known-state problems (no such path, drill not yet within reach,
    * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
    */
-  train(pathId: string, drillId: string, hard: boolean): TrainRefusal | undefined {
+  train(pathId: string, drillId: string, hard: boolean): TrainRefusal | "discovered" | undefined {
     const hybrid = this.content.hybrids?.find(h => h.id === drillId && h.parts[0]?.pathId === pathId);
     const parts = hybrid?.parts ?? [{ pathId, drillId }];
     const ready = [];
@@ -460,7 +462,6 @@ class Turn {
         // Basic paths with no prerequisites unlock by doing the activity.
         const autoUnlock = path.category === "basic" && path.unlockGates.length === 0;
         if (!autoUnlock) return { reason: `You have not unlocked ${path.name}.`, costsTime: false };
-        if (activePathCount(this.player) >= MAX_ACTIVE_PATHS) return { reason: `All ${MAX_ACTIVE_PATHS} path slots are full. Drop one first.`, costsTime: false };
       } else if (progress.status === "dormant") {
         const done = progress.tier >= maxTier(path);
         return { reason: done ? `${path.name} is already complete.` : `${path.name} is dormant. Reactivate it first.`, costsTime: false };
@@ -479,7 +480,11 @@ class Turn {
     const cost = hard ? 2 : 1;
     if (this.player.effort < cost) return { reason: "You are out of effort for today. Rest until tomorrow.", costsTime: true };
 
-    if (!hybrid && !this.player.paths[pathId]) this.unlock(ready[0]!.path);
+    if (!hybrid && !this.player.paths[pathId] && this.unlock(ready[0]!.path) === "dormant") {
+      // Discovery occupies the activity slot. Only slotted practice earns steps or rolls.
+      this.spendSlots(1);
+      return "discovered";
+    }
     const roll = this.roll(20);
     // Both awards see the pre-session stats and mastery tax, even when the first earns a Mark.
     const awards = ready.map(({ path, drill, tier }) => {
@@ -543,6 +548,7 @@ class Turn {
     const aligned = week.length === 21;
     const skipped: Record<string, number> = {};
     let trained = 0;
+    let discovered = 0;
     let rested = 0;
     let used = 0;
     let stopReason = "completed";
@@ -558,6 +564,7 @@ class Turn {
       if (!rest && entry !== "rest") {
         const why = this.train(entry.pathId, entry.drillId, false);
         if (!why) trained++;
+        else if (why === "discovered") discovered++;
         else {
           skipped[why.reason] = (skipped[why.reason] ?? 0) + 1;
           if (why.costsTime) this.spendSlots(1);
@@ -571,7 +578,7 @@ class Turn {
       }
       used++;
     }
-    this.emit("routine_end", { slotsUsed: used, trained, rested, skipped, stopReason });
+    this.emit("routine_end", { slotsUsed: used, trained, discovered, rested, skipped, stopReason });
     return { state: this.s, events: this.events };
   }
 }
@@ -621,11 +628,11 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       const pathId = activityId(intent.activity)!;
       if (pathId.startsWith("everyday_") && (c.age ?? 0) < 4) return t.refuse("Wait until age four.", false);
       const why = t.train(pathId, activityDrill(intent.activity)!, false);
-      return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+      return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
     case "train": {
       const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard");
-      return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+      return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
 
     case "montage": {
@@ -647,6 +654,11 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
         }
         const before = t.events.length;
         const why = t.train(intent.pathId, intent.drillId, false);
+        if (why === "discovered") {
+          done++;
+          stopReason = "discovered dormant path";
+          break;
+        }
         if (why) {
           if (why.costsTime) t.spendSlots(1);
           stopReason = why.reason;
@@ -706,7 +718,6 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       if (own(c.paths, path.id)) return t.refuse(`You already have ${path.name}.`, false);
       const missing = checkGates(c, path.unlockGates, path.id);
       if (missing.length) return t.refuse(`${path.name} is not open to you: ${missing.join("; ")}.`, true);
-      if (activePathCount(c) >= MAX_ACTIVE_PATHS) return t.refuse(`All ${MAX_ACTIVE_PATHS} path slots are full.`, false);
       t.unlock(path);
       t.spendSlots(1);
       return { state: s, events: t.events };

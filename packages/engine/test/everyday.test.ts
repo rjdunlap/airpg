@@ -33,17 +33,30 @@ it("shares exactly ten slots and permanently loses partial steps and reserve on 
     s = practice(s, name).state;
   expect(MAX_ACTIVE_PATHS).toBe(10);
   expect(activePathCount(s.player)).toBe(10);
-  const refused = practice(s, "gardening");
-  expect(refused.refusal).toMatch(/10 path slots/);
-  expect(refused.state.clock).toEqual(s.clock);
-  expect(refused.state.rngCalls).toBe(s.rngCalls);
+  s = resolve(s, { kind: "rest" }, game.content).state; // Start before the daily effort reset.
+  const discovery = practice(s, "gardening");
+  expect(discovery.refusal).toBeUndefined();
+  const garden = "everyday_gardening";
+  expect(discovery.state.player.paths).toEqual({
+    ...s.player.paths,
+    [garden]: {pathId: garden, status: "dormant", tier: 0, steps: 0},
+  });
+  expect(discovery.state.rngCalls).toBe(s.rngCalls);
+  expect(discovery.state.player.effort).toBe(s.player.effort);
+  expect(discovery.state.practice).toEqual(s.practice);
+  s = JSON.parse(JSON.stringify(discovery.state));
+  expect(practice(s, "gardening").refusal).toMatch(/dormant/);
+  const slotGarden = {kind: "reactivate_path", pathId: garden};
+  expect(resolve(s, slotGarden, game.content).refusal).toMatch(/full/);
   const pathId = "everyday_weaving";
   Object.assign(s.player.paths[pathId]!, { tier: 3, steps: 100, reserve: 12 });
   const drop = resolve(s, { kind: "drop_path", pathId }, game.content);
   expect(drop.events[0]!.payload.stepsLost).toBe(62);
   expect(practice(drop.state, "weaving").refusal).toMatch(/dormant/);
   const reactivate = { kind: "reactivate_path", pathId };
-  expect(resolve(practice(drop.state, "gardening").state, reactivate, game.content).refusal).toMatch(/full/);
+  const next = resolve(drop.state, slotGarden, game.content).state;
+  expect(practice(next, "gardening").state.player.paths[garden]!.steps).toBeGreaterThan(0);
+  expect(resolve(next, reactivate, game.content).refusal).toMatch(/full/);
   expect(resolve(drop.state, reactivate, game.content).state.player.paths[pathId]).toMatchObject({
     tier: 3,
     steps: 50,
