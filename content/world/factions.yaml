@@ -31,7 +31,9 @@ factions:
     goal: "Become the Crown's indispensable mages, and outshine House Aubrecht at court."
     values: { learning: 2, ambition: 2, rank: 2 }
     start_standing: 0
+    leaders: [lady_castellane]
     public: "An old mage house in Sollen. Several Thornwall faculty are Castellane cousins."
+    offer: "Lady Ysolde Castellane sponsors promising commoner mages, then expects their votes, their research and their loyalty at court."
 
   - id: lampfaith
     name: The Lampfaith
@@ -51,6 +53,7 @@ factions:
     parent: lampfaith
     stats: { force: 4, cunning: 7, wealth: 3 }
     goal: "Find every Unmoored soul and bring it into the cloister under Sollen, where it can do no harm."
+    method: "Detection: Listeners must be physically near a soul to hear its echo. The Choir does not read ledgers or bell logs."
     members: [aveline_marsh, mother_orsolya]
     values: { faith: 3, order: 3, secrecy: 3, mercy: -1 }
     start_standing: 0
@@ -68,6 +71,7 @@ factions:
     leaders: [grandmaster_hale]
     members: [instructor_varen, hesper_fenwick]
     values: { courage: 3, duty: 3, merit: 2, rank: -1 }
+    need: "Coin. Every escort they lend to a lord or a bank is a gap in the line."
     start_standing: 15
     public: "The frontier guard. Commoner-heavy, underpaid, beloved in the March."
 
@@ -76,6 +80,7 @@ factions:
     nation: tessaline
     stats: { force: 2, cunning: 6, wealth: 8 }
     goal: "Open a licensed trade road along the Hollow's coast, whatever Arvenne says."
+    offer: "Saltash will refinance House Aubrecht's debt in return for a Marchwarden-escorted road survey along the Hollow's edge. If Aubrecht accepts, the escort leaves fewer Wardens at Lowbell."
     members: [imogen_saltash]
     values: { wealth: 3, cleverness: 2, contracts: 3, faith: -1 }
     start_standing: 0
@@ -86,6 +91,7 @@ factions:
     nation: kaer_vael
     stats: { force: 5, cunning: 3, wealth: 3 }
     goal: "Keep the Holds free of League debt and Arvennish priests."
+    veto: "The Moot can veto the Saltash road where it crosses Hold grazing; its price is forgiveness of Hold debts, which would free Rhodri from the Concord."
     members: [rhodri_iskarsson]
     values: { honour: 3, kin: 2, courage: 2, deceit: -2 }
     start_standing: 0
@@ -103,6 +109,7 @@ factions:
     name: The Last Court of Sareth
     stats: { force: 3, cunning: 8, wealth: 4 }
     goal: "Find an Unmoored soul and use it to finish the working that broke Sareth: to stop the hour, forever, with themselves on the throne."
+    method: "Research: bell-tower logs, census registers, stopped bells, bought scholars. It can't hear echoes and doesn't know about the Choir's Listeners."
     leaders: [the_chamberlain]
     values: { ambition: 3, secrecy: 3, mercy: -3 }
     start_standing: -20

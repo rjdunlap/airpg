@@ -9,6 +9,8 @@ npcs:
     role: "Daughter of the Count of the March. Later a Blade student at Thornwall and the face of the old houses."
     station: noble
     home: aubrecht_keep
+    moves:
+      - { year: 1199, home: thornwall_halls }
     factions: [house_aubrecht]
     romanceable: true
     hook: "The count's only daughter, raised to be a better knight than her brothers and reminded daily that she isn't one."
@@ -33,7 +35,9 @@ npcs:
     arc:
       - { id: cori_c1, when: { age: 4, event: aubrecht_progress_1188 }, beat: "The retinue stops at Lowbell; she wanders off and gets her boots stuck in the millpond." }
       - { id: cori_1, when: { era: academy, stage: acquaintance }, beat: "Recognises you from the millpond and pretends not to." }
-      - { id: cori_3, when: { era: academy, stage: friend, secret: house_debt }, beat: "Asks you to help her read the debt letters. She's never asked anyone for anything." }
+      - { id: cori_2, when: { era: academy, stage: friendly }, beat: "Asks you to spar where nobody from her house can see her lose." }
+      - { id: cori_3, when: { era: academy, stage: friend }, beat: "Shows you one redacted page of a letter and asks what 'consolidated at seven parts' means. She won't say whose letter." }
+      - { id: cori_4, when: { era: academy, stage: close_friend, secret: house_debt }, beat: "Asks you to help her read all the debt letters. Imogen wants them too; Corisande won't let her near them." }
 
   - id: imogen_saltash
     name: Imogen Saltash
@@ -41,6 +45,8 @@ npcs:
     role: "Youngest child of the Saltash counting house of Varossa. Later a Circles prodigy at Thornwall."
     station: merchant_noble
     home: varossa
+    moves:
+      - { year: 1199, home: thornwall_halls, note: "Admitted at fourteen as an early entrant; the youngest in your cohort." }
     factions: [counting_houses]
     romanceable: true
     hook: "A bored genius who has never met a problem she couldn't price, and is looking for one."
@@ -57,13 +63,15 @@ npcs:
     boundaries: ["Won't be flattered. Will notice. Will mock you for it."]
     likes: { topics: [puzzles, Sarethi fragments, card games, sea travel], gifts: [a puzzle box, a rare glyph rubbing] }
     secrets:
-      - { id: last_court_ledger, text: "She found a ledger in her grandfather's study paying for 'Sarethi bells'. She doesn't know what it means yet.", reveal_at: { stage: confidant } }
+      - { id: last_court_ledger, text: "She found a ledger in her grandfather's study paying for 'Sarethi bells'. She doesn't know what it means yet.", reveal_at: { stage: close_friend } }
     ties:
       - { npc: corisande_aubrecht, kind: rival }
       - { npc: oriel_dask, kind: mentor_wanted, note: "Wants to study the Hourglass more than anything." }
     arc:
       - { id: imo_c1, when: { age: 8, event: midsun_fair_harrowgate }, beat: "At the Harrowgate fair she spots you counting faster than you should for your age." }
       - { id: imo_2, when: { era: academy, stage: friendly }, beat: "Invites you to break into the locked stack 'for science'." }
+      - { id: imo_3, when: { era: academy, stage: friend }, beat: "Even after the break-in works, refuses to show you her family's client files: 'A counting house that talks is a dead one.'" }
+      - { id: imo_4, when: { era: academy, stage: close_friend, secret: last_court_ledger }, beat: "Brings you her grandfather's ledger and asks what a 'Sarethi bell' is." }
 
   - id: rhodri_iskarsson
     name: Rhodri Iskarsson
@@ -71,6 +79,9 @@ npcs:
     role: "Son of a Kaer Vael hold-chief. Later a Blade and Wards student at Thornwall."
     station: clan_noble
     home: kaer_dun
+    moves:
+      - { year: 1193, home: greywatch, note: "Fostered with the Marchwardens at nine under the Concord." }
+      - { year: 1199, home: thornwall_halls }
     factions: [holds_moot]
     romanceable: true
     hook: "An easy-going mountain giant who laughs at everything except oaths, and who is, under the treaty, a hostage."
@@ -82,7 +93,7 @@ npcs:
     wants:
       - { id: carve_hold_rune, text: "Earn the right to carve his hold's oath-rune, which needs a ward-master's witness." }
     needs:
-      - { id: homesick, text: "He hasn't been home in four years and his letters go unanswered.", status: active }
+      - { id: homesick, text: "Since his fostering in 1193 he hasn't been home, and his letters go unanswered.", status: active }
     fears: ["That his father sent him away to be rid of him"]
     boundaries: ["Never breaks an oath. Never forgives one broken against him without a reckoning."]
     likes: { topics: [mountains, songs, food, runes], gifts: [smoked fish, a song from his hold] }
@@ -91,8 +102,10 @@ npcs:
     ties:
       - { npc: aveline_marsh, kind: protective, note: "Treats her like a lost younger sister, to her alarm." }
     arc:
-      - { id: rhodri_c1, when: { age: 9 }, beat: "Fostered with Marchwardens at Greywatch; meets Bryn and through her, you." }
-      - { id: rhodri_3, when: { era: academy, stage: close_friend }, beat: "The Moot threatens to break the Concord; he asks you to stand witness to his oath." }
+      - { id: rhodri_c1, when: { age: 10 }, beat: "Bryn brings the homesick fosterling to Lowbell for Harvest Home; he eats everything and sings." }
+      - { id: rhodri_2, when: { stage: friendly }, beat: "Asks you to carry a letter home for him with the next Warden courier." }
+      - { id: rhodri_3, when: { era: academy, stage: friend, secret: hostage }, beat: "Tells you what he is under the treaty, laughing, and then not laughing." }
+      - { id: rhodri_4, when: { era: academy, stage: close_friend }, beat: "The Moot threatens to break the Concord; he asks you to stand witness to his oath." }
 
   - id: aveline_marsh
     name: Aveline Marsh
@@ -100,6 +113,8 @@ npcs:
     role: "Foundling raised by the Quiet Choir. A Listener in training. Later a Wards student at Thornwall, sent to watch."
     station: clergy
     home: cathedral_hours
+    moves:
+      - { year: 1199, home: thornwall_halls, note: "Sent to Thornwall at sixteen by the Choir, the year after a Listener flagged the March." }
     factions: [quiet_choir]
     romanceable: true
     hook: "A devout, lonely girl trained since infancy to hear souls like yours, and sent to find them."
@@ -122,6 +137,9 @@ npcs:
       - { npc: mother_orsolya, kind: mentor, note: "The only mother she has. Also her commander." }
       - { npc: sister_ilse, kind: same_church }
     arc:
-      - { id: ave_c1, when: { age: 12, event: choir_census_1196 }, beat: "At the Harrowgate census she stops dead beside you, then walks on." }
+      - { id: ave_c1, when: { age: 12, event: choir_census_1196 }, beat: "At the Harrowgate census she stops dead beside you, then walks on. If you gave her a reason (decisions, ages 10-12), she knows why." }
+      - { id: ave_1, when: { era: academy, stage: acquaintance }, beat: "Recognises you from Harrowgate and goes very pale." }
       - { id: ave_2, when: { era: academy, stage: friendly }, beat: "Asks you to help her find 'someone' at Thornwall, describing you." }
-      - { id: ave_4, when: { era: academy, stage: confidant }, beat: "Chooses between the Choir and you." }
+      - { id: ave_3, when: { era: academy, stage: friend, secret: hears_you }, beat: "Admits she heard you at the census and said nothing." }
+      - { id: ave_4, when: { era: academy, stage: close_friend }, beat: "Mother Orsolya asks her directly. She answers with a true omission and is punished for the gap. This is the deed that can make you confidants." }
+      - { id: ave_5, epilogue: true, when: { era: academy, stage: confidant, secret: cloister_truth }, beat: "Chooses between the Choir and you." }

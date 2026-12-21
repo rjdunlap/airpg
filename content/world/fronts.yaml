@@ -8,12 +8,14 @@ fronts:
       - { id: last_court, faction: last_court, type: "Cabal", impulse: "to find the keystone soul and finish the working", doom: usurpation }
       - { id: hollow_creep, type: "Spreading blight", impulse: "to swallow hours", doom: destruction }
       - { id: quiet_choir, faction: quiet_choir, type: "Zealous order", impulse: "to silence what it fears", doom: tyranny }
+    # Two separate searches: the Choir DETECTS (Listeners hear echoes in person), the Court
+    # RESEARCHES (bell logs, ledgers, stopped bells). Neither shares with the other.
     portents:
-      - "Boundary stones flicker across the March (has begun)."
-      - "A Listener of the Choir is assigned to the March census."
-      - "The Last Court learns a bell stopped somewhere in the south in 1184."
-      - "A Thornwall scholar is bought: the Sarethi fragments in the lower stack go missing."
-      - "The Court finds the keystone."
+      - { year: 1187, text: "Boundary stones flicker across the March (has begun)." }
+      - { year: 1196, text: "The Choir assigns a Listener to the March census (detection)." }
+      - { not_before: 1197, text: "The Court learns a bell stopped somewhere in the south in 1184 (research: it needs a tower log, and Oswin cut the page out unless the player told someone)." }
+      - { not_before: 1200, text: "A Thornwall scholar is bought: the Sarethi fragments in the lower stack go missing." }
+      - { not_before: 1201, text: "The Court finds the keystone." }
     stakes:
       - "Will anyone learn what the player is before the player chooses to tell them?"
       - "Can the Choir be turned from silencing to helping?"
@@ -27,10 +29,10 @@ fronts:
       - { id: failing_wards, type: "Failing protection", impulse: "to go dark one stone at a time", doom: destruction }
       - { id: moor_thing, type: "Hollowkin scout", impulse: "to test the fence", doom: pestilence }
     portents:
-      - "Sheep go missing beyond the south stones."
-      - "The fifth stone stays dark one dusk."
-      - "Something with too many joints is seen on the moor at Vesper."
-      - "Two stones go dark during the Long Night."
+      - { year: 1188, text: "Two stones go dark for an hour on the Long Night, then relight (temporary)." }
+      - { not_before: 1191, text: "Sheep go missing beyond the south stones." }
+      - { not_before: 1191, text: "Something with too many joints is seen on the moor at Vesper. Bryn sees it." }
+      - { not_before: 1192, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9)." }
     stakes:
       - "Does Sister Ilse find out why the stones are failing?"
       - "Does the child's presence have anything to do with it?"
@@ -41,10 +43,12 @@ fronts:
     dangers:
       - { id: houses, faction: house_aubrecht, type: "Entrenched nobility", impulse: "to keep their privilege", doom: tyranny }
       - { id: debt, faction: counting_houses, type: "Creditor", impulse: "to own what it lends to", doom: impoverishment }
+    # Anchored to dates, not one tick a week: 4 portents across 11 years.
     portents:
-      - "The Harrowgate merit trial is 'postponed' one year."
-      - "The king falls ill."
-      - "The Council moves to charge fees for merit students."
-      - "The Writ is repealed."
+      - { year: 1191, text: "The king falls ill." }
+      - { not_before: 1194, text: "The Council moves to charge fees for merit students." }
+      - { not_before: 1197, text: "The Harrowgate merit trial is threatened with postponement." }
+      - { not_before: 1198, text: "The Writ is repealed (only if no one testifies about the fees)." }
     stakes:
       - "Will a commoner from Lowbell be allowed to sit the entrance trial at all?"
+    fallback: "If the Writ falls, entry at 15 is still possible through a Marchwarden service bond (four years' service after graduation) or a house sponsorship (Aubrecht's or Saltash's, each with strings)."

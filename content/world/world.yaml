@@ -9,13 +9,15 @@ tagline: "Every hour is rung. Some souls arrive between the bells."
 premise: >
   Three hundred years ago the sorcerer-kings of Sareth tried to stop time and rule forever.
   The working broke, and their empire became the Hollow: a southern waste where hours run
-  wrong and unmade things walk. The surviving lands learned to hang bells. Rung on the hour
+  wrong and unmade things walk. The surviving lands learned to hang bells everywhere, as
+  Sollen had hung its Great Bell centuries before. Rung on the hour
   by sworn keepers, the bells hold time steady against the Hollow's drift. Today three
   nations share the lake country north of the waste, and their children study side by side
   at Thornwall, an academy of arms and arts built inside the fortress where their last war
   ended. You are one of the rare souls that arrive between the bells: you died somewhere
-  else and woke as a newborn in a frontier village, carrying an adult's memories, a clear
-  view of your own soul's Tally, and something the Hollow and the Church both want.
+  else and were born again in a frontier village. Your old life stayed under a fog until a
+  fever at four burned it away. Now you have an adult's memories, a clear view of your own
+  soul's Tally, and something the Hollow and the Church both want.
 
 tone:
   - "Grounded, slow-burn progression: a child is a child; years pass before power does."
@@ -24,7 +26,8 @@ tone:
   - "People have lives without the player; most of them aren't thinking about you."
 content_notes:
   romance: "Only between adults (18+). Thornwall enrols at 15 for three years, so childhood and academy bonds are platonic: friendship, rivalry, family. Romance can only begin after graduation."
-  romance_min_age: 18   # hard gate in the engine (romanceAllowed); the loader rejects anything lower
+  romance_min_age: 18   # hard gate in the engine (romanceAllowed); the loader rejects anything lower or non-integer
+  hollow_time: "Time inside the Hollow runs wrong for the people there, but the engine clock is global: nobody ages, trains or reaches a birthday faster by going in."
   violence: "Frontier danger is real but rarely gory on screen."
 
 # --- Time -----------------------------------------------------------------------------
@@ -54,7 +57,7 @@ calendar:
     - { name: evening,   bell: "Vesper bell" }
   festivals:
     - { id: ringing_day, name: Ringing Day, at: { term: 1, week: 1, day: 0 }, note: "New Year. Every bell rings at once; everyone turns a year older." }
-    - { id: spring_census, name: The Spring Census, at: { term: 1, week: 3, day: 3 }, note: "Lampfaith sisters count every child under twelve and read their Tally with a glass." }
+    - { id: spring_census, name: The Spring Census, at: { term: 1, week: 3, day: 3 }, note: "Lampfaith sisters count every child under twelve and read their Tally with a glass. Older children may serve as clerks." }
     - { id: midsun_fair, name: Midsun Fair, at: { term: 2, week: 6, day: 4 }, note: "Fairs, contests, merit trials in county towns." }
     - { id: harvest_home, name: Harvest Home, at: { term: 3, week: 4, day: 5 }, note: "Feast; debts settled." }
     - { id: long_night, name: The Long Night, at: { term: 3, week: 12, day: 6 }, note: "Remembrance of the Sundering. Bells ring all night; nobody sleeps alone." }
@@ -79,7 +82,7 @@ magic:
     - { term: Fullness, engine: "mastery tax", text: "A soul with many steps etches new ones more slowly." }
   rules_in_world:
     - "You can't declare a path. A path opens only when the soul already holds the steps it rests on."
-    - "Talent (aptitude) makes a path easier, never free: no one walks a narrow way at less than six tenths of its cost."
+    - "Talent quickens every path a little; it is opened by remarkable early growth, never by birth."
     - "Children's bodies set hard limits. Thresholds of bodily paths wait for age."
     - "Anyone can read your Tally with a glass and your consent, or by force. Hiding what you are is a real problem."
   traditions:
@@ -92,7 +95,8 @@ magic:
       A soul that died in another world and was born again here. The Unmoored keep fragments
       or all of a past life, see their own Tally plainly without a glass, and carry a natural
       leaning toward the Hourglass. Read through a glass, their Tally shows a faint second line
-      beneath the first, like an echo. The Lampfaith teaches that Unmoored souls slipped
+      beneath the first, like an echo. (The leaning is flavour for now: the engine gives the
+      Unmoored no extra speed on the Hourglass, only the information advantage of the clear Tally.) The Lampfaith teaches that Unmoored souls slipped
       between the bells; the Quiet Choir teaches that they are the reason the Sundering happened
       and must be found and kept silent. The Last Court of Sareth believes an Unmoored soul
       is the key that would finish the old working.

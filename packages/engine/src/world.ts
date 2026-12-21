@@ -1,10 +1,22 @@
 // World bible compiler. Takes the parsed YAML canon from content/world/ (see load.ts),
-// checks every cross-reference, and turns paths and Marks into the engine's Content.
-// Pure: no file system, no LLM. The narrator reads the World; only the engine writes state.
+// checks every reference and every number, and turns paths, Marks and maturation into the
+// engine's Content. Pure: no file system, no LLM. A world with any error can't start a game.
 
-import { DAY_SLOTS, STAT_IDS, type Character, type Clock, type Gate, type GameState, type PathDef, type ScheduledEvent, type StatId } from "./types.js";
-import type { AchievementDef, Content } from "./content.js";
-import { cumulativeXp, DAILY_EFFORT, effectiveDifficulty, MAX_APTITUDE } from "./progression.js";
+import { compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
+import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
+import { DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
+import {
+  DAY_SLOTS,
+  STAT_IDS,
+  type Character,
+  type Clock,
+  type Gate,
+  type GameState,
+  type PathCategory,
+  type PathDef,
+  type ScheduledEvent,
+  type StatId,
+} from "./types.js";
 
 type Obj = Record<string, unknown>;
 
@@ -17,11 +29,15 @@ export interface RawWorld {
   history: Obj;
   fronts: Obj;
   paths: Obj;
+  events: Obj;
+  academy: Obj;
   schedules: Obj;
   opening: Obj;
   npcs: Obj[];
   minorNpcs: Obj[];
 }
+
+export const REQUIRED_FILES = ["world", "geography", "nations", "factions", "history", "fronts", "paths", "events", "academy", "schedules", "opening"] as const;
 
 export interface Place {
   id: string;
@@ -31,12 +47,20 @@ export interface Place {
   text: string;
 }
 
+export interface Move {
+  year: number;
+  home: string;
+  schedule?: string;
+}
+
 export interface NpcSheet extends Obj {
   id: string;
   name: string;
   born?: number;
+  home?: string;
   schedule?: string;
   romanceable?: boolean;
+  moves?: Move[];
 }
 
 export type SlotMap = Partial<Record<(typeof DAY_SLOTS)[number], string>>;
@@ -53,23 +77,21 @@ export interface StartOption {
   clock: Clock;
   location: string;
   stats: Record<StatId, number>;
-  aptitudes: Record<string, number>;
-  paths: Record<string, number>; // pathId -> starting level
+  flags: string[];
+  paths: Record<string, number>; // pathId -> starting tier
 }
 
 export interface Beat extends ScheduledEvent {
   location: string;
   text: string;
+  cast: string[];
 }
-
-/** Romance and attraction are never allowed below this age, whatever the content says. */
-export const ROMANCE_MIN_AGE = 18;
 
 export interface World {
   id: string;
-  romanceMinAge: number;
   name: string;
   epochYear: number;
+  romanceMinAge: number;
   seasons: string[];
   weekdays: string[];
   places: Record<string, Place>;
@@ -80,8 +102,9 @@ export interface World {
   schedules: Record<string, Schedule>;
   starts: Record<string, StartOption>;
   defaultStart: string;
-  knacks: Record<string, Record<string, number>>;
-  beats: Beat[];
+  knacks: Record<string, string>; // knack id -> achievement id
+  /** Opening beats plus every expanded recurring event, sorted by time. */
+  events: Beat[];
   raw: RawWorld;
 }
 
@@ -92,32 +115,45 @@ export interface CompiledWorld {
   errors: string[];
 }
 
+/** Romance and attraction are never allowed below this age, whatever the content says. */
+export const ROMANCE_MIN_AGE = 18;
+const STAGES = ["stranger", "acquaintance", "friendly", "friend", "close_friend", "confidant"] as const;
+const LIMITS = { baseSteps: 50, tierStat: 3, markSteps: 500, markPct: 0.1, startTier: 2 };
+
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
+const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
 const str = (v: unknown): string | undefined => (typeof v === "string" ? v : undefined);
+const isInt = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
+const isNum = (v: unknown, lo: number, hi: number): v is number => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
 
 function clockOf(v: unknown): Clock | undefined {
   if (!v || typeof v !== "object") return undefined;
   const c = v as Obj;
-  const keys = ["year", "term", "week", "day", "slot"] as const;
-  if (!keys.every((k) => Number.isInteger(c[k]))) return undefined;
-  return { year: c.year as number, term: c.term as number, week: c.week as number, day: c.day as number, slot: c.slot as number };
+  if (!isInt(c.year) || !isInt(c.term) || !isInt(c.week) || !isInt(c.day) || !isInt(c.slot)) return undefined;
+  if (c.term < 1 || c.term > TERMS_PER_YEAR || c.week < 1 || c.week > WEEKS_PER_TERM || c.day < 0 || c.day > 6 || c.slot < 0 || c.slot >= DAY_SLOTS.length) return undefined;
+  return { year: c.year, term: c.term, week: c.week, day: c.day, slot: c.slot };
 }
 
 export function compileWorld(raw: RawWorld): CompiledWorld {
   const errors: string[] = [];
   const err = (m: string) => errors.push(m);
 
-  // ---- calendar ----
+  // ---- calendar and policy ----
   const cal = (raw.world.calendar ?? {}) as Obj;
-  const epochYear = typeof cal.epoch_year === "number" ? cal.epoch_year : 1;
+  const epochYear = isInt(cal.epoch_year) ? cal.epoch_year : NaN;
+  if (!isInt(cal.epoch_year)) err("calendar: epoch_year must be an integer");
+  const clockYearOfWorld = (y: number) => y - epochYear + 1;
   const seasons = arr(cal.seasons).map((s) => String(s.name));
   const weekdays = arr(cal.weekdays).map((d) => String(d.name));
-  if (seasons.length !== 3) err(`calendar: expected 3 seasons (one per engine term), got ${seasons.length}`);
+  if (seasons.length !== TERMS_PER_YEAR) err(`calendar: expected ${TERMS_PER_YEAR} seasons (one per engine term), got ${seasons.length}`);
   if (weekdays.length !== 7) err(`calendar: expected 7 weekdays, got ${weekdays.length}`);
-
   const notes = (raw.world.content_notes ?? {}) as Obj;
-  const romanceMinAge = typeof notes.romance_min_age === "number" ? notes.romance_min_age : ROMANCE_MIN_AGE;
-  if (romanceMinAge < ROMANCE_MIN_AGE) err(`content_notes.romance_min_age must be at least ${ROMANCE_MIN_AGE}`);
+  let romanceMinAge = ROMANCE_MIN_AGE;
+  if (notes.romance_min_age !== undefined) {
+    if (!isInt(notes.romance_min_age) || notes.romance_min_age < ROMANCE_MIN_AGE) {
+      err(`content_notes.romance_min_age must be an integer of at least ${ROMANCE_MIN_AGE}`);
+    } else romanceMinAge = notes.romance_min_age;
+  }
 
   // ---- id registries ----
   const places: Record<string, Place> = {};
@@ -155,7 +191,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (npcs[id] || minorNpcs[id]) err(`minor_npcs: duplicate id ${id}`);
     minorNpcs[id] = n;
   }
-  const isPerson = (id: string) => id === "player" || id in npcs || id in minorNpcs;
+  const isPerson = (id: string) => id === "player" || Object.hasOwn(npcs, id) || Object.hasOwn(minorNpcs, id);
 
   // ---- geography references ----
   for (const p of Object.values(places)) {
@@ -174,40 +210,13 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (f.nation && !nations[String(f.nation)]) err(`faction ${id}: unknown nation ${String(f.nation)}`);
     if (f.parent && !factions[String(f.parent)]) err(`faction ${id}: unknown parent ${String(f.parent)}`);
     const st = (f.stats ?? {}) as Obj;
-    for (const k of ["force", "cunning", "wealth"]) {
-      const v = st[k];
-      if (typeof v !== "number" || v < 1 || v > 8) err(`faction ${id}: ${k} must be 1-8`);
-    }
-    for (const who of [...(Array.isArray(f.leaders) ? f.leaders : []), ...(Array.isArray(f.members) ? f.members : [])]) {
-      if (!isPerson(String(who))) err(`faction ${id}: unknown person ${String(who)}`);
-    }
-  }
-
-  // ---- NPC sheets ----
-  const schedules = (raw.schedules.schedules ?? {}) as Record<string, Schedule>;
-  for (const n of Object.values(npcs)) {
-    const where = `npc ${n.id}`;
-    const home = str(n.home);
-    if (home && !places[home]) err(`${where}: unknown home ${home}`);
-    for (const f of Array.isArray(n.factions) ? n.factions : []) {
-      if (!factions[String(f)]) err(`${where}: unknown faction ${String(f)}`);
-    }
-    for (const t of arr(n.ties)) {
-      if (!isPerson(String(t.npc))) err(`${where}: tie to unknown person ${String(t.npc)}`);
-    }
-    if (n.schedule && !schedules[n.schedule]) err(`${where}: unknown schedule ${n.schedule}`);
-    const facets = (n.facets ?? {}) as Record<string, number>;
-    const extreme = Object.values(facets).filter((v) => v < 25 || v > 75).length;
-    if (extreme > 3) err(`${where}: ${extreme} extreme facets (COMPANIONS.md allows at most 3)`);
-    if (n.romanceable && typeof n.born !== "number") err(`${where}: romanceable NPCs need a birth year`);
-  }
-  for (const f of Object.values(minorNpcs)) {
-    for (const fac of Array.isArray(f.factions) ? f.factions : []) {
-      if (!factions[String(fac)]) err(`minor npc ${String(f.id)}: unknown faction ${String(fac)}`);
-    }
+    for (const k of ["force", "cunning", "wealth"]) if (!isInt(st[k]) || (st[k] as number) < 1 || (st[k] as number) > 8) err(`faction ${id}: ${k} must be an integer 1-8`);
+    if (f.start_standing !== undefined && !isNum(f.start_standing, -100, 100)) err(`faction ${id}: start_standing must be -100..100`);
+    for (const who of [...strs(f.leaders), ...strs(f.members)]) if (!isPerson(who)) err(`faction ${id}: unknown person ${who}`);
   }
 
   // ---- schedules ----
+  const schedules = (raw.schedules.schedules ?? {}) as Record<string, Schedule>;
   for (const [npcId, sch] of Object.entries(schedules)) {
     if (!npcs[npcId]) err(`schedule ${npcId}: no NPC sheet with that id`);
     const maps: [string, SlotMap][] = [["default", sch.default ?? {}]];
@@ -227,36 +236,59 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
   }
 
-  // ---- paths and Marks -> engine Content ----
+  // ---- paths ----
   const rawPaths = arr(raw.paths.paths);
   const rawMarks = arr(raw.paths.marks);
-  const pathIds = new Set(rawPaths.map((p) => String(p.id)));
-  const markIds = new Set(rawMarks.map((m) => String(m.id)));
-  const examIds = new Set<string>(); // exams are engine-scheduled; any id is allowed for now
+  const pathIds = new Set<string>();
+  for (const p of rawPaths) {
+    const id = String(p.id);
+    if (pathIds.has(id)) err(`paths: duplicate id ${id}`);
+    pathIds.add(id);
+  }
+  const markIds = new Set<string>();
+  for (const m of rawMarks) {
+    const id = String(m.id);
+    if (markIds.has(id)) err(`marks: duplicate id ${id}`);
+    markIds.add(id);
+  }
+  const exams: Record<string, Obj> = {};
+  for (const e of arr(raw.paths.exams)) {
+    exams[String(e.id)] = e;
+    if (!STAT_IDS.includes(e.stat as StatId)) err(`exam ${String(e.id)}: unknown stat ${String(e.stat)}`);
+    if (!isInt(e.dc) || e.dc < 2 || e.dc > 40) err(`exam ${String(e.id)}: dc must be an integer 2-40`);
+  }
+  const mentorFor = (npcId: string, pathId: string) => strs(npcs[npcId]?.mentor_for).includes(pathId);
 
-  const checkGateRefs = (gates: Gate[], where: string) => {
-    for (const g of gates) {
-      switch (g.kind) {
+  const checkGates = (gates: unknown, where: string, pathId: string) => {
+    if (!Array.isArray(gates)) return err(`${where}: gates must be a list`);
+    for (const g of gates as Gate[]) {
+      switch (g?.kind) {
         case "path":
           if (!pathIds.has(g.pathId)) err(`${where}: gate on unknown path ${g.pathId}`);
+          if (!isInt(g.minTier) || g.minTier < 1) err(`${where}: path gate needs an integer minTier`);
           break;
         case "achievement":
           if (!markIds.has(g.id)) err(`${where}: gate on unknown Mark ${g.id}`);
           break;
         case "mentor":
           if (!isPerson(g.npcId)) err(`${where}: mentor ${g.npcId} has no NPC entry`);
+          else if (!mentorFor(g.npcId, pathId)) err(`${where}: ${g.npcId} is not a mentor for ${pathId} (add it to mentor_for)`);
           break;
         case "stat":
           if (!STAT_IDS.includes(g.stat)) err(`${where}: unknown stat ${String(g.stat)}`);
+          if (!isNum(g.min, 0, 100)) err(`${where}: stat gate min must be 0-100`);
           break;
         case "age":
-          if (typeof g.min !== "number") err(`${where}: age gate needs a number`);
+          if (!isInt(g.min) || g.min < 0 || g.min > 120) err(`${where}: age gate needs an integer 0-120`);
           break;
         case "exam":
-          examIds.add(g.id);
+          if (!Object.hasOwn(exams, g.id)) err(`${where}: exam ${g.id} is not declared under exams`);
+          break;
+        case "flag":
+          if (!str(g.id)) err(`${where}: flag gate needs an id`);
           break;
         default:
-          err(`${where}: unknown gate kind ${String((g as { kind: unknown }).kind)}`);
+          err(`${where}: unknown gate kind ${String((g as { kind?: unknown })?.kind)}`);
       }
     }
   };
@@ -264,45 +296,140 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   const paths: Record<string, PathDef> = {};
   for (const p of rawPaths) {
     const id = String(p.id);
+    const category = p.category as PathCategory;
+    if (!Object.hasOwn(TIER_LADDERS, category)) {
+      err(`path ${id}: bad category ${String(category)}`);
+      continue;
+    }
     const def: PathDef = {
       id,
       name: String(p.name),
+      category,
       difficulty: p.difficulty as PathDef["difficulty"],
-      statGrowth: (p.statGrowth ?? {}) as PathDef["statGrowth"],
+      tierStats: (p.tierStats ?? {}) as PathDef["tierStats"],
       unlockGates: (p.unlockGates ?? []) as Gate[],
       drills: (p.drills ?? []) as PathDef["drills"],
-      tiers: (p.tiers ?? []) as PathDef["tiers"],
     };
+    const top = TIER_LADDERS[category].length;
     if (!["common", "uncommon", "rare", "legendary"].includes(def.difficulty)) err(`path ${id}: bad difficulty ${String(def.difficulty)}`);
+    for (const [k, v] of Object.entries(def.tierStats)) {
+      if (!STAT_IDS.includes(k as StatId)) err(`path ${id}: tierStats on unknown stat ${k}`);
+      if (!isNum(v, 0, LIMITS.tierStat)) err(`path ${id}: tierStats.${k} must be 0-${LIMITS.tierStat}`);
+    }
+    const drillIds = new Set<string>();
+    for (const d of def.drills) {
+      if (drillIds.has(d.id)) err(`path ${id}: duplicate drill ${d.id}`);
+      drillIds.add(d.id);
+      if (!STAT_IDS.includes(d.stat)) err(`path ${id}: drill ${d.id} uses unknown stat ${String(d.stat)}`);
+      if (!isNum(d.baseSteps, 1, LIMITS.baseSteps)) err(`path ${id}: drill ${d.id} baseSteps must be 1-${LIMITS.baseSteps}`);
+      if (!isInt(d.designTier) || d.designTier < 0 || d.designTier >= top) err(`path ${id}: drill ${d.id} designTier must be 0-${top - 1}`);
+    }
     if (!def.drills.length) err(`path ${id}: no drills`);
-    if (!def.tiers.length) err(`path ${id}: no tiers`);
-    for (const d of def.drills) if (!STAT_IDS.includes(d.stat)) err(`path ${id}: drill ${d.id} uses unknown stat ${String(d.stat)}`);
-    let lastCap = 0;
-    def.tiers.forEach((t, i) => {
-      if (t.levelCap <= lastCap) err(`path ${id}: tier ${t.name} cap must rise`);
-      lastCap = t.levelCap;
-      checkGateRefs(t.breakthroughGates ?? [], `path ${id} tier ${i}`);
-    });
-    checkGateRefs(def.unlockGates, `path ${id} unlock`);
+    checkGates(def.unlockGates, `path ${id} unlock`, id);
+    if (p.tierGates !== undefined) {
+      const tg: Record<number, Gate[]> = {};
+      for (const [k, gates] of Object.entries(p.tierGates as Obj)) {
+        const tier = Number(k);
+        if (!isInt(tier) || tier < 1 || tier > top) err(`path ${id}: tierGates key ${k} must be 1-${top}`);
+        checkGates(gates, `path ${id} tier ${k}`, id);
+        tg[tier] = gates as Gate[];
+      }
+      def.tierGates = tg;
+    }
     paths[id] = def;
   }
 
+  // ---- Marks ----
   const achievements: AchievementDef[] = [];
   for (const m of rawMarks) {
     const id = String(m.id);
-    const reward = m.reward as AchievementDef["reward"];
-    const bonus = m.bonus as AchievementDef["bonus"];
-    if (reward && !pathIds.has(reward.pathId)) err(`mark ${id}: reward on unknown path ${reward.pathId}`);
-    if (bonus && !pathIds.has(bonus.pathId)) err(`mark ${id}: bonus on unknown path ${bonus.pathId}`);
-    const check = compileCondition((m.condition ?? {}) as Obj, pathIds, (e) => err(`mark ${id}: ${e}`));
-    achievements.push({ id, name: String(m.name), reward, bonus, check });
+    const r = m.reward as Obj | undefined;
+    const b = m.bonus as Obj | undefined;
+    if (r && (!pathIds.has(String(r.pathId)) || !isNum(r.steps, 1, LIMITS.markSteps))) err(`mark ${id}: reward needs a known path and 1-${LIMITS.markSteps} steps`);
+    if (b && (!pathIds.has(String(b.pathId)) || !isNum(b.pct, 0, LIMITS.markPct))) err(`mark ${id}: bonus needs a known path and pct 0-${LIMITS.markPct}`);
+    const check = compileCondition((m.condition ?? {}) as Obj, pathIds, paths, (e) => err(`mark ${id}: ${e}`));
+    achievements.push({
+      id,
+      name: String(m.name),
+      reward: r ? { pathId: String(r.pathId), steps: Number(r.steps) } : undefined,
+      bonus: b ? { pathId: String(b.pathId), pct: Number(b.pct) } : undefined,
+      check,
+    });
+  }
+
+  // ---- maturation ----
+  let maturation: Maturation | undefined;
+  const mat = raw.paths.maturation as Obj | undefined;
+  if (mat) {
+    const perYear = (mat.perYear ?? {}) as Partial<Record<StatId, number>>;
+    const statsOk = (o: Obj, where: string) => {
+      for (const [k, v] of Object.entries(o)) if (!STAT_IDS.includes(k as StatId) || !isNum(v, 0, 3)) err(`maturation ${where}: ${k} must be a stat with 0-3 per year`);
+    };
+    statsOk(perYear, "perYear");
+    if (!isInt(mat.fromAge) || !isInt(mat.toAge) || mat.fromAge > mat.toAge) err("maturation: fromAge/toAge must be integers, from <= to");
+    const earned = arr(mat.earned).map((e, i) => {
+      for (const p of strs(e.pathIds)) if (!pathIds.has(p)) err(`maturation earned ${i}: unknown path ${p}`);
+      if (!isInt(e.days) || e.days < 1) err(`maturation earned ${i}: days must be a positive integer`);
+      statsOk((e.bonus ?? {}) as Obj, `earned ${i}`);
+      return { pathIds: strs(e.pathIds), days: Number(e.days), bonus: (e.bonus ?? {}) as Partial<Record<StatId, number>> };
+    });
+    maturation = { fromAge: Number(mat.fromAge), toAge: Number(mat.toAge), perYear, earned };
+  }
+
+  // ---- NPC sheets ----
+  for (const n of Object.values(npcs)) {
+    const where = `npc ${n.id}`;
+    if (n.home && !places[n.home]) err(`${where}: unknown home ${n.home}`);
+    if (n.born !== undefined && !isInt(n.born)) err(`${where}: born must be an integer year`);
+    if (n.romanceable !== undefined && n.romanceable !== true && n.romanceable !== false) err(`${where}: romanceable must be literally true or false`);
+    if (n.romanceable === true) {
+      if (!isInt(n.born)) err(`${where}: romanceable NPCs need an integer birth year`);
+      if (strs(n.factions).includes("thornwall_faculty")) err(`${where}: staff can never be romanceable`);
+    }
+    for (const f of strs(n.factions)) if (!factions[f]) err(`${where}: unknown faction ${f}`);
+    for (const t of arr(n.ties)) if (!isPerson(String(t.npc))) err(`${where}: tie to unknown person ${String(t.npc)}`);
+    if (n.schedule && !schedules[n.schedule]) err(`${where}: unknown schedule ${n.schedule}`);
+    for (const p of strs(n.mentor_for)) if (!pathIds.has(p)) err(`${where}: mentor_for unknown path ${p}`);
+    const facets = (n.facets ?? {}) as Record<string, number>;
+    const extreme = Object.values(facets).filter((v) => v < 25 || v > 75).length;
+    if (extreme > 3) err(`${where}: ${extreme} extreme facets (COMPANIONS.md allows at most 3)`);
+    const moves = arr(n.moves);
+    let lastYear = -Infinity;
+    for (const mv of moves) {
+      if (!isInt(mv.year) || mv.year <= lastYear) err(`${where}: moves need increasing integer years`);
+      lastYear = Number(mv.year);
+      if (!places[String(mv.home)]) err(`${where}: move to unknown place ${String(mv.home)}`);
+      if (mv.schedule && !schedules[String(mv.schedule)]) err(`${where}: move uses unknown schedule ${String(mv.schedule)}`);
+    }
+    n.moves = moves.map((mv) => ({ year: Number(mv.year), home: String(mv.home), schedule: str(mv.schedule) }));
+    // Arc graph: a beat at stage S may only use secrets revealed at or below S, and only an
+    // epilogue may sit at the top stage (there is nothing above it to unlock).
+    const secrets = new Map(arr(n.secrets).map((s) => [String(s.id), String((s.reveal_at as Obj | undefined)?.stage ?? "stranger")]));
+    for (const b of arr(n.arc)) {
+      const when = (b.when ?? {}) as Obj;
+      const stage = str(when.stage);
+      if (!stage) continue;
+      const si = STAGES.indexOf(stage as (typeof STAGES)[number]);
+      if (si < 0) {
+        err(`${where} beat ${String(b.id)}: unknown stage ${stage}`);
+        continue;
+      }
+      if (si === STAGES.length - 1 && b.epilogue !== true) err(`${where} beat ${String(b.id)}: a beat at ${stage} has nothing to unlock; mark it epilogue or move it to close_friend`);
+      const secret = str(when.secret);
+      if (secret) {
+        const reveal = secrets.get(secret);
+        if (reveal === undefined) err(`${where} beat ${String(b.id)}: unknown secret ${secret}`);
+        else if (STAGES.indexOf(reveal as (typeof STAGES)[number]) > si) err(`${where} beat ${String(b.id)}: needs secret ${secret}, which is only revealed at ${reveal}`);
+      }
+    }
+  }
+  for (const f of Object.values(minorNpcs)) {
+    for (const fac of strs(f.factions)) if (!factions[fac]) err(`minor npc ${String(f.id)}: unknown faction ${fac}`);
   }
 
   // ---- fronts ----
   for (const f of arr(raw.fronts.fronts)) {
-    for (const d of arr(f.dangers)) {
-      if (d.faction && !factions[String(d.faction)]) err(`front ${String(f.id)}: unknown faction ${String(d.faction)}`);
-    }
+    for (const d of arr(f.dangers)) if (d.faction && !factions[String(d.faction)]) err(`front ${String(f.id)}: unknown faction ${String(d.faction)}`);
   }
 
   // ---- opening ----
@@ -315,31 +442,44 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       err(`start ${id}: bad clock`);
       continue;
     }
+    if (!isInt(s.born_year)) err(`start ${id}: born_year must be an integer`);
     const stats = (s.stats ?? {}) as Record<StatId, number>;
-    for (const k of STAT_IDS) if (typeof stats[k] !== "number") err(`start ${id}: missing stat ${k}`);
+    for (const k of STAT_IDS) if (!isNum(stats[k], 0, 100)) err(`start ${id}: stat ${k} must be 0-100`);
     const startPaths = (s.paths ?? {}) as Record<string, number>;
-    for (const [p, lvl] of Object.entries(startPaths)) {
-      const def = rawPaths.find((x) => x.id === p);
+    for (const [p, tier] of Object.entries(startPaths)) {
+      const def = paths[p];
       if (!def) err(`start ${id}: unknown path ${p}`);
-      else if (lvl > Number(arr(def.tiers)[0]?.levelCap ?? 0)) err(`start ${id}: ${p} level ${lvl} is past its first tier`);
+      else if (def.unlockGates.length) err(`start ${id}: ${p} has unlock gates, so it can't be a starting path`);
+      if (!isInt(tier) || tier < 0 || tier > LIMITS.startTier) err(`start ${id}: ${p} starting tier must be 0-${LIMITS.startTier}`);
     }
-    const apt = (s.aptitudes ?? {}) as Record<string, number>;
-    for (const p of Object.keys(apt)) if (!pathIds.has(p)) err(`start ${id}: aptitude on unknown path ${p}`);
     const location = String(s.location);
     if (!places[location]) err(`start ${id}: unknown location ${location}`);
-    starts[id] = { id, name: String(s.name ?? id), bornYear: Number(s.born_year), clock, location, stats, aptitudes: apt, paths: startPaths };
+    starts[id] = { id, name: String(s.name ?? id), bornYear: Number(s.born_year), clock, location, stats, flags: strs(s.flags), paths: startPaths };
   }
   const defaultStart = String(op.default_start ?? Object.keys(starts)[0] ?? "");
   if (!starts[defaultStart]) err(`opening: default_start ${defaultStart} is not a start option`);
 
-  const knacks: Record<string, Record<string, number>> = {};
-  for (const k of arr(((op.creation ?? {}) as Obj).knack ? (((op.creation as Obj).knack as Obj).options) : [])) {
-    const apt = (k.aptitude ?? {}) as Record<string, number>;
-    for (const p of Object.keys(apt)) if (!pathIds.has(p)) err(`knack ${String(k.id)}: unknown path ${p}`);
-    knacks[String(k.id)] = apt;
+  const knacks: Record<string, string> = {};
+  const knackOptions = arr((((op.creation ?? {}) as Obj).knack as Obj | undefined)?.options);
+  for (const k of knackOptions) {
+    const kid = String(k.id);
+    const b = k.bonus as Obj | undefined;
+    if (!b || !pathIds.has(String(b.pathId)) || !isNum(b.pct, 0, LIMITS.markPct)) {
+      err(`knack ${kid}: needs bonus {pathId, pct 0-${LIMITS.markPct}}`);
+      continue;
+    }
+    const achId = `knack:${kid}`;
+    knacks[kid] = achId;
+    achievements.push({ id: achId, name: String(k.label ?? kid), bonus: { pathId: String(b.pathId), pct: Number(b.pct) }, check: () => false });
   }
 
-  const beats: Beat[] = [];
+  const events: Beat[] = [];
+  const eventIds = new Set<string>();
+  const addEvent = (b: Beat) => {
+    if (eventIds.has(b.id)) err(`event ${b.id}: duplicate id`);
+    eventIds.add(b.id);
+    events.push(b);
+  };
   for (const b of arr(op.beats)) {
     const at = clockOf(b.at);
     const id = String(b.id);
@@ -349,19 +489,87 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
     const location = String(b.location);
     if (!places[location]) err(`beat ${id}: unknown location ${location}`);
-    beats.push({ id, name: String(b.name), at, blocking: b.blocking === true, location, text: String(b.text ?? "") });
+    for (const who of [...strs(b.cast), ...(b.escort ? [String(b.escort)] : [])]) if (!isPerson(who)) err(`beat ${id}: unknown person ${who}`);
+    addEvent({
+      id,
+      name: String(b.name),
+      at,
+      blocking: b.blocking === true,
+      location,
+      text: String(b.text ?? ""),
+      cast: strs(b.cast),
+      setFlags: b.set_flags ? strs(b.set_flags) : undefined,
+      clearFlags: b.clear_flags ? strs(b.clear_flags) : undefined,
+    });
   }
+  for (const r of arr(raw.events.recurring_events)) {
+    const id = String(r.id);
+    const at = (r.at ?? {}) as Obj;
+    const every = r.every;
+    if (every !== "year" && every !== "term") {
+      err(`recurring ${id}: every must be year or term`);
+      continue;
+    }
+    if (!isInt(r.from_year) || !isInt(r.to_year) || r.from_year > r.to_year) {
+      err(`recurring ${id}: from_year/to_year must be integers, from <= to`);
+      continue;
+    }
+    const location = String(r.location);
+    if (!places[location]) err(`recurring ${id}: unknown location ${location}`);
+    let mentor: ScheduledEvent["mentor"];
+    if (r.mentor) {
+      const m = r.mentor as Obj;
+      const npcId = String(m.npcId);
+      const pathId = String(m.pathId);
+      if (!pathIds.has(pathId)) err(`recurring ${id}: mentor review for unknown path ${pathId}`);
+      else if (!mentorFor(npcId, pathId)) err(`recurring ${id}: ${npcId} is not a mentor for ${pathId}`);
+      checkGates(m.requires ?? [], `recurring ${id} requires`, pathId);
+      mentor = { npcId, pathId, requires: (m.requires ?? []) as Gate[] };
+    }
+    let exam: ScheduledEvent["exam"];
+    if (r.exam !== undefined) {
+      const e = Object.hasOwn(exams, String(r.exam)) ? exams[String(r.exam)] : undefined;
+      if (!e) err(`recurring ${id}: exam ${String(r.exam)} is not declared under exams`);
+      else exam = { examId: String(e.id), stat: e.stat as StatId, dc: Number(e.dc) };
+    }
+    const terms = every === "year" ? [Number(at.term)] : Array.from({ length: TERMS_PER_YEAR }, (_, i) => i + 1);
+    for (let y = r.from_year; y <= r.to_year; y++) {
+      for (const term of terms) {
+        const clock = clockOf({ year: clockYearOfWorld(y), term, week: at.week, day: at.day, slot: at.slot });
+        if (!clock) {
+          err(`recurring ${id}: bad time`);
+          break;
+        }
+        addEvent({
+          id: every === "year" ? `${id}_${y}` : `${id}_${y}_t${term}`,
+          name: String(r.name),
+          at: clock,
+          blocking: r.blocking === true,
+          location,
+          text: String(r.text ?? ""),
+          cast: mentor ? [mentor.npcId] : [],
+          exam,
+          mentor,
+        });
+      }
+    }
+  }
+
   const scene = (op.first_scene ?? {}) as Obj;
   if (scene.location && !places[String(scene.location)]) err(`first_scene: unknown location ${String(scene.location)}`);
-  for (const who of [...(Array.isArray(scene.present) ? scene.present : []), ...(Array.isArray(scene.nearby) ? scene.nearby : [])]) {
-    if (!isPerson(String(who))) err(`first_scene: unknown person ${String(who)}`);
+  for (const who of [...strs(scene.present), ...strs(scene.nearby)]) if (!isPerson(who)) err(`first_scene: unknown person ${who}`);
+  const sceneAt = clockOf(scene.at);
+  if (sceneAt && scene.location) {
+    // Not scheduled in the engine; only overrides schedules so whereIs agrees with the scene.
+    events.push({ id: "first_scene", name: "First scene", at: sceneAt, blocking: false, location: String(scene.location), text: "", cast: strs(scene.present) });
   }
+  events.sort((a, b) => compare(a.at, b.at));
 
   const world: World = {
     id: String(raw.world.id),
-    romanceMinAge: Math.max(ROMANCE_MIN_AGE, romanceMinAge),
     name: String(raw.world.name),
     epochYear,
+    romanceMinAge,
     seasons,
     weekdays,
     places,
@@ -373,38 +581,47 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     starts,
     defaultStart,
     knacks,
-    beats,
+    events,
     raw,
   };
-  return { world, content: { paths, achievements }, errors };
+  const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */
-function compileCondition(c: Obj, pathIds: Set<string>, err: (m: string) => void): AchievementDef["check"] {
+function compileCondition(c: Obj, pathIds: Set<string>, paths: Record<string, PathDef>, err: (m: string) => void): AchievementDef["check"] {
   const pathOk = (p: unknown) => {
     if (!pathIds.has(String(p))) err(`condition on unknown path ${String(p)}`);
   };
   switch (c.kind) {
     case "quality": {
       pathOk(c.pathId);
+      if (!["poor", "good", "great", "perfect"].includes(String(c.quality))) err(`unknown quality ${String(c.quality)}`);
       return (_s, e) => e.type === "training" && e.payload.pathId === c.pathId && e.payload.quality === c.quality;
     }
     case "training_days": {
       pathOk(c.pathId);
+      if (!isInt(c.days) || c.days < 1) err("training_days needs a positive integer days");
+      if (c.slot !== undefined && !(DAY_SLOTS as readonly string[]).includes(String(c.slot))) err(`unknown slot ${String(c.slot)}`);
+      if (c.drill !== undefined && !paths[String(c.pathId)]?.drills.some((d) => d.id === c.drill)) err(`unknown drill ${String(c.drill)}`);
+      const key = practiceKey(String(c.pathId), str(c.drill), str(c.slot));
       const need = Number(c.days);
+      const consecutive = c.consecutive === true;
       return (s, e) => {
         if (e.type !== "training" || e.payload.pathId !== c.pathId) return false;
-        const days = new Set<string>();
-        for (const ev of s.log) {
-          if (ev.type === "training" && ev.payload.pathId === c.pathId) days.add(`${ev.at.year}-${ev.at.term}-${ev.at.week}-${ev.at.day}`);
-        }
-        return days.size >= need;
+        const st = s.practice[key];
+        return !!st && (consecutive ? st.streak : st.days) >= need;
       };
     }
-    case "path_levels": {
-      const all = arr(c.all).map((x) => ({ pathId: String(x.pathId), level: Number(x.level) }));
-      all.forEach((x) => pathOk(x.pathId));
-      return (s) => all.every((x) => (s.player.paths[x.pathId]?.level ?? 0) >= x.level);
+    case "path_tiers": {
+      const all = arr(c.all).map((x) => ({ pathId: String(x.pathId), tier: Number(x.tier) }));
+      if (!all.length) err("path_tiers needs at least one entry (an empty list would always be true)");
+      for (const x of all) {
+        pathOk(x.pathId);
+        const def = paths[x.pathId];
+        if (!isInt(x.tier) || x.tier < 1 || (def && x.tier > maxTier(def))) err(`path_tiers: bad tier ${x.tier} for ${x.pathId}`);
+      }
+      return (s) => all.length > 0 && all.every((x) => (s.player.paths[x.pathId]?.tier ?? 0) >= x.tier);
     }
     default:
       err(`unknown condition kind ${String(c.kind)}`);
@@ -428,81 +645,108 @@ export interface NewWorldGameOptions {
   knack?: string;
 }
 
-/** Build a fresh GameState from an opening start option. */
-export function newGameFromWorld(world: World, content: Content, opts: NewWorldGameOptions): GameState {
+/** Build a fresh GameState from an opening start option. Refuses a world with errors. */
+export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOptions): GameState {
+  if (compiled.errors.length) throw new Error(`Refusing to start: the world has ${compiled.errors.length} error(s), first: ${compiled.errors[0]}`);
+  const { world, content } = compiled;
   const start = world.starts[opts.start ?? world.defaultStart];
   if (!start) throw new Error(`Unknown start option ${opts.start ?? world.defaultStart}`);
-  const aptitudes: Record<string, number> = { ...start.aptitudes };
-  if (opts.knack) {
+  const achievements: string[] = [];
+  if (opts.knack !== undefined) {
     const k = world.knacks[opts.knack];
     if (!k) throw new Error(`Unknown knack ${opts.knack}`);
-    for (const [p, v] of Object.entries(k)) aptitudes[p] = Math.min(MAX_APTITUDE, (aptitudes[p] ?? 0) + v);
+    achievements.push(k);
   }
   const bornYear = clockYearOf(world, start.bornYear);
   const paths: Character["paths"] = {};
-  for (const [pathId, level] of Object.entries(start.paths)) {
-    if (!content.paths[pathId]) throw new Error(`Start path ${pathId} is not in this content`);
-    // Starting levels are granted as banked XP at the bottom of that level, inside tier 0.
-    paths[pathId] = { pathId, xp: startingXp(content.paths[pathId]!, level, aptitudes[pathId]), level, tierIndex: 0 };
+  for (const [pathId, tier] of Object.entries(start.paths)) {
+    paths[pathId] = { pathId, steps: tierThreshold(content.paths[pathId]!, tier), tier, status: "active" };
   }
   const player: Character = {
     id: "player",
     name: opts.name ?? "Child",
     stats: { ...start.stats },
-    aptitudes,
+    advanced: {},
+    unallocated: 0,
+    skillSeeds: 0,
     paths,
-    achievements: [],
+    achievements,
     examsPassed: [],
     mentorApprovals: [],
     effort: DAILY_EFFORT,
     injuredSlots: 0,
     bornYear,
     age: start.clock.year - bornYear,
+    flags: [...start.flags],
   };
-  const schedule: ScheduledEvent[] = world.beats.map(({ id, name, at, blocking }) => ({ id, name, at, blocking }));
-  return { seed: opts.seed, rngCalls: 0, clock: { ...start.clock }, player, drillsToday: {}, schedule, log: [] };
+  const schedule: ScheduledEvent[] = world.events
+    .filter((e) => e.id !== "first_scene" && compare(e.at, start.clock) > 0)
+    .map(({ location: _l, text: _t, cast: _c, ...ev }) => ev);
+  return {
+    ruleset: content.id,
+    revision: 0,
+    seed: opts.seed,
+    rngCalls: 0,
+    clock: { ...start.clock },
+    player,
+    drillsToday: {},
+    schedule,
+    fired: [],
+    practice: {},
+    log: [],
+  };
 }
 
-function startingXp(path: PathDef, level: number, aptitude = 0): number {
-  return Math.ceil(cumulativeXp(level, effectiveDifficulty(path.difficulty, aptitude)));
+/** Age from the clock and birth year: the same New Year reckoning for the player and NPCs. */
+function ageAt(clock: Clock, bornClockYear: number | undefined): number | undefined {
+  return isInt(bornClockYear) && isInt(clock.year) ? clock.year - bornClockYear : undefined;
 }
 
-/** Childhood/world status header, e.g. "Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR". */
+/** Status header, e.g. "Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR". */
 export function formatWorldDate(world: World, clock: Clock, player?: Character): string {
   const day = world.weekdays[clock.day] ?? `Day ${clock.day}`;
   const season = world.seasons[clock.term - 1] ?? `Term ${clock.term}`;
   const era = String(((world.raw.world.calendar ?? {}) as Obj).era ?? "");
   const date = `${day} ${DAY_SLOTS[clock.slot]}, Week ${clock.week} of ${season}, ${worldYearOf(world, clock)} ${era}`.trim();
-  return player?.age !== undefined ? `Age ${player.age} · ${date}` : date;
+  const age = ageAt(clock, player?.bornYear);
+  return age !== undefined ? `Age ${age} · ${date}` : date;
 }
 
-/** Where an NPC is at a given time, from their schedule table. No LLM call. */
+/** Where an NPC is: a dated event's cast first, then their latest move, then their schedule, then home. */
 export function whereIs(world: World, npcId: string, clock: Clock): string | undefined {
-  const npc = world.npcs[npcId];
-  const sch = world.schedules[npc?.schedule ?? npcId];
-  if (!sch) return str(npc?.home);
+  const npc = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId] : undefined;
+  const event = world.events.find((e) => compare(e.at, clock) === 0 && e.cast.includes(npcId));
+  if (event) return event.location;
+  if (!npc) return undefined;
+  const year = worldYearOf(world, clock);
+  const move = [...(npc.moves ?? [])].reverse().find((m) => m.year <= year);
+  const sch = world.schedules[move ? (move.schedule ?? "") : (npc.schedule ?? npcId)];
+  if (!sch) return move?.home ?? npc.home;
   const slot = DAY_SLOTS[clock.slot]!;
   const day = world.weekdays[clock.day];
   const season = world.seasons[clock.term - 1];
-  return (day && sch.days?.[day]?.[slot]) ?? (season && sch.seasons?.[season]?.[slot]) ?? sch.default?.[slot] ?? str(npc?.home);
+  return (day && sch.days?.[day]?.[slot]) ?? (season && sch.seasons?.[season]?.[slot]) ?? sch.default?.[slot] ?? move?.home ?? npc.home;
 }
 
-/** An NPC's age in years at the given clock (ages at New Year, like the player). */
+/** An NPC's age at the given clock, by the same New Year reckoning as the player. */
 export function npcAge(world: World, npcId: string, clock: Clock): number | undefined {
-  const born = world.npcs[npcId]?.born;
-  return typeof born === "number" ? worldYearOf(world, clock) - born : undefined;
+  const born = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId]!.born : undefined;
+  return isInt(born) ? ageAt(clock, clockYearOf(world, born)) : undefined;
 }
 
 /**
- * Hard gate for every romance or attraction track (COMPANIONS.md §3.3). Both the player and
- * the NPC must be adults and the NPC's sheet must allow romance. Unknown ages fail closed.
- * Relationship code must check this before moving attraction or any romance stage.
+ * Hard gate for every romance or attraction track (COMPANIONS.md). Both the player and the NPC
+ * must be adults by the same clock, the NPC's sheet must say romanceable: true, and staff are
+ * excluded at any age (family sheets are never romanceable). Anything unknown or malformed fails
+ * closed. While this returns ok: false, relationship code must store no attraction and send none
+ * to the narrator.
  */
 export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
-  const npc = world.npcs[npcId];
-  if (!npc?.romanceable) return { ok: false, why: `${npcId} is not romanceable` };
-  const min = Math.max(ROMANCE_MIN_AGE, world.romanceMinAge);
-  const playerAge = state.player.age;
+  const npc = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId] : undefined;
+  if (!npc || npc.romanceable !== true) return { ok: false, why: `${npcId} is not romanceable` };
+  if (strs(npc.factions).includes("thornwall_faculty")) return { ok: false, why: `${npc.name} is staff` };
+  const min = isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
+  const playerAge = ageAt(state.clock, state.player.bornYear);
   if (playerAge === undefined || playerAge < min) return { ok: false, why: `the player is under ${min}` };
   const age = npcAge(world, npcId, state.clock);
   if (age === undefined || age < min) return { ok: false, why: `${npc.name} is under ${min}` };

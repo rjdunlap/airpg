@@ -81,6 +81,8 @@ npcs:
     ties:
       - { npc: tamsin_reed, kind: friend_and_rival, note: "The two loudest girls in Lowbell; best friends who fight weekly." }
     schedule: bryn_fenwick
+    moves:
+      - { year: 1194, home: greywatch, note: "Leaves as a Warden cadet at sixteen; home on leave at Harrowgate Midsun." }
     arc:
       - { id: bryn_1, when: { age: 5 }, beat: "Bryn takes you to the stones to 'show you the edge of the world'." }
       - { id: bryn_2, when: { age: 7, front: dimming_stones }, beat: "Bryn sees the moor thing and nobody believes her but you." }

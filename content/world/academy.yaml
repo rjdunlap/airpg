@@ -1,0 +1,41 @@
+# Thornwall Academy: structure of the academy era (ages 15-17, Seedtide 1199 to Ringing Day 1202).
+# Engine support today: exam sittings and mentor reviews (events.yaml), graduation (opening.yaml beat).
+# Classes as engine-run sessions are the next step; the budget below is the contract for them.
+academy:
+  id: thornwall
+  location: thornwall
+  entry:
+    year: 1199
+    ages: "14-16 in the entry year; one cohort per Seedtide"
+    routes:
+      - "Pay the fee."
+      - "The Writ of Merit: pass a county merit trial (Crown-funded)."
+      - "A Marchwarden service bond: four years' service after graduation."
+      - "A house sponsorship (Aubrecht, Castellane or Saltash), with strings attached."
+    cohort_note: >
+      Your cohort spans three birth years. Tamsin (16) waited a year to save the trial fee;
+      Imogen (14) was admitted early; Aveline (16) was sent by the Choir; Corisande and
+      Rhodri are your exact age.
+  graduation: { year: 1202, beat: graduation_1202, note: "Ringing Day 1202, the day the class turns 18." }
+
+  # A week is 21 slots. Classes take 9; 12 are free (training, people, work, rest).
+  # That's about 430 free slots a year, of which events and life use some: plan on ~300.
+  weekly_budget:
+    class_slots: 9
+    free_slots: 12
+    classes_grant_practice: "Attending a class counts as a normal session on its path's base drill (planned engine support)."
+    absence: "Skipping a class is allowed, recorded, and noticed by the instructor (respect, standing)."
+  exam_weeks: "Week 6 of every term (midterms) and week 12 (finals)."
+  remediation: "Failed midterms can be re-sat next term. Two failed terms in a row means academic probation; three means dismissal unless a sponsor intervenes."
+  service_alternatives: "Lamp Chapel ward-service, Library reading for Master Dask, Warden patrols on the shore: each pays practice on a path instead of a class."
+
+  terms:
+    - { year: 1, term: Seedtide,  theme: "Placement", content: "Placement trials in week 1 sort you into sets. Shared foundations: forms, meditation, letters of the three nations." }
+    - { year: 1, term: Suntide,   theme: "Foundations", content: "First midterm practicals. Hall rivalries. The Midsun tourney (watch only)." }
+    - { year: 1, term: Frosttide, theme: "First finals", content: "Finals. The Long Night on the island: the academy bell rings all night." }
+    - { year: 2, term: Seedtide,  theme: "Mixed teams", content: "Field teams of mixed nationality, assigned. You don't pick your partners." }
+    - { year: 2, term: Suntide,   theme: "The road survey", content: "A disputed field mission: escort a survey along the Hollow's edge (the Saltash road, if Aubrecht took the refinance)." }
+    - { year: 2, term: Frosttide, theme: "Consequences", content: "The mission's fallout at court and in the halls. Second-year finals." }
+    - { year: 3, term: Seedtide,  theme: "Specialisation", content: "Supervised specialisation: Wards, advanced Blade sets, Circle seminars. Master Dask's reading evenings." }
+    - { year: 3, term: Suntide,   theme: "Licensing", content: "Licensing exams. The Midsun tourney (compete)." }
+    - { year: 3, term: Frosttide, theme: "Defence of the Concord", content: "Each student publicly defends or criticises the Thornwall Concord before all three nations' envoys. Graduation follows at Ringing Day." }

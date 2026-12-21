@@ -77,16 +77,16 @@ Every engine rule has an in-world reason, so the narrator never has to explain a
 |---|---|
 | **Wellspring**: the soul's inner reserve | `mana` stat |
 | **Anchor**: how firmly a soul is moored in its hour; resists the Hollow, drives wards | `spirit` stat |
-| **Step** | path level |
+| **Step** | path progress (steps accumulate; tiers are thresholds on a ladder) |
 | **Worn paths** are easy, **narrow ways** take far more steps | difficulty multiplier 1x / 1.5x / 2.5x / 4x |
-| **Threshold**: steps alone won't carry you over; the soul must be ready | tier cap + breakthrough gates |
+| **Threshold**: steps alone won't carry you over; the soul must be ready | `tierGates`: steps past a failing gate are lost, except a Mark's, which wait in reserve |
 | **Witness**: a master watches you cross a threshold, or the step slips back. Masters choose whom they witness. | `mentor` gate (tied to relationship standing in COMPANIONS.md) |
-| **Mark**: a moment the soul itself finds remarkable; many steps at once plus a lasting ease | achievement: one-time XP + permanent % bonus |
+| **Mark**: a moment the soul itself finds remarkable; many steps at once plus a lasting ease | achievement: a one-time block of steps + a small permanent % bonus |
 | **Dulling**: the soul learns from strain and novelty, not rote | repeat decay, challenge multiplier |
 | **Fullness**: a soul with many steps etches new ones slowly | mastery tax |
-| Children's bodies set hard limits | new `age` gate |
+| Children's bodies set hard limits, and grow a little each year (more on paths you practised) | `age` gate + yearly maturation |
 | You can't declare a path; it opens only on the steps it rests on | unlock gates |
-| Talent eases a path, never frees it (never below six tenths of its cost) | aptitude ≤ 0.4 |
+| Talent eases a path, never frees it | talent bonus, capped |
 
 ### Paths
 
@@ -94,19 +94,20 @@ Every engine rule has an in-world reason, so the narrator never has to explain a
 
 | Path | Difficulty | What it is | Thresholds |
 |---|---|---|---|
-| **Footing** | worn | Crawling, walking, climbing, running | Toddling → Running (age 5) → Scrambling (age 8, Body 8) → Sure-footed (age 12) |
-| **Letters** | worn | Listening, speaking, reading. An Unmoored child knows what a language *is*, but not this one. | Listening → Speaking (Mark: *A Whole Sentence*) → Reading (Sister Ilse's witness) → Scholar (age 10) |
-| **Breath** | uncommon | Stillness, the first feel of the Wellspring. The Lampfaith teaches a child's well opens at seven. | Stillness → Flow (age 7) → Spring (Mana 15, age 10) |
-| **The Bell** | worn | The Fenwick trade: clockwork, sun-lines, ringing the hours true. Opens at age 5. | Helper → Apprentice (father's witness) → Keeper (age 12) |
+| **Footing** | worn | Crawling, walking, climbing, running | Tier III needs age 5, V age 8, VII age 12 |
+| **Letters** | worn | Listening, speaking, reading. An Unmoored child knows what a language *is*, but not this one. | III needs the Mark *A Whole Sentence*, IV Sister Ilse's witness, VI age 10 |
+| **Breath** | uncommon | Stillness, the first feel of the Wellspring. The Lampfaith teaches a child's well opens at seven. | III needs age 7, V age 10 |
+| **The Bell** | worn | The Fenwick trade: clockwork, sun-lines, ringing the hours true. Opens at age 5. | III needs your father's witness, VI age 12 |
+| **The Lamp** | uncommon | Shrine service under Sister Ilse, chalking the boundary stones. Firms the Anchor (Spirit). Opens at age 7. The road to Wards that runs through nothing forbidden. | III needs Ilse's witness, VI age 12 |
 
 **Academy paths** (as in the engine, now resting on childhood ones):
 
 | Path | Difficulty | Opens when | Tradition |
 |---|---|---|---|
-| **Blade** | worn | Footing 10 and age 10 | Arvennish knightly forms, hardened in the March |
-| **Circles** | uncommon | Breath 10 and Letters 10 | Rings of intent etched into the Wellspring, one per tier; rebuilt from Sarethi fragments |
-| **Wards** | rare | Circles 5 and Spirit 25 | Kept by the Order of the Lamp: boundary stones, bell-wards, shields |
-| **Hourglass** | legendary | Blade 10, Circles 10, Mark *Dual Foundations*; first threshold needs Master Dask's witness | Time-working. Heresy without a Lampfaith licence. |
+| **Blade** | worn | Footing 5 and age 10. VI needs the midterm practical and Body 25; VIII needs *Iron Routine* and Instructor Varen | Arvennish knightly forms, hardened in the March |
+| **Circles** | uncommon | Breath 5 and Letters 5. VI needs the midterm and Mana 25; VIII needs *First Light* and Mind 40 | Rings of intent etched into the Wellspring, one per tier; rebuilt from Sarethi fragments |
+| **Wards** | rare, advanced (5 tiers) | Circles 5 and Spirit 25; III needs Ilse | Kept by the Order of the Lamp: boundary stones, bell-wards, shields |
+| **Hourglass** | legendary, elite (3 tiers) | Blade 8, Circles 8, *Dual Foundations*, age 15, and Master Dask's approval, which he gives only to someone who told him the truth about what they are | Time-working. Heresy without a Lampfaith licence. |
 
 **Marks** so far: *First Steps, Again*; *A Whole Sentence*; *The Count Holds*; *Dawn Habit*; *Keeper's Hands*; *First Light*; *Iron Routine*; *Dual Foundations*.
 
@@ -116,7 +117,7 @@ A soul that died in another world and was born again here. The Unmoored:
 
 - keep fragments or all of a past life;
 - see their own Tally plainly, without a glass (the player's one real advantage is *information*, not power);
-- lean toward the Hourglass (the player starts with a 0.2 aptitude on it, which does nothing until it opens, probably in their late teens);
+- lean toward the Hourglass, which can only open at Thornwall under Master Dask;
 - have a weak Anchor (low starting Spirit), which matters near the Hollow;
 - show a faint **second line** under their Tally when read through a glass, like an echo.
 

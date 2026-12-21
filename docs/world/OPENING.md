@@ -10,10 +10,10 @@ Why start at four instead of at birth? Readers of *Gifted* love the earned growt
 
 | Start | Age | Clock | Starting paths | Stats (Body/Mana/Mind/Spirit/Presence) |
 |---|---|---|---|---|
-| **Awakening** (default) | 4 | Ringing Day 1188, Matin bell | Footing 2, Letters 2, Breath 1 | 4 / 6 / 22 / 10 / 4 |
-| **Cradle** | 0 | Long Night 1184, Vesper bell | Letters 1, Breath 1 | 1 / 4 / 18 / 10 / 1 |
+| **Awakening** (default) | 4 | Ringing Day 1188, Matin bell | Footing I, Letters I | 4 / 6 / 22 / 10 / 4 |
+| **Cradle** | 0 | Long Night 1184, Vesper bell | none (memories fogged until the fever at three) | 2 / 4 / 18 / 10 / 1 |
 
-Mind is high because you have an adult's mind; Body and Presence are a small child's; Spirit is low because Unmoored souls are loosely anchored. You start with a 0.2 aptitude on the Hourglass, which does nothing until that path opens, likely in your late teens.
+Mind is high because you have an adult's mind; Body and Presence are a small child's; Spirit is low because Unmoored souls are loosely anchored. Every child also grows a little each Ringing Day (more on paths practised 40+ days that year), so academy stat gates are reachable by honest training.
 
 ## Character creation
 
@@ -24,7 +24,7 @@ Four questions and one choice:
 3. **How did that life end?** You can leave it blurry.
 4. **Name one thing from that life you'd give anything to see again.** A quiet hook the narrator may echo years later.
 
-The answers become canon facts about you with **no mechanical effect**. The one mechanical choice is a small **knack** from your old life: +0.1 aptitude on one childhood path (the engine caps aptitude at 0.4, so this can't snowball):
+The answers become canon facts about you with **no mechanical effect**. The one mechanical choice is a small **knack** from your old life: a permanent +5% step bonus on one childhood path, small enough that it can't snowball:
 
 - *Your body* (sport, labour, dance): Footing
 - *Words* (study, teaching, languages): Letters
@@ -100,7 +100,8 @@ Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year
 Working now (`packages/engine`, tests in `test/world.test.ts`):
 
 - `loadWorld("content/world")` reads and cross-checks the whole bible: every place, NPC, faction, schedule, path gate, Mark and beat reference must resolve, or loading fails with a list of errors.
-- `newGameFromWorld(world, content, { seed, name, start, knack })` builds the awakening or cradle start with the child's stats, paths, aptitudes and the scheduled beats.
+- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@1` ruleset.
+- `routine` plays a weekly plan for up to 12 weeks through the same per-slot rules as manual play, stopping at blocking events (the Census, reviews, exams); `attend` resolves them. Mentor reviews decline with what's missing, and you can retake them next year. NPCs move on dated years (Bryn to Greywatch in 1194, everyone to Thornwall in 1199).
 - `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
 - The engine ages the player at Ringing Day and logs a `birthday` event.
 - `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Because Thornwall runs from 15 to 17, both childhood and academy relationships are platonic; romance can only begin after graduation. The relationship module must call it before moving attraction or a romance stage.
@@ -108,6 +109,5 @@ Working now (`packages/engine`, tests in `test/world.test.ts`):
 
 Not yet:
 
-- **Season-long time-skips.** A montage covers at most a week (21 slots). Eleven years of childhood needs a "routine for the season" intent that plays a weekly plan across many weeks, stopping at beats and thresholds. This is the most important next step before the opening is playable end to end.
-- **Story beats as events.** Beats are scheduled and block montages, but nothing yet resolves the Census reading or sets `discovered` flags. That belongs with exams and mentors (DESIGN roadmap step 4).
+- **Choices at beats.** Beats block and set flags, and the decisions list in `opening.yaml` names the choices, but resolving a choice's consequences (the Census reading, Bryn's enlistment) still needs the DM layer.
 - **Relationships and front clocks** from COMPANIONS.md and DESIGN §4. The data (values, facets, wants, portents) is in place for them.

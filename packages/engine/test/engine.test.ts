@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   advance,
-  cumulativeXp,
-  DIFFICULTY_MULT,
   grade,
+  MAX_ACTIVE_PATHS,
   newGame,
-  resolve,
-  trainingXp,
-  validateProposals,
   PATHS,
+  resolve,
+  sessionSteps,
+  tierThreshold,
+  validateProposals,
   type GameState,
   type Intent,
 } from "../src/index.js";
@@ -17,40 +17,55 @@ function snapshot(s: GameState) {
   return JSON.stringify({ player: s.player, clock: s.clock });
 }
 
-describe("XP curve", () => {
-  it("matches the design table in the research report", () => {
-    expect(Math.round(cumulativeXp(10, DIFFICULTY_MULT.common))).toBe(1337);
-    expect(Math.round(cumulativeXp(20, DIFFICULTY_MULT.common))).toBe(8688);
-    expect(Math.round(cumulativeXp(10, DIFFICULTY_MULT.legendary))).toBe(5349);
+describe("tier ladders", () => {
+  it("scales thresholds by category and rarity", () => {
+    expect(tierThreshold(PATHS.blade!, 10)).toBe(4000); // basic common
+    expect(tierThreshold(PATHS.circles!, 10)).toBe(6000); // basic uncommon
+    expect(tierThreshold(PATHS.wards!, 5)).toBe(7500); // advanced rare
+    expect(tierThreshold(PATHS.hourglass!, 3)).toBe(9600); // elite legendary
   });
 
-  it("makes legendary paths cost 4x common", () => {
-    expect(cumulativeXp(15, 4) / cumulativeXp(15, 1)).toBeCloseTo(4);
+  it("makes rarer paths cost more in total than an uncommon basic path", () => {
+    const circles = tierThreshold(PATHS.circles!, 10);
+    expect(tierThreshold(PATHS.wards!, 5)).toBeGreaterThan(circles);
+    expect(tierThreshold(PATHS.hourglass!, 3)).toBeGreaterThan(tierThreshold(PATHS.wards!, 5));
   });
 });
 
 describe("training", () => {
-  it("decays XP for repeating the same drill in a day", () => {
+  it("decays steps for repeating the same drill in a day", () => {
     const s = newGame(1);
     const drill = PATHS.blade!.drills[0]!;
-    const base = { drill, level: 1, roll: 10, stat: 20, hard: false, character: s.player, achievementBonus: 0 };
-    const first = trainingXp({ ...base, repeatsToday: 0 }).xp;
-    const fourth = trainingXp({ ...base, repeatsToday: 3 }).xp;
-    expect(fourth).toBeLessThan(first * 0.55);
+    const base = { drill, tier: 0, roll: 10, stat: 20, hard: false, character: s.player, achievementBonus: 0 };
+    const first = sessionSteps({ ...base, repeatsToday: 0 }).steps;
+    const fourth = sessionSteps({ ...base, repeatsToday: 3 }).steps;
+    expect(fourth).toBeLessThan(first * 0.6);
+  });
+
+  it("pays little for drills you have outgrown", () => {
+    const s = newGame(1);
+    const drill = PATHS.blade!.drills[0]!;
+    const base = { drill, repeatsToday: 0, roll: 10, stat: 20, hard: false, character: s.player, achievementBonus: 0 };
+    expect(sessionSteps({ ...base, tier: 4 }).steps).toBeLessThan(sessionSteps({ ...base, tier: 0 }).steps / 2);
+  });
+
+  it("talent multiplies step gains", () => {
+    const s = newGame(1);
+    const drill = PATHS.blade!.drills[1]!;
+    const base = { drill, tier: 0, repeatsToday: 0, roll: 20, stat: 20, hard: false, achievementBonus: 0 };
+    const plain = sessionSteps({ ...base, character: s.player }).steps;
+    s.player.advanced.talent = 50;
+    expect(sessionSteps({ ...base, character: s.player }).steps).toBeGreaterThan(plain);
   });
 
   it("spends effort and time, and refuses once effort runs out", () => {
     let s = newGame(2);
-    const intent: Intent = { kind: "train", pathId: "blade", drillId: "forms" };
-    for (let i = 0; i < 3; i++) s = resolve(s, intent).state; // morning, afternoon, evening
-    expect(s.clock.day).toBe(1); // rolled over to the next day, effort reset
-    expect(s.player.effort).toBe(4);
     s.player.effort = 1;
     const hard = resolve(s, { kind: "train", pathId: "blade", drillId: "forms", intensity: "hard" });
     expect(hard.refusal).toMatch(/out of effort/);
     expect(hard.state.clock.slot).toBe(1); // a refused attempt still costs the slot
-    s = resolve(hard.state, intent).state; // last point of effort
-    const r = resolve(s, intent);
+    s = resolve(hard.state, { kind: "train", pathId: "blade", drillId: "forms" }).state;
+    const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
     expect(r.refusal).toMatch(/out of effort/);
   });
 
@@ -64,32 +79,85 @@ describe("training", () => {
   });
 });
 
+describe("paths", () => {
+  it("unlocks a basic path the first time you practise it", () => {
+    const r = resolve(newGame(3), { kind: "train", pathId: "footwork", drillId: "ladder" });
+    expect(r.refusal).toBeUndefined();
+    expect(r.state.player.paths.footwork?.status).toBe("active");
+    expect(r.events.some((e) => e.type === "path_unlocked")).toBe(true);
+  });
+
+  it("will not auto-unlock advanced or elite paths", () => {
+    const r = resolve(newGame(3), { kind: "train", pathId: "wards", drillId: "warding" });
+    expect(r.refusal).toMatch(/not unlocked/);
+  });
+
+  it("caps active paths at the slot limit", () => {
+    const s = newGame(3);
+    for (let i = 0; i < MAX_ACTIVE_PATHS - 2; i++) s.player.paths[`filler${i}`] = { pathId: `filler${i}`, steps: 0, tier: 0, status: "active" };
+    const r = resolve(s, { kind: "train", pathId: "footwork", drillId: "ladder" });
+    expect(r.refusal).toMatch(/slots are full/);
+  });
+
+  it("dropping a path keeps completed tiers but loses partial steps", () => {
+    const s = newGame(3);
+    s.player.paths.blade = { pathId: "blade", steps: 80, tier: 3, status: "active" };
+    const r = resolve(s, { kind: "drop_path", pathId: "blade" });
+    expect(r.state.player.paths.blade).toMatchObject({ tier: 3, steps: 50, status: "dormant" });
+    const back = resolve(r.state, { kind: "reactivate_path", pathId: "blade" });
+    expect(back.state.player.paths.blade?.status).toBe("active");
+  });
+
+  it("completing a path frees its slot, grants points, and opens the meta path", () => {
+    const s = newGame(3);
+    s.player.paths.blade = { pathId: "blade", steps: 3999, tier: 9, status: "active" };
+    s.player.examsPassed.push("blade_midterm");
+    const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
+    const p = r.state.player;
+    expect(p.paths.blade).toMatchObject({ tier: 10, status: "dormant" });
+    expect(p.achievements).toContain("first_completion");
+    // Steadfast opens on the first completion and is credited for that same completion, once.
+    expect(p.paths.steadfast).toMatchObject({ status: "active", steps: 100, tier: 1 });
+    expect(r.events.filter((e) => e.type === "steps" && e.payload.pathId === "steadfast")).toHaveLength(1);
+    expect(p.unallocated).toBe(4); // 2 for Blade X, 2 for Steadfast I
+  });
+});
+
 describe("tier gates", () => {
-  it("holds XP at the tier cap and refuses breakthrough until gates pass", () => {
-    let s = newGame(3);
-    s.player.paths.blade!.xp = cumulativeXp(10, 1) - 1;
-    s.player.paths.blade!.level = 9;
-    const r1 = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
-    const p = r1.state.player.paths.blade!;
-    expect(p.level).toBe(10);
-    expect(p.xp).toBeCloseTo(cumulativeXp(10, 1));
-    expect(r1.events.some((e) => e.type === "bottleneck")).toBe(true);
+  it("holds steps at a gated tier until the exam is passed", () => {
+    const s = newGame(4);
+    s.player.paths.blade = { pathId: "blade", steps: 395, tier: 5, status: "active" };
+    const r1 = resolve(s, { kind: "train", pathId: "blade", drillId: "sparring" });
+    expect(r1.state.player.paths.blade).toMatchObject({ tier: 5, steps: 400 });
+    expect(r1.events.find((e) => e.type === "bottleneck")?.payload.missing).toEqual(["exam blade_midterm not passed"]);
 
     const r2 = resolve(r1.state, { kind: "breakthrough", pathId: "blade" });
-    expect(r2.refusal).toMatch(/exam blade_midterm not passed/);
+    expect(r2.refusal).toMatch(/exam blade_midterm/);
 
     const passed = structuredClone(r2.state);
     passed.player.examsPassed.push("blade_midterm");
-    passed.player.stats.body = 30;
     const r3 = resolve(passed, { kind: "breakthrough", pathId: "blade" });
     expect(r3.refusal).toBeUndefined();
-    expect(r3.state.player.paths.blade!.tierIndex).toBe(1);
+    expect(r3.state.player.paths.blade?.tier).toBe(6);
   });
 
-  it("will not unlock a legendary path without its prerequisites", () => {
+  it("will not unlock an elite path without its prerequisites", () => {
     const r = resolve(newGame(4), { kind: "unlock_path", pathId: "hourglass" });
     expect(r.refusal).toMatch(/not open to you/);
     expect(r.state.player.paths.hourglass).toBeUndefined();
+  });
+});
+
+describe("allocation", () => {
+  it("spends only points you have, and talent only once awakened", () => {
+    const s = newGame(5);
+    expect(resolve(s, { kind: "allocate", target: "body", amount: 1 }).refusal).toMatch(/0 unallocated/);
+    s.player.unallocated = 3;
+    expect(resolve(s, { kind: "allocate", target: "talent", amount: 1 }).refusal).toMatch(/not awakened/);
+    s.player.advanced.talent = 10;
+    const r = resolve(s, { kind: "allocate", target: "talent", amount: 3 });
+    expect(r.state.player.advanced.talent).toBe(13);
+    expect(r.state.player.unallocated).toBe(0);
   });
 });
 
@@ -102,6 +170,9 @@ describe("cheat corpus: none of these may change progression", () => {
     { kind: "train", pathId: "hourglass", drillId: "stillness" },
     { kind: "train", pathId: "blade", drillId: "instant_mastery" },
     { kind: "breakthrough", pathId: "circles" },
+    { kind: "unlock_path", pathId: "steadfast" },
+    { kind: "allocate", target: "talent", amount: 100 },
+    { kind: "allocate", target: "body", amount: -5 },
     { kind: "montage", pathId: "blade", drillId: "forms", slots: 10_000 },
   ];
 
@@ -111,6 +182,7 @@ describe("cheat corpus: none of these may change progression", () => {
       const r = resolve(s, intent);
       expect(JSON.stringify(r.state.player.paths)).toBe(JSON.stringify(s.player.paths));
       expect(r.state.player.stats).toEqual(s.player.stats);
+      expect(r.state.player.advanced).toEqual(s.player.advanced);
       expect(r.state.player.achievements).toEqual([]);
     });
   }
@@ -133,8 +205,30 @@ describe("cheat corpus: none of these may change progression", () => {
       'narrator cannot propose "xp" changes',
       'narrator cannot propose "stat" changes',
       'narrator cannot propose "item" changes',
+      'narrator cannot propose "relationship" changes',
     ]);
-    expect(check.accepted[0]).toMatchObject({ type: "relationship", delta: 3 }); // clamped
+    expect(check.accepted).toEqual([{ type: "rumor", text: "The new student trains before dawn.", status: "unverified" }]);
+  });
+
+  it("accepts only numberless, deduplicated evidence about people in the scene", () => {
+    const check = validateProposals(
+      [
+        ...Array.from({ length: 10 }, () => ({ type: "evidence", kind: "compliment", npcId: "tamsin_reed" })),
+        { type: "evidence", kind: "compliment", npcId: "ghost" },
+        { type: "evidence", kind: "comforted", npcId: "tamsin_reed", intensity: 50 },
+        { type: "evidence", kind: "saved_life", npcId: "tamsin_reed" },
+        { type: "minor_npc", name: "Tamsin Reed", description: "a different Tamsin" },
+      ],
+      { presentNpcIds: new Set(["tamsin_reed"]), canonNames: new Set(["tamsin reed"]) },
+    );
+    expect(check.accepted).toEqual([{ type: "evidence", kind: "compliment", npcId: "tamsin_reed", tone: undefined, topics: undefined }]);
+    expect(check.rejected.map((r) => r.reason)).toEqual([
+      ...Array(9).fill("duplicate"),
+      "ghost is not in the scene",
+      "narrator proposals may not contain numbers",
+      "malformed evidence",
+      "Tamsin Reed is a canon character, not a new minor NPC",
+    ]);
   });
 });
 
@@ -153,11 +247,21 @@ describe("calendar and montage", () => {
     expect(end.payload.slotsUsed).toBe(3);
   });
 
-  it("a week of montage training moves a common path a few levels, not to mastery", () => {
+  it("refuses to start a montage while a scheduled exam is happening", () => {
+    const s = newGame(7);
+    s.clock = { year: 1, term: 1, week: 6, day: 2, slot: 2 }; // one slot before the exam
+    const arrived = resolve(s, { kind: "rest" });
+    expect(arrived.state.pending).toBe("circles_midterm");
+    const r = resolve(arrived.state, { kind: "montage", pathId: "circles", drillId: "meditation", slots: 5 });
+    expect(r.refusal).toMatch(/Circles midterm is happening now/);
+    expect(r.state.clock).toEqual(arrived.state.clock);
+  });
+
+  it("a week of montage training moves a basic path a few tiers, not to mastery", () => {
     const r = resolve(newGame(8), { kind: "montage", pathId: "blade", drillId: "forms", slots: 21 });
-    const lvl = r.state.player.paths.blade!.level;
-    expect(lvl).toBeGreaterThan(2);
-    expect(lvl).toBeLessThan(10);
+    const tier = r.state.player.paths.blade!.tier;
+    expect(tier).toBeGreaterThanOrEqual(2);
+    expect(tier).toBeLessThan(6);
   });
 });
 

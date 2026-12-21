@@ -60,4 +60,9 @@ npcs:
     boundaries: ["Never witnesses an Hourglass threshold for someone who wants power for its own sake."]
     ties: [{ npc: provost_kest, kind: friend }]
     mentor_for: [hourglass]
+    arc:
+      - { id: dask_1, when: { era: academy, stage: acquaintance }, beat: "Hires you to read Sarethi fragments aloud to him, two evenings a week." }
+      - { id: dask_2, when: { era: academy, stage: friendly }, beat: "Stops reading mid-line: 'You pronounced that the way it was spoken. Nobody alive knows how it was spoken.'" }
+      - { id: dask_3, when: { era: academy, stage: friend }, beat: "Tells you what happened to the last student he taught." }
+      - { id: dask_4, when: { era: academy, stage: close_friend }, beat: "Asks you, plainly, what you are. Telling him the truth sets told_dask_truth." }
     mentor_criteria: "Confidant stage, and the student has told him the truth about what they are."

@@ -4,8 +4,8 @@ id: between_the_bells
 title: "Between the Bells"
 summary: >
   You died somewhere else. You were born again in Lowbell, a bell-keeper's child on the
-  edge of the Hollow, on the Long Night of 1184 AR. For four years your old life sat under
-  a fog. On the Long Night you turned four, a fever burned the fog away. You wake on
+  edge of the Hollow, on the Long Night of 1184 AR. For three years your old life sat under
+  a fog. On the Long Night before you were counted four, a fever burned the fog away. You wake on
   Ringing Day 1188 knowing exactly who you were, in a body that can barely climb the stairs,
   in a world whose words you only half know, with a clear view of your own soul's Tally
   that nobody else is supposed to have.
@@ -17,29 +17,27 @@ starts:
   - id: awakening
     name: "Awakening (age 4)"
     pitch: "Recommended. Skip the cradle: your memories surface whole at four, after a fever."
-    born_year: 1184           # in-world; with New Year age reckoning you are 4 at the start
+    born_year: 1184           # born on the last evening of 1184: counted four at Ringing Day 1188
     clock: { year: 1, term: 1, week: 1, day: 0, slot: 0 }
     location: fenwick_house
     stats: { body: 4, mana: 6, mind: 22, spirit: 10, presence: 4 }
-    aptitudes: { hourglass: 0.2 }
-    paths:
-      footing: 2              # weeks in a sickbed: the body walked, the soul relearns it
-      letters: 2              # a few words survived the fog
-      breath: 1
+    flags: [memories_clear]
+    paths:                    # starting tiers; each must be a path with no unlock gates
+      footing: 1              # weeks in a sickbed: the body walked, the soul relearns it
+      letters: 1              # a few words survived the fog
   - id: cradle
     name: "Cradle (age 0)"
     pitch: "For the patient: wake as a newborn on the Long Night and live the fog years."
     born_year: 1184
     clock: { year: -3, term: 3, week: 12, day: 6, slot: 2 }
     location: fenwick_house
-    stats: { body: 1, mana: 4, mind: 18, spirit: 10, presence: 1 }
-    aptitudes: { hourglass: 0.2 }
-    paths:
-      letters: 1
-      breath: 1
+    stats: { body: 2, mana: 4, mind: 18, spirit: 10, presence: 1 }
+    flags: [memories_fogged]  # the old life is only fragments until the fever beat at three
+    paths: {}
 
-# Character creation. Answers become canon facts about the player. Only `knack` is mechanical,
-# and it is small: +0.1 aptitude on one childhood path (the engine caps aptitude at 0.4).
+# Character creation. Answers become canon facts about the player, attributed to the player
+# (they can never become credentials, mentors or deeds). Only `knack` is mechanical: one
+# Mark-style +5% step bonus on a childhood path.
 creation:
   questions:
     - { id: name, ask: "What do your parents call you?", note: "Given name. The family name is Fenwick unless the player changes it." }
@@ -49,10 +47,10 @@ creation:
   knack:
     ask: "What did your old life train you for?"
     options:
-      - { id: athlete,   label: "Your body: sport, labour, dance",        aptitude: { footing: 0.1 } }
-      - { id: scholar,   label: "Words: study, teaching, languages",      aptitude: { letters: 0.1 } }
-      - { id: maker,     label: "Your hands: building, repair, machines", aptitude: { bellcraft: 0.1 } }
-      - { id: stillness, label: "Stillness: meditation, music, prayer",   aptitude: { breath: 0.1 } }
+      - { id: athlete,   label: "Your body: sport, labour, dance",        bonus: { pathId: footing, pct: 0.05 } }
+      - { id: scholar,   label: "Words: study, teaching, languages",      bonus: { pathId: letters, pct: 0.05 } }
+      - { id: maker,     label: "Your hands: building, repair, machines", bonus: { pathId: bellcraft, pct: 0.05 } }
+      - { id: stillness, label: "Stillness: meditation, music, prayer",   bonus: { pathId: breath, pct: 0.05 } }
 
 prologue: |
   There was a life, and then there wasn't.
@@ -69,7 +67,7 @@ prologue: |
   Smoke and bread and brass. Stairs that went up forever into the clanging dark. Words that
   almost made sense and then slid away, as if you were listening through a wall.
 
-  On the Long Night you turned four, you burned with fever. Your mother held you while the
+  On the Long Night before you were counted four, you burned with fever. Your mother held you while the
   bells rang until dawn, and somewhere in the heat the wall came down. When you woke, you
   remembered everything. Who you had been. How it ended.
 
@@ -119,7 +117,8 @@ child_limits:
   freedom:
     - { until_age: 6, rule: "Never out of an adult's or Bryn's sight beyond the house and the green." }
     - { until_age: 10, rule: "May roam the village and the heath to the boundary stones. Never past them." }
-    - { until_age: 14, rule: "May travel to Harrowgate with an adult. May work for wages." }
+    - { until_age: 14, rule: "Leaves Lowbell only on an authored, escorted trip (a beat's `escort`)." }
+    - { from_age: 14, rule: "May travel to Harrowgate with any adult. May work for wages." }
   adults: "Adults don't take a small child's claims seriously unless shown proof, and get worried, not impressed, by a child who acts too old."
   secrecy: >
     Acting like an adult, showing knowledge a child couldn't have, or describing the Tally
@@ -128,24 +127,52 @@ child_limits:
 
 # Scheduled story beats. Each becomes an engine ScheduledEvent; blocking beats stop montages.
 beats:
+  # Cradle start only: the fog lifts. (Awakening starts after it, so it never fires there.)
+  - { id: the_fever_1187, name: "The fever", at: { year: 0, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: fenwick_house,
+      cast: [hesper_fenwick], set_flags: [memories_clear], clear_flags: [memories_fogged],
+      text: "The night before you are counted four, you burn with fever while the bells ring. When it breaks, you remember everything." }
   - { id: spring_census_1188, name: "The Spring Census", at: { year: 1, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: lamp_shrine,
-      text: "Sister Ilse counts the village children and reads each Tally with her glass. Yours shows a faint second line. What she does about it depends on how you've behaved so far." }
+      cast: [sister_ilse, hesper_fenwick, bryn_fenwick, tamsin_reed],
+      text: "Sister Ilse counts the village children and reads each Tally with her glass. Yours shows a faint second line. What she writes in the register is decided at this beat by how you've behaved so far; it is not canon until then." }
   - { id: aubrecht_progress_1188, name: "The Count's progress", at: { year: 1, term: 2, week: 2, day: 4, slot: 1 }, blocking: true, location: green,
+      cast: [corisande_aubrecht, tamsin_reed, bryn_fenwick, steward_corwin, count_aubrecht],
       text: "Count Aubrecht's retinue stops on its tour of the March. His daughter Corisande, four, wanders off and gets stuck in the millpond. Tamsin laughs." }
   - { id: varen_visit_1188, name: "An old comrade", at: { year: 1, term: 3, week: 2, day: 5, slot: 2 }, blocking: true, location: fenwick_house,
+      cast: [instructor_varen, hesper_fenwick, oswin_fenwick, bryn_fenwick],
       text: "Aldric Varen, your mother's old sergeant, visits for supper on his way to Greywatch." }
   - { id: long_night_1188, name: "The first Long Night", at: { year: 1, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: boundary_stones,
-      text: "The bells ring all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see that they were dark." }
+      cast: [sister_ilse, oswin_fenwick, hesper_fenwick, bryn_fenwick],
+      text: "The bells ring all night. Two boundary stones go dark for an hour, then relight before dawn. Only you and Sister Ilse seem to see it. (This outage is temporary; the lasting failure is the Dimming Stones climax at 7-9.)" }
   - { id: primer_school_1191, name: "Shrine school", at: { year: 4, term: 1, week: 1, day: 3, slot: 2 }, blocking: false, location: lamp_shrine,
-      text: "At seven you join Sister Ilse's Lampday lessons with Tamsin and the village children." }
+      cast: [sister_ilse, tamsin_reed],
+      text: "At seven you join Sister Ilse's Lampday lessons with Tamsin and the village children. The Path of the Lamp opens." }
   - { id: midsun_fair_harrowgate, name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate,
-      text: "Your first journey off the March road. A merchant's girl named Imogen beats the card sharps and notices you counting." }
+      cast: [imogen_saltash, hesper_fenwick, oswin_fenwick], escort: hesper_fenwick,
+      text: "Your first journey off the March road, two days each way in the bell-repair cart with your parents. A merchant's girl named Imogen beats the card sharps and notices you counting." }
   - { id: choir_census_1196, name: "The Choir comes to Harrowgate", at: { year: 9, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: harrowgate,
-      text: "A Listener of the Quiet Choir sits beside the census clerk, with a grey-robed girl beside her. The girl stops when you pass." }
+      cast: [sister_ilse, aveline_marsh, mother_orsolya], escort: sister_ilse,
+      text: "You're twelve, too old to be counted, so Sister Ilse brings you as her clerk to carry the March register. A Listener of the Quiet Choir sits beside the census table, with a grey-robed girl beside her. The girl stops when you pass." }
   - { id: merit_trial_1198, name: "The March merit trial", at: { year: 11, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
-      text: "Pass, and the Crown pays your way to Thornwall's entrance trial. If the Writ survives that long." }
+      escort: hesper_fenwick,
+      text: "Pass, and the Crown pays your way to Thornwall's entrance trial. If the Writ has fallen by then, a Marchwarden service bond or a house sponsorship can still pay, at a cost." }
   - { id: thornwall_entrance_1199, name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, location: thornwall_gate,
+      cast: [tamsin_reed, corisande_aubrecht, imogen_saltash, rhodri_iskarsson, aveline_marsh, provost_kest],
       text: "The causeway, the thorned gate, three nations' children in one line. The academy era begins." }
+  - { id: graduation_1202, name: "Graduation", at: { year: 15, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, location: thornwall_chapel,
+      cast: [provost_kest, instructor_varen, sister_ilse],
+      text: "Ringing Day 1202. Every bell on the lake rings, your class turns eighteen together, and the Provost reads the names." }
+
+# Playable childhood decisions with later consequences (Astra review). The DM offers these;
+# outcomes are engine flags set when the matching beat or review is attended.
+decisions:
+  - { ages: "4-6", choice: "Tell Sister Ilse about the dark stones, or protect your father's secret about the stopped bell.", later: "Her trust, and whether the Census register says 'glass smudged'." }
+  - { ages: "4-6", choice: "Spend a season helping repair the tower escapement.", later: "Earns Oswin's witness on the Path of the Bell sooner; uses slots you'd spend on Footing." }
+  - { ages: "7-9", choice: "Test Bryn's report of the moor thing against the missing sheep.", later: "Whether anyone believes her before the stones fail for good." }
+  - { ages: "7-9", choice: "Decide who goes to the Midsun Fair and who stays to watch the stones.", later: "Meeting Imogen versus being there when the fifth stone goes dark." }
+  - { ages: "10-12", choice: "Back Bryn's enlistment against your mother's wishes.", later: "Hesper's trust; Bryn's letters from Greywatch." }
+  - { ages: "10-12", choice: "Carry Rhodri's letters home, or keep the Wardens' patrol routes he told you about confidential.", later: "His trust versus Sergeant Pike's." }
+  - { ages: "10-12", choice: "Give Aveline a reason to stay silent about you at the census.", later: "Her secret 'hears_you' becomes a debt or a kindness." }
+  - { ages: "13-14", choice: "Wages at the mill, merit preparation, or helping a rival testify about trial fees.", later: "Decides your sponsorship terms if the Writ falls." }
 
 # The childhood arc at a glance, for the DM and for pacing time-skips.
 chapters:
@@ -154,4 +181,4 @@ chapters:
   - { ages: "7-9", title: "Shrine School", focus: "Letters and Breath open properly. The Dimming Stones front comes to a head." }
   - { ages: "10-12", title: "Roaming", focus: "The heath, the Wardens' drill yard, Blade opens. Bryn leaves for Greywatch. Rhodri. The Choir census." }
   - { ages: "13-14", title: "Merit", focus: "Work, Harrowgate, the merit trial at 14, the Writ fight. Circles opens if you've earned it." }
-  - { ages: "15", title: "The Causeway", focus: "Thornwall's entrance trial. Three academy years, ages 15-17; graduation the Ringing Day you turn 18." }
+  - { ages: "15-17", title: "The Causeway", focus: "Thornwall: nine terms (academy.yaml). Graduation the Ringing Day you turn 18." }
