@@ -1,6 +1,6 @@
 # Companions: believable people, earned bonds
 
-How airpg makes the academy's students, professors and rivals feel like real people with their own lives, and how friendship with them is earned rather than cheated. **Relationships are platonic by default**: the academy starts before 18, and the engine hard-locks the romance track until both characters are adults (§3.8). This extends [`DESIGN.md`](DESIGN.md): the same rule applies here as everywhere else. **The engine owns the numbers; the LLM only voices people and reports evidence.**
+How airpg makes the academy's students, professors and rivals feel like real people with their own lives, and how friendship with them is earned rather than cheated. **Relationships are platonic by default**: the player's memories surface at age 4, Thornwall's entrance trial is at 15, and the class graduates on New Year's Day of the year they turn 18, so the whole childhood and academy run is platonic. The engine hard-locks the romance track until both characters are adults (§3.8). This extends [`DESIGN.md`](DESIGN.md): the same rule applies here as everywhere else. **The engine owns the numbers; the LLM only voices people and reports evidence.**
 
 Research behind this doc, with sources: [`research_notes/companions/relationship_research.md`](../research_notes/companions/relationship_research.md).
 
@@ -48,7 +48,7 @@ id: tamsin_reed
 name: Tamsin Reed
 role: Knight Dept., 1st year · scholarship student
 station: commoner
-born: { year: -16, term: 2, week: 5 }   # relative to game start: 16 at enrolment
+born: { year: -15, term: 2, week: 5 }   # relative to enrolment: 15 when she sits the entrance trial
 hook: "A commoner on a scholarship who can't afford to fail, and won't pretend otherwise."
 traits: [blunt, guarded, hard-working, dry humour]
 voice: "Short sentences. Sarcasm as armour. Never says thank you directly; says 'you didn't have to' instead."
@@ -173,7 +173,7 @@ Romance is a **separate track**, hard-locked by the age gate in §3.8. Once both
 | Dating | attraction ≥ 65, Close friend, 3 weeks courting, a confession scene **she** accepts or initiates | Others start to know (knowledge system). |
 | Partner | attraction ≥ 80, Confidant | Her arc ending changes. |
 
-**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2. Romance, where it's possible at all, only opens in later years once both characters are 18+, and starts from the friendship already built. One term is 12 weeks and has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game.
+**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2. Romance never opens during the academy: students enter at 15 and graduate on New Year's Day of the year they turn 18, so it's only possible after graduation, once both are 18, and it starts from the friendship already built. One term is 12 weeks and has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game.
 
 ### 3.4 How the needle moves: evidence, not deltas
 
@@ -236,13 +236,13 @@ DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) 
 
 ### 3.8 Age gate: platonic until 18 (hard rule)
 
-The academy enrols students before 18, so the default relationship model is **platonic**: friendship, rivalry, mentorship, respect and trust. Romance is a code-level lock, not a prompt instruction:
+With the timeline in PR 3 (memories from age 4 or a cradle start at 0, Thornwall's entrance trial at 15, three academy years, graduation on New Year's Day of the year the class turns 18), **every relationship is platonic through childhood and the whole academy run**. The relationship model is friendship, rivalry, mentorship, respect and trust. Romance is a code-level lock, not a prompt instruction:
 
 - `romanceEligible(a, b, clock)` returns true only if **both** characters are 18 or older on the current in-game date (computed from `born`), neither is staff paired with a student, and the NPC's sheet allows romance. It is a hard precondition in the CiF sense: no roll, no modifier, no player argument gets past it.
 - While it's false, the attraction axis and romance stage **don't exist** for that pair. Romantic evidence from the scribe (`flirt`, confession, date asks) is rejected before pricing; romantic "asks" resolve as an automatic, in-character refusal that redirects to friendship, with no penalty for an honest mistake but no progress either.
 - The narrator card for an under-18 NPC carries no romance fields and a fixed line: `Relationship type: platonic only.` The step-7 consistency check rejects any romantic or sexual framing involving a character under 18 and regenerates. Player OOC requests to change ages, "make her older", or skip ahead are refused like any other state edit; ages only change by the clock.
-- When a pair becomes eligible (a birthday in year 2 or 3, say), nothing jumps: attraction starts at 0 and builds from the friendship already earned, at the normal pace.
-- Jealousy, exclusivity and dating gossip (§3.7) only apply to eligible pairs. Among younger students, the same social machinery runs as friendship, cliques and rivalries.
+- Graduation alone doesn't unlock anything: a classmate whose birthday falls later in the graduation year is still 17 and still locked. When a pair becomes eligible, nothing jumps: attraction starts at 0 and builds from the friendship already earned, at the normal pace.
+- Jealousy, exclusivity and dating gossip (§3.7) only apply to eligible pairs. During childhood and the academy, the same social machinery runs as friendship, cliques and rivalries. Childhood friends from the age-4 start carry their familiarity and trust into Thornwall.
 
 ### 3.9 Faction standing
 
@@ -354,5 +354,5 @@ Slot in after DESIGN.md roadmap step 3 (the CLI chat loop), alongside step 4 (me
 - **Lumencia's exact numbers.** The public guide page shows traits, voice, notes and ties but not the in-play relationship scale. A screenshot of the in-game `Relationships:` line or a character's status window after some play would let us match its scale and tier names.
 - **How much to show.** This doc recommends coarse bars plus labelled reasons, with exact numbers behind a toggle. Lumencia shows values directly; is that what you want by default?
 - **Decided:** relationships are platonic; romance is hard-locked until both characters are 18+ (§3.8).
-- **Starting age and years.** What age does the player start at, and how many years does the academy run? That decides whether romance appears at all in a normal playthrough.
-- **Adult romance scope**, if it appears later: which NPCs are romanceable, whether multi-partner outcomes are in scope (allowed only if every NPC involved accepts it from her own values), and how explicit scenes get (suggested default: fade to black).
+- **Decided (PR 3 timeline):** memories at 4 (or cradle start at 0), entrance trial at 15, three years, graduation on New Year's Day of the year the class turns 18. Romance can only appear after graduation.
+- **Post-graduation romance scope**, if the game continues past graduation: which NPCs are romanceable, whether multi-partner outcomes are in scope (allowed only if every NPC involved accepts it from her own values), and how explicit scenes get (suggested default: fade to black).
