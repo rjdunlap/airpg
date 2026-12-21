@@ -5,6 +5,8 @@ import { absorbInjury, applySpell, magicTick, spellOptions, spellUseful, studySp
 import { classOptions, chooseClass, progressClass } from "./classPaths.js";
 import { lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
+import { makeProject, parseProject, preparedRoll, validWorkId, workFor, type Creation } from "./projects.js";
+import { attempt, invite, takeMove, remainingActions } from "./encounters.js";
 import { decide, options, finishRepairs } from "./decisions.js";
 import { tickWorld } from "./worldTick.js";
 import { socializeOffscreen } from "./npcBonds.js";
@@ -143,7 +145,8 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
     case "train":
       if (!isStr(o.pathId) || !isStr(o.drillId)) return { error: "train needs pathId and drillId" };
       if (o.intensity !== undefined && o.intensity !== "normal" && o.intensity !== "hard") return { error: "bad intensity" };
-      return { intent: { kind, pathId: o.pathId, drillId: o.drillId, intensity: o.intensity as "normal" | "hard" | undefined } };
+      if (o.workId !== undefined && !validWorkId(o.workId)) return { error: "Invalid preparation." };
+      return { intent: { kind, pathId: o.pathId, drillId: o.drillId, workId: o.workId, intensity: o.intensity as "normal" | "hard" | undefined } };
     case "montage":
       if (!isStr(o.pathId) || !isStr(o.drillId) || !isInt(o.slots)) return { error: "montage needs pathId, drillId and integer slots" };
       return { intent: { kind, pathId: o.pathId, drillId: o.drillId, slots: o.slots } };
@@ -178,6 +181,15 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       return { intent: { kind, description: o.description } };
     case "ooc":
       return { intent: { kind, text: String(o.text ?? "") } };
+    case "improvise": {
+      const intent = parseProject(o);
+      return intent ? { intent } : { error: "Use a short project name, a trained Path and a purpose." };
+    }
+    case "attempt":
+      if (!Object.hasOwn(o, "target") || !Object.hasOwn(o, "pathId") || !isStr(o.target) || !isStr(o.pathId))
+        return { error: "An attempt needs a target and Path." };
+      if (o.workId !== undefined && !validWorkId(o.workId)) return { error: "Invalid preparation." };
+      return { intent: { kind, target: o.target, pathId: o.pathId, workId: o.workId } };
     case "attend":
       if (o.choice !== undefined && !isStr(o.choice)) return {error:"Invalid choice"};
       return {intent:{kind, choice:o.choice as string|undefined}};
@@ -406,6 +418,7 @@ class Turn {
       this.s.fired.push(e.id);
       this.emit("scheduled_event", { id: e.id, name: e.name, blocking: e.blocking });
       if (e.blocking && !this.s.pending) this.s.pending = e.id;
+      if (e.id === "winter_fund_1200") invite(this.s, this.emit.bind(this));
     }
   }
 
@@ -575,7 +588,7 @@ class Turn {
    * One training session. Known-state problems (no such path, drill not yet within reach,
    * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
    */
-  train(pathId: string, drillId: string, hard: boolean, incidental = false): TrainRefusal | "discovered" | undefined {
+  train(pathId: string, drillId: string, hard: boolean, incidental = false, aid?: Creation): TrainRefusal | "discovered" | undefined {
     const hybrid = this.content.hybrids?.find(h => h.id === drillId && h.parts[0]?.pathId === pathId);
     const parts = hybrid?.parts ?? [{ pathId, drillId }];
     const ready = [];
@@ -635,7 +648,9 @@ class Turn {
       this.spendSlots(1);
       return "discovered";
     }
-    const roll = this.roll(20);
+    const check = preparedRoll(this.s, () => this.roll(20), aid);
+    if (aid) this.emit("preparation_used", check);
+    const roll = check.adjusted;
     // Both awards see the pre-session stats and mastery tax, even when the first earns a Mark.
     const awards = ready.filter(r => !r.outgrown).map(({ path, drill, tier }) => {
       const key = path.id + ":" + drill.id;
@@ -685,6 +700,8 @@ class Turn {
     if (!ev) return this.refuse("Nothing is happening right now.", false);
     const available = options(this.s, ev);
     if (choice !== undefined && !available.includes(choice)) return this.refuse("That choice is unavailable.", false);
+    if (choice && takeMove(this.s, choice, this.emit.bind(this)))
+      return { state: this.s, events: this.events };
     this.s.pending = undefined;
     this.emit("attended", { id: ev.id, name: ev.name });
     const c = this.player;
@@ -843,7 +860,25 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
   const content = t.content;
 
   const pending = t.pendingEvent();
-  if (pending && intent.kind !== "attend") return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
+  if (intent.kind === "improvise") {
+    if (!content.world || !manualTally(s) || !own(content.paths, intent.pathId))
+      return t.refuse("That project is unavailable.", false);
+    if (pending && !remainingActions(s, pending.id))
+      return t.refuse("There is no field action available for that project.", false);
+    const reason = makeProject(s, content.world, intent, () => t.roll(20), t.emit.bind(t));
+    if (reason) return t.refuse(reason, false);
+    if (pending) {
+      const used = s.projectActions ??= {};
+      used[pending.id] = (used[pending.id] ?? 0) + 1;
+    } else t.spendSlots(1, intent.npcId);
+    return { state: s, events: t.events };
+  }
+  if (intent.kind === "attempt") {
+    if (!pending || !content.world || !attempt(s, intent, () => t.roll(20), t.emit.bind(t)))
+      return t.refuse("That approach is unavailable here. No time has passed.", false);
+    return { state: s, events: t.events };
+  }
+  if (pending && intent.kind !== "attend" && !(intent.kind === "free" && options(s, pending).length)) return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
 
   const automatic = content.world && !manualTally(s);
   if (automatic && !["free", "rest", "attend", "routine"].includes(intent.kind))
@@ -904,7 +939,9 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
     case "train": {
-      const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard");
+      const aid = workFor(s, intent.workId);
+      if (intent.workId && !aid) return t.refuse("That preparation is unavailable.", false);
+      const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard", false, aid);
       return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
 
@@ -1056,7 +1093,8 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     case "free": {
       // Flavor only. The text is the player's claim, never a fact: nothing mechanical changes.
       t.emit("free_action", { description: intent.description.slice(0, MAX_FREE_TEXT), status: "player_claim" });
-      t.spendSlots(1);
+      // Questions within an unresolved decision never advance past its deadline.
+      if (!pending) t.spendSlots(1);
       return { state: s, events: t.events };
     }
   }

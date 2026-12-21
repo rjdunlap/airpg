@@ -81,22 +81,22 @@ npcs:
       - { id: tamsin_1, when: { era: academy, stage: acquaintance }, beat: "Catches you training at dawn on the island; grudging respect." }
       - { id: tamsin_2, when: { era: academy, stage: friendly, need_active: keep_scholarship }, beat: "Admits she's failing Theory, angrily." }
       - { id: tamsin_3, when: { era: academy, stage: friend, secret: sends_stipend_home }, beat: "You find out about the skipped meals." }
-      - { id: tamsin_4, when: { era: academy, stage: close_friend, want_progress: earn_commission }, beat: "Asks you to be her second at the commission trial." }
+      - { id: tamsin_4, when: { era: academy, stage: close_friend, want_progress: earn_commission }, beat: "Asks you to be her second at the commission trial. She and Corisande found a legal shortcut through the sluice gates. She insists her rival get credit." }
 
   - id: maud_tenney
     training: { paths: [everyday_brewing, observation], prior: {everyday_brewing: 7, observation: 8} }
     name: Maud Tenney
     born: 1131
-    role: "Landlady of the Crossed Keys."
+    role: "Landlady of the Crossed Keys and sworn relief keeper."
     station: commoner
     home: lowbell
     hook: "The oldest woman in Lowbell and its best-informed."
     traits: [nosy, generous, sharp-tongued]
-    voice: "Calls everyone 'duck'. Answers a question with three pieces of gossip."
+    voice: "Calls everyone 'duck'. Answers a question with three pieces of gossip. Clams up about anything heard on tower watch."
     facets: { sociability: 90, candor: 75 }
     values: { community: 3, gossip: 2, tradition: 1 }
     wants: [{ id: hear_everything, text: "Know everything that happens in Lowbell before it happens." }]
     needs: [{ id: heir, text: "No child to leave the inn to.", status: active }]
     ties: [{ npc: hesper_fenwick, kind: friend }]
     schedule: maud_tenney
-    role_in_world: "Rumour hub: facts known to Maud spread to the whole village within two days."
+    role_in_world: "Rumour hub: public gossip reaches the village within two days. Tower confidences stay private."

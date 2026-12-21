@@ -7,8 +7,8 @@ summary: >
   edge of the Hollow, on the Long Night of 1184 AR. For three years your old life sat under
   a fog. On the Long Night before you were counted four, a fever burned the fog away. You wake on
   Ringing Day 1188 knowing exactly who you were, in a body that can barely climb the stairs,
-  in a world whose words you only half know, with a clear view of your own soul's Tally
-  that nobody else is supposed to have.
+  in a world whose words you only half know, able to read your private Tally like any child of four,
+  but with an adult’s understanding of what practice can do.
 
 # Each start option builds a GameState (see packages/engine/src/world.ts: newGameFromWorld).
 # `clock` is the engine clock; clock year 1 = 1188 AR (calendar.epoch_year).
@@ -133,44 +133,76 @@ beats:
       text: "The night before you are counted four, you burn with fever while the bells ring. When it breaks, you remember everything." }
   - { id: spring_census_1188, choices: [protect_secret, tell_ilse], name: "The Spring Census", at: { year: 1, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: lamp_shrine,
       cast: [sister_ilse, hesper_fenwick, bryn_fenwick, tamsin_reed],
-      text: "Sister Ilse counts the village children and checks each child's soul for echoes with her glass. Yours shows a faint second line. What she writes in the register is decided at this beat by how you've behaved so far; it is not canon until then." }
-  - { id: aubrecht_progress_1188, name: "The Count's progress", at: { year: 1, term: 2, week: 2, day: 4, slot: 1 }, blocking: true, location: green,
+      text: "Sister Ilse counts the village children and checks each child's soul for echoes with her glass. A second line trembles under yours. Ilse turns her pen round and offers you the blunt end. ‘Show me what you heard.’ You remember the gap in Old Tamar’s ringing at birth. You can tap it out or keep it private. She waits." }
+  - { id: aubrecht_progress_1188, choices: [stand_back, call_bryn, guide_corisande], name: "The Count's progress", at: { year: 1, term: 2, week: 2, day: 4, slot: 1 }, blocking: true, location: green,
       cast: [corisande_aubrecht, tamsin_reed, bryn_fenwick, steward_corwin, count_aubrecht],
-      text: "Count Aubrecht's retinue stops on its tour of the March. His daughter Corisande, four, wanders off and gets stuck in the millpond. Tamsin laughs." }
+      text: "Count Aubrecht's retinue stops on its tour of the March. His daughter Corisande, four, wanders off and gets stuck in the millpond. Tamsin laughs. The water barely covers the boots. A plank leads to dry ground. ‘I can get out,’ says Corisande, looking at the watching adults. Bryn is close enough to hear a whisper." }
   - { id: varen_visit_1188, name: "An old comrade", at: { year: 1, term: 3, week: 2, day: 5, slot: 2 }, blocking: true, location: fenwick_house,
       cast: [instructor_varen, hesper_fenwick, oswin_fenwick, bryn_fenwick],
-      text: "Aldric Varen, your mother's old sergeant, visits for supper on his way to Greywatch." }
+      text: "Aldric Varen, your mother's old sergeant, visits for supper on his way to Greywatch. A spoon clatters on the floor. Then Bryn’s fingers open and the spoon falls. Varen is watching Hesper. Bryn looks at you." }
   - { id: long_night_1188, name: "The first Long Night", at: { year: 1, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: boundary_stones,
       cast: [sister_ilse, oswin_fenwick, hesper_fenwick, bryn_fenwick],
-      text: "The bells ring all night. Two boundary stones go dark for an hour, then relight before dawn. Only you and Sister Ilse seem to see it. (This outage is temporary; the lasting failure is the Dimming Stones climax at 7-9.)" }
-  - { id: tower_1189, name: "A season at the escapement", choices: [decline_repair, repair_tower], at: { year: 2, term: 1, week: 1, day: 1, slot: 1 }, blocking: true, location: bell_tower, cast: [oswin_fenwick] }
-  - { id: sheep_1191, name: "Bryn and the missing sheep", choices: [stay_home, check_tracks], at: { year: 4, term: 2, week: 2, day: 1, slot: 1 }, blocking: true, location: green, cast: [bryn_fenwick] }
-  - { id: enlistment_1194, name: "Bryn signs the roll", choices: [side_with_hesper, back_bryn], at: { year: 7, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, location: wardens_post, cast: [hesper_fenwick, bryn_fenwick] }
-  - { id: courier_1194, name: "A letter to the Holds", choices: [keep_routes, carry_letters], at: { year: 7, term: 3, week: 4, day: 5, slot: 1 }, blocking: true, location: green, cast: [rhodri_iskarsson, warden_sergeant_pike] }
-  - { id: fees_1197, name: "The clerk asks for witnesses", choices: [prepare_trial, mill_wages, testify_fees], at: { year: 10, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate, cast: [tamsin_reed, corisande_aubrecht] }
+      text: "The bells ring all night. Two boundary stones go dark for an hour, then relight before dawn. Ilse holds up two fingers in the dark. ‘How many did you see?’" }
+  - { id: tower_1189, name: "A season at the escapement", choices: [decline_repair, repair_tower], at: { year: 2, term: 1, week: 1, day: 1, slot: 1 }, blocking: true, location: bell_tower, cast: [oswin_fenwick], text: 'Oswin sets a worn brass tooth on the bench. He needs a pair of ears at the foot of the tower on seven different practice days this season. He can ask Maud instead.' }
+  - { id: sheep_1191, name: "Bryn and the missing sheep", choices: [stay_home, check_tracks], at: { year: 4, term: 2, week: 2, day: 1, slot: 1 }, blocking: true, location: green, cast: [bryn_fenwick], text: 'The flock came back three short. Bryn wants someone to check tracks beside the fifth stone. Tamsin heard the sheep bells before the flock moved. The mill clock agrees with the tower except on the south bank. Stay inside the boundary. Three ewes are watching the feed bucket. Two gates stand open. One leads home. Bryn needs it marked before the flock moves. Bryn has chalk, a slate and time for two tasks before Pike takes the night watch.' }
+  - { id: enlistment_1194, name: "Bryn signs the roll", choices: [side_with_hesper, back_bryn], at: { year: 7, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, location: wardens_post, cast: [hesper_fenwick, bryn_fenwick], text: 'Bryn has signed. Hesper taught two other recruits how to fall and refused to drill her own daughter. Bryn wants a send-off. Hesper wants someone to ask her to wait.' }
+  - { id: courier_1194, name: "A letter to the Holds", choices: [keep_routes, carry_letters, redraw_letter], at: { year: 7, term: 3, week: 4, day: 5, slot: 1 }, blocking: true, location: green, cast: [rhodri_iskarsson, warden_sergeant_pike], text: 'Bryn brings a fosterling home for Harvest Home. Rhodri sings half a journey oath. The answer belongs to someone back home. His letter includes a sketch of his patrol, and Pike has forbidden sending routes. Rhodri could rewrite it without the map, but the next courier leaves in winter.' }
+  - { id: fees_1197, name: "The clerk asks for witnesses", choices: [prepare_trial, mill_wages, testify_fees], at: { year: 10, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate, escort: hesper_fenwick, cast: [tamsin_reed, corisande_aubrecht], text: 'A clerk will take sworn evidence of illegal fees until noon. Corisande brought receipts against her own house. The mill needs a paid clerk for Saltash and trial practice starts now. There is time for one commitment.' }
   - { id: primer_school_1191, name: "Shrine school", at: { year: 4, term: 1, week: 1, day: 3, slot: 2 }, blocking: false, location: lamp_shrine,
       cast: [sister_ilse, tamsin_reed],
       text: "At seven you join Sister Ilse's Lampday lessons with Tamsin and the village children. The Path of the Lamp opens." }
-  - { id: midsun_fair_harrowgate, choices: [go_to_fair, watch_stones], name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate,
-      cast: [imogen_saltash, hesper_fenwick, oswin_fenwick], escort: hesper_fenwick,
-      text: "Your first journey off the March road, two days each way in the bell-repair cart with your parents. A merchant's girl named Imogen beats the card sharps and notices you counting." }
+  - { id: midsun_fair_harrowgate, choices: [go_to_fair, watch_stones, lend_mirror], name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: green,
+      cast: [bryn_fenwick, hesper_fenwick, oswin_fenwick], escort: hesper_fenwick,
+      text: "The cart leaves Lowbell for the fair. A counting house is offering prizes for catching errors in freight accounts. Bryn is setting a watch at the fifth stone. She needs evidence to get a repair crew. Oswin has a signal mirror. He needs someone trained in the tower to show Bryn the test before he leaves." }
   - { id: choir_census_1196, choices: [offer_kindness, ask_favor], name: "The Choir comes to Harrowgate", at: { year: 9, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: harrowgate,
       cast: [sister_ilse, aveline_marsh, mother_orsolya], escort: sister_ilse,
-      text: "You're twelve, too old to be counted, so Sister Ilse brings you as her clerk to carry the March register. A Listener of the Quiet Choir sits beside the census table, with a grey-robed girl beside her. The girl stops when you pass." }
+      text: "You're twelve, too old to be counted, so Sister Ilse brings you as her clerk to carry the March register. A Listener of the Quiet Choir sits beside the census table, with a grey-robed girl beside her. The girl requests a second test for a trembling child, then stops beside you. Her hand shakes. There is time for a kindness or a private request before the register changes hands." }
   - { id: merit_trial_1198, choices: [service_bond, house_sponsor], name: "The March merit trial", at: { year: 11, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
       escort: hesper_fenwick,
-      text: "Pass, and the Crown pays your way to Thornwall's entrance trial. If the Writ has fallen by then, a Marchwarden service bond or a house sponsorship can still pay, at a cost." }
-  - { id: thornwall_entrance_1199, name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, set_flags: [enrolled], location: thornwall_gate,
+      text: "The clerk lays out the available terms and waits for your answer." }
+  - { id: thornwall_entrance_1199, choices: [stay_unaffiliated, pursue_relay, pursue_lane, pursue_gauge], name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, set_flags: [enrolled], location: thornwall_gate,
       cast: [tamsin_reed, corisande_aubrecht, imogen_saltash, rhodri_iskarsson, aveline_marsh, provost_kest],
-      text: "The causeway, the thorned gate, three nations' children in one line. The academy era begins." }
+      text: "The causeway, the thorned gate, three nations' children in one line. Corisande is collecting signatures for anonymous scoring. Tamsin wants to know whether that includes the riding test. The service societies have left three sign-up sheets. Choose a cause to bring to the winter fund next year, or keep your options open. The infirmary needs frontier medicine relays, the surveyors defend common grazing lanes, and the workshop builds public drift gauges." }
+  - id: tower_log_1197
+    name: The missing leaf
+    at: { year: 10, term: 1, week: 2, day: 1, slot: 1 }
+    blocking: true
+    location: bell_tower
+    cast: [oswin_fenwick, maud_tenney]
+    choices: [keep_page, bell_disclosed, send_method]
+    text: "Maud turns her back to mind the works. A public inquiry offers brass for documented bell failures. Oswin unfolds the page he cut from the log. The gap in the ringing is dated to your birth. Maud can submit a method for detecting faults without dates, but that earns no brass. Oswin leaves the decision to you."
+  - id: south_road_1200
+    name: The two banks
+    at: { year: 13, term: 2, week: 5, day: 2, slot: 1 }
+    blocking: true
+    location: southern_march
+    cast: [finn_torran, vera_mallin, maren_wick, imogen_saltash]
+    choices: [leave_survey, close_ford, stake_detour, build_bridge]
+    text: "A hammer rings before it falls. Two bank clocks disagree. Finn points to hoofprints that vanish in dry mud and resume downstream. Vera needs six fever doses across by dark. The rest of her cart can wait. Closing the ford delays the cart. A detour cuts through pasture. Maren can requisition a bridge with proof of drift. Without a signed finding the crew leaves the ford open."
+  - id: winter_fund_1200
+    name: The last winter grant
+    at: { year: 13, term: 3, week: 4, day: 2, slot: 1 }
+    blocking: true
+    location: thornwall_library
+    cast: [finn_torran, vera_mallin, maren_wick, elsbeth_renn]
+    choices: [decline_project, fund_project]
+    text: "The three survey partners have one place left on the bursar’s docket. Two tasks fit before the shutters close. A cost sheet followed by a guarantee secures a grant. Elsbeth also needs a round of signatures today to file future claims under codes. You can leave at any point."
+  - id: concord_1201
+    name: Who keeps the watch?
+    at: { year: 14, term: 3, week: 10, day: 2, slot: 1 }
+    blocking: true
+    location: thornwall_chapel
+    cast: [rhodri_iskarsson, elsbeth_renn, corisande_aubrecht, auditor_cassian_mere]
+    choices: [abstain, publish_names, seal_names, file_codes]
+    text: "The envoys want the survey record. Signed testimony lets displaced families claim compensation but exposes witnesses to their patrons. Elsbeth can seal names for a year, delaying payment. Rhodri asks whether anyone asked the witnesses. Without a student motion the sponsors keep the file."
   - { id: graduation_1202, name: "Graduation", at: { year: 15, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, set_flags: [graduated], location: thornwall_chapel,
       cast: [provost_kest, instructor_varen, sister_ilse],
-      text: "Ringing Day 1202. Every bell on the lake rings, your class turns eighteen together, and the Provost reads the names." }
+      text: "Ringing Day 1202. Every bell on the lake rings, students of three ages cross the floor, and the Provost reads the names." }
 
 # Playable childhood decisions with later consequences (Astra review). The DM offers these;
 # outcomes are engine flags set when the matching beat or review is attended.
 decisions:
-  - { ages: "4-6", choice: "Tell Sister Ilse about the dark stones, or protect your father's secret about the stopped bell.", later: "Her trust, and whether the Census register says 'glass smudged'." }
+  - { ages: "4-6", choice: "Share the remembered silence at birth with Ilse, or keep it private.", later: "Her trust, and whether the Census register says 'glass smudged'." }
   - { ages: "4-6", choice: "Spend a season helping repair the tower escapement.", later: "Earns Oswin's witness on the Path of the Bell sooner; uses slots you'd spend on Footing." }
   - { ages: "7-9", choice: "Test Bryn's report of the moor thing against the missing sheep.", later: "Whether anyone believes her before the stones fail for good." }
   - { ages: "7-9", choice: "Decide who goes to the Midsun Fair and who stays to watch the stones.", later: "Meeting Imogen versus being there when the fifth stone goes dark." }

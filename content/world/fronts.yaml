@@ -14,12 +14,18 @@ fronts:
       - { year: 1187, text: "Boundary stones flicker across the March (has begun)." }
       - { year: 1196, text: "The Choir assigns a Listener to the March census (detection)." }
       - { not_before: 1197, requires: bell_disclosed, text: "The Court learns a bell stopped somewhere in the south in 1184 (research: it needs a tower log, and Oswin cut the page out unless the player told someone)." }
-      - { not_before: 1200, text: "A Thornwall scholar is bought: the Sarethi fragments in the lower stack go missing." }
-      - { not_before: 1201, text: "The Court finds the keystone." }
+      - { not_before: 1201, text: "The Court sends a buyer to Lowbell to trace the family in the log." }
     stakes:
       - "Will anyone learn what the player is before the player chooses to tell them?"
       - "Can the Choir be turned from silencing to helping?"
       - "Will the Hollow reach Lowbell again?"
+
+  - id: missing_fragments
+    name: The empty shelf
+    kind: adventure
+    portents:
+      - { not_before: 1200, text: "A Thornwall scholar is bought. The Sarethi fragments go missing even if the Court has no lead in Lowbell." }
+    stakes: ["Who can prove what was taken?"]
 
   - id: dimming_stones
     name: The Dimming Stones

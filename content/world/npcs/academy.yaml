@@ -23,7 +23,7 @@ npcs:
     mentor_for: [blade]
     mentor_criteria: "Respected, Iron Routine earned, and never caught showing off in the yard that term."
     arc:
-      - { id: varen_c1, when: { age: 4, event: varen_visit_1188 }, beat: "Visits Hesper in Frosttide; watches the child fall off the fence and get up, and says nothing at all." }
+      - { id: varen_c1, when: { age: 4, event: varen_visit_1188 }, beat: "At supper the spoon sounds before it drops. He watches Hesper for the old patrol signal and waits to see whether anyone else noticed." }
 
   - id: provost_kest
     training: { paths: [circles, numeracy], prior: {circles: 6, numeracy: 8} }

@@ -52,7 +52,7 @@ function restUntilYear(s: GameState, year: number): GameState {
 describe("world bible", () => {
   it("compiles with every reference and number checked", () => {
     expect(compileWorld(raw()).errors).toEqual([]);
-    expect(content.id).toBe("bellreach@8");
+    expect(content.id).toBe("bellreach@10");
   });
 
   it("catches broken references", () => {
@@ -104,7 +104,7 @@ describe("world bible", () => {
 describe("ruleset binding", () => {
   it("throws if a world save is resolved without its ruleset, instead of using demo rules", () => {
     const s = start();
-    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@8/);
+    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@10/);
     expect(go(s, { kind: "unlock_path", pathId: "blade" }).refusal).toMatch(/not open to you/);
   });
 
@@ -220,7 +220,7 @@ describe("the awakening opening", () => {
 });
 
 describe("scheduled events", () => {
-  it("lands on the Census, blocks everything but attending, and resolves once", () => {
+  it("lands on the Census, blocks time until attendance, and resolves once", () => {
     const s = start();
     s.clock = { year: 1, term: 1, week: 3, day: 3, slot: 0 }; // one slot before
     const arrive = go(s, { kind: "train", pathId: "footing", drillId: "toddling" });
@@ -228,7 +228,7 @@ describe("scheduled events", () => {
     expect(arrive.state.clock).toEqual({ year: 1, term: 1, week: 3, day: 3, slot: 1 });
     expect(arrive.events.find((e) => e.type === "scheduled_event")!.payload.id).toBe("spring_census_1188");
 
-    for (const i of [{ kind: "rest" }, { kind: "free", description: "hide" }, { kind: "train", pathId: "footing", drillId: "toddling" }, { kind: "routine", week: ["rest"], weeks: 1 }]) {
+    for (const i of [{ kind: "rest" }, { kind: "train", pathId: "footing", drillId: "toddling" }, { kind: "routine", week: ["rest"], weeks: 1 }]) {
       const r = go(arrive.state, i);
       expect(r.refusal).toMatch(/The Spring Census is happening now/);
       expect(r.state.clock).toEqual(arrive.state.clock);

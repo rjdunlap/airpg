@@ -3,7 +3,7 @@
 # and Lumencia Academy (academy of arms and arts, status header), with no names or text copied.
 id: bellreach
 name: The Bellreach
-canon_version: 8
+canon_version: 10
 tagline: "Every hour is rung. Some souls arrive between the bells."
 
 premise: >
@@ -20,6 +20,7 @@ premise: >
   soul's Tally, and something the Hollow and the Church both want.
 
 tone:
+  - "A failing ward can let a sound arrive a breath before its source moves. This local drift never grants extra turns. A keeper winds the hammer mechanism each watch. Maud relieves Oswin when he travels."
   - "Grounded, slow-burn progression: a child is a child; years pass before power does."
   - "Cozy frontier slice of life with a cold edge: the Hollow is always just south."
   - "Political and personal stakes over spectacle. Magic doesn't solve every problem."

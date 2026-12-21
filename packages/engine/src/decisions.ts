@@ -1,3 +1,4 @@
+import { encounterView, winterProject } from "./encounters.js";
 import type { GameState, ScheduledEvent } from "./types.js";
 import { modify, type Emit } from "./relationships.js";
 import { changeStanding, gossip } from "./worldTick.js";
@@ -6,19 +7,40 @@ import { practiceKey } from "./content.js";
 
 export const choices = {
   spring_census_1188: ["protect_secret", "tell_ilse"],
+  aubrecht_progress_1188: ["stand_back", "call_bryn", "guide_corisande"],
+  tower_log_1197: ["keep_page", "bell_disclosed", "send_method"],
+  south_road_1200: ["leave_survey", "close_ford", "stake_detour", "build_bridge"],
+  thornwall_entrance_1199: ["stay_unaffiliated", "pursue_relay", "pursue_lane", "pursue_gauge"],
+  winter_fund_1200: ["decline_project", "fund_project"],
+  concord_1201: ["abstain", "publish_names", "seal_names", "file_codes"],
   tower_1189: ["decline_repair", "repair_tower"],
   sheep_1191: ["stay_home", "check_tracks"],
-  midsun_fair_harrowgate: ["go_to_fair", "watch_stones"],
+  midsun_fair_harrowgate: ["go_to_fair", "watch_stones", "lend_mirror"],
   enlistment_1194: ["side_with_hesper", "back_bryn"],
-  courier_1194: ["keep_routes", "carry_letters"],
+  courier_1194: ["keep_routes", "carry_letters", "redraw_letter"],
   choir_census_1196: ["offer_kindness", "ask_favor"],
   fees_1197: ["prepare_trial", "mill_wages", "testify_fees"],
   merit_trial_1198: ["service_bond", "house_sponsor"],
 };
 
 export function options(s: GameState, ev: ScheduledEvent) {
+  const has = (key: string) => s.player.flags.includes(key);
+  const moves = encounterView(s, ev.id)?.moves.map(m => m.id) ?? [];
   if (ev.id === "merit_trial_1198" && !s.player.flags.includes("writ_repealed")) return [];
-  return ev.choices ?? [];
+  if (ev.id === "midsun_fair_harrowgate" && (s.player.paths.bellcraft?.tier ?? 0) < 2)
+    return ev.choices?.filter(choice => choice !== "lend_mirror") ?? [];
+  if (ev.id === "south_road_1200") {
+    const proof = ["stones_repaired", "send_method", "bell_disclosed", "compare_clocks", "survey_tracks", "recover_case"].some(flag => s.player.flags.includes(flag))
+      || (s.player.paths.bellcraft?.tier ?? 0) >= 3
+      || (s.player.paths.observation?.tier ?? 0) >= 4;
+    const decisions = (ev.choices ?? []).filter(choice => proof || choice !== "build_bridge");
+    return [...decisions, ...moves];
+  }
+  if (ev.id === "winter_fund_1200")
+    return [...(ev.choices ?? []).filter(c => c !== "fund_project" || has("winter_backing")), ...moves];
+  if (ev.id === "concord_1201" && !has("collect_consent"))
+    return ev.choices?.filter(c => c !== "file_codes") ?? [];
+  return [...(ev.choices ?? []), ...moves];
 }
 
 export function decide(s: GameState, ev: ScheduledEvent, selected: string | undefined, emit: Emit, world?: World) {
@@ -32,21 +54,86 @@ export function decide(s: GameState, ev: ScheduledEvent, selected: string | unde
   if (!selected) return;
   mark(selected);
   emit("decision", { id: ev.id, choice: selected });
+  if (ev.id === "south_road_1200") {
+    if (flags.includes("doses_delivered")) trust("vera_mallin", 5, "Sent the fever doses ahead");
+    else if (flags.includes("float_doses") || flags.includes("case_stranded")) trust("vera_mallin", -3, "Missed the evening dose in the reeds");
+    else if (selected === "stake_detour") trust("vera_mallin", 5, "Found a route for the medicine cart");
+    else if (selected === "close_ford" || selected === "build_bridge")
+      trust("vera_mallin", -3, "Delayed the medicine cart");
+  }
+  if (ev.id === "sheep_1191") {
+    if (flags.includes("ewes_home")) trust("bryn_fenwick", 4, "Brought the ewes home together");
+    if (flags.includes("drift_map")) mark("bryn_believed");
+    if (!flags.includes("ewes_home")) {
+      mark("bryn_night_watch");
+      emit("companion_action", { npcId: "bryn_fenwick", deed: "Bryn takes the night watch with Pike to find the strays." });
+    }
+  }
+  if (ev.id === "winter_fund_1200") {
+    const p = winterProject(s);
+    mark("invited_" + p.id);
+    const funded = selected === "fund_project";
+    mark((funded ? "funded_" : "independent_") + p.id);
+    trust(p.npc, funded ? 6 : -2, funded ? "Secured winter funding" : "Left me to find my own funding");
+    emit("companion_action", { npcId: p.npc, deed: funded ? p.completed : p.fallback });
+  }
   switch (selected) {
+    case "file_codes":
+      standing("crown", "Filed witnessed claims under agreed codes", 3);
+      trust("elsbeth_renn", 4, "Protected the signers while filing claims");
+      break;
     case "tell_ilse":
     case "protect_secret": {
       const open = selected === "tell_ilse";
       const trusted = (s.bonds.sister_ilse?.axes.trust ?? 0) + (open ? 6 : 0) >= 5;
-      if (open) trust("sister_ilse", 6, "Confided about the stones");
+      if (open) trust("sister_ilse", 6, "Shared the silence at birth");
       mark(trusted ? "glass_smudged" : "irregular_reading");
       break;
     }
+    case "guide_corisande":
+      trust("corisande_aubrecht", 4, "Gave directions without making a spectacle");
+      break;
+    case "call_bryn":
+      trust("bryn_fenwick", 3, "Trusted me at the millpond");
+      break;
+    case "bell_disclosed":
+      standing("lampfaith", "Filed a dated fault report", 5);
+      break;
+    case "send_method":
+      trust("oswin_fenwick", 4, "Shared our test without naming the family");
+      break;
+    case "close_ford":
+      trust("finn_torran", 5, "Protected the summer pasture");
+      break;
+    case "stake_detour":
+      if (flags.includes("seek_easement")) trust("finn_torran", 4, "Kept the grazing lane open");
+      else trust("finn_torran", -3, "Cut through summer pasture");
+      break;
+    case "build_bridge":
+      trust("maren_wick", 5, "Backed the bridge with evidence");
+      standing("counting_houses", "Bypassed the toll concession", -5);
+      break;
+    case "publish_names":
+      standing("crown", "Opened the compensation register", 6);
+      if (flags.includes("seek_easement") && flags.includes("stake_detour"))
+        trust("finn_torran", -5, "Named the families who signed the grazing agreement");
+      trust("rhodri_iskarsson", -3, "Exposed witnesses to their patrons");
+      break;
+    case "seal_names":
+      trust("elsbeth_renn", 5, "Defended the sealed register");
+      standing("crown", "Delayed compensation claims", -3);
+      break;
     case "check_tracks":
       mark("bryn_believed");
       trust("bryn_fenwick", 7, "Checked the tracks");
       break;
     case "watch_stones":
       if (flags.includes("bryn_believed")) mark("stones_repaired");
+      break;
+    case "lend_mirror":
+      mark("stones_repaired");
+      trust("bryn_fenwick", 4, "Let me lead the mirror test while you went to the fair");
+      mark("met_imogen");
       break;
     case "go_to_fair":
       mark("met_imogen");
@@ -60,6 +147,9 @@ export function decide(s: GameState, ev: ScheduledEvent, selected: string | unde
       gossip(s, selected);
       break;
     }
+    case "redraw_letter":
+      trust("rhodri_iskarsson", 3, "Helped me send a letter without the route");
+      break;
     case "keep_routes":
     case "carry_letters": {
       const carry = selected === "carry_letters";

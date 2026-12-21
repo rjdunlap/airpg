@@ -40,7 +40,7 @@ npcs:
       - { npc: imogen_saltash, kind: rival, note: "Imogen's family owns her family's debt. Imogen knows. Corisande knows she knows." }
     arc:
       - { id: cori_c1, when: { age: 4, event: aubrecht_progress_1188 }, beat: "The retinue stops at Lowbell; she wanders off and gets her boots stuck in the millpond." }
-      - { id: cori_1, when: { era: academy, stage: acquaintance }, beat: "Recognises you from the millpond and pretends not to." }
+      - { id: cori_1, when: { era: academy, stage: acquaintance }, beat: "Circulates a petition for anonymous scoring. If you guided her out of the pond she offers you the first pen, then denies remembering why." }
       - { id: cori_2, when: { era: academy, stage: friendly }, beat: "Asks you to spar where nobody from her house can see her lose." }
       - { id: cori_3, when: { era: academy, stage: friend }, beat: "Shows you one redacted page of a letter and asks what 'consolidated at seven parts' means. She won't say whose letter." }
       - { id: cori_4, when: { era: academy, stage: close_friend, secret: house_debt }, beat: "Asks you to help her read all the debt letters. Imogen wants them too; Corisande won't let her near them." }
@@ -80,7 +80,7 @@ npcs:
       - { npc: corisande_aubrecht, kind: rival }
       - { npc: oriel_dask, kind: mentor_wanted, note: "Wants to study the Hourglass more than anything." }
     arc:
-      - { id: imo_c1, when: { age: 8, event: midsun_fair_harrowgate }, beat: "At the Harrowgate fair she spots you counting faster than you should for your age." }
+      - { id: imo_c1, when: { age: 8, event: midsun_fair_harrowgate }, beat: "If you went to the fair, she shows how two honest receipts can disagree when different bells govern delivery." }
       - { id: imo_2, when: { era: academy, stage: friendly }, beat: "Invites you to break into the locked stack 'for science'." }
       - { id: imo_3, when: { era: academy, stage: friend }, beat: "Even after the break-in works, refuses to show you her family's client files: 'A counting house that talks is a dead one.'" }
       - { id: imo_4, when: { era: academy, stage: close_friend, secret: last_court_ledger }, beat: "Brings you her grandfather's ledger and asks what a 'Sarethi bell' is." }
@@ -105,7 +105,7 @@ npcs:
     hook: "An easy-going mountain giant who laughs at everything except oaths, and who is, under the treaty, a hostage."
     traits: [cheerful, loyal, strong, stubborn, sentimental]
     voice: "Booming, warm, full of mountain proverbs he admits he made up."
-    childhood: "A huge, gentle eight-year-old sent to an Arvennish fostering, homesick and pretending not to be."
+    childhood: "A huge, gentle nine-year-old sent to an Arvennish fostering, homesick and pretending not to be."
     facets: { warmth: 85, sociability: 80, volatility: 30 }
     values: { honour: 3, kin: 3, courage: 2, deceit: -3 }
     wants:
@@ -138,7 +138,7 @@ npcs:
     station: clergy
     home: cathedral_hours
     moves:
-      - { year: 1199, home: thornwall_halls, note: "Sent to Thornwall at sixteen by the Choir, the year after a Listener flagged the March." }
+      - { year: 1199, home: thornwall_halls, note: "Sent to Thornwall at sixteen by the Choir, three years after the March census." }
     factions: [quiet_choir]
     romanceable: true
     hook: "A devout, lonely girl trained since infancy to hear souls like yours, and sent to find them."
@@ -166,4 +166,4 @@ npcs:
       - { id: ave_2, when: { era: academy, stage: friendly }, beat: "Asks you to help her find 'someone' at Thornwall, describing you." }
       - { id: ave_3, when: { era: academy, stage: friend, secret: hears_you }, beat: "Admits she heard you at the census and said nothing." }
       - { id: ave_4, when: { era: academy, stage: close_friend }, beat: "Mother Orsolya asks her directly. She answers with a true omission and is punished for the gap. This is the deed that can make you confidants." }
-      - { id: ave_5, epilogue: true, when: { era: academy, stage: confidant, secret: cloister_truth }, beat: "Chooses between the Choir and you." }
+      - { id: ave_5, epilogue: true, when: { era: academy, stage: confidant, secret: cloister_truth }, beat: "Demands a waking plan for each sleeper. She wants Orsolya to sign first, even if you refuse to stand beside her." }

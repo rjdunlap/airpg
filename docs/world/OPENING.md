@@ -4,7 +4,7 @@ How a new game starts. Data: [`content/world/opening.yaml`](../../content/world/
 
 ## The idea
 
-You reincarnate as a young child, the way *Gifted* opens with a reborn soul growing up in a remote frontier home, but in our own world and with our own people. You died somewhere else and were born in **Lowbell** on the Long Night of 1184 AR, the bell-keeper's second child. For four years your old life sat under a fog. On the Long Night you turned four, a fever burned it away. You wake on **Ringing Day 1188** remembering everything, in a body that can barely manage the loft ladder, in a world whose words you only half know, with a clear view of your own soul's Tally that nobody else is supposed to have.
+You reincarnate as a young child, the way *Gifted* opens with a reborn soul growing up in a remote frontier home, but in our own world and with our own people. You died somewhere else and were born in **Lowbell** on the Long Night of 1184 AR, the bell-keeper's second child. For three years your old life sat under a fog. On the Long Night you turned four, a fever burned it away. You wake on **Ringing Day 1188** remembering everything, in a body that can barely manage the loft ladder, in a world whose words you only half know, able to read your private Tally like the other children counted four. What sets you apart is knowing how to use it.
 
 Why start at four instead of at birth? Readers of *Gifted* love the earned growth but the most common complaint is the long infant stretch. Starting at four keeps the "reborn small" feeling (you can't talk properly, can't walk far, can't be taken seriously) while giving the player real choices from turn one. A **cradle start** at age 0 is there for anyone who wants the infancy.
 
@@ -78,8 +78,8 @@ The engine schedules these as story beats. Blocking beats stop a training montag
 | When | Beat | What's at stake |
 |---|---|---|
 | Seedtide wk 3 | **The Spring Census** | Sister Ilse checks every child's soul for echoes with her glass. Yours shows a faint second line. What she does depends on how you've behaved for three weeks. |
-| Suntide wk 2 | **The Count's progress** | House Aubrecht's retinue stops in Lowbell. Corisande, four, gets stuck in the millpond. Tamsin laughs. First meeting with two companions and the family that owns your village. |
-| Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Swordsmanship instructor), comes to supper. He watches you fall off the fence and get up, and says nothing. |
+| Suntide wk 2 | **The Count's progress** | House Aubrecht's retinue stops in Lowbell. Corisande, four, gets stuck in the millpond. Tamsin laughs. Let her handle it, call Bryn or quietly point out the plank. Tamsin was already at the Census. |
+| Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Swordsmanship instructor), comes to supper. A spoon clatters on the floor before Bryn lets go. |
 | Frosttide wk 12 | **The first Long Night** | Bells all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see it. The Dimming Stones front begins. |
 
 ## Growing up (ages 5–15)
@@ -88,10 +88,10 @@ The engine schedules these as story beats. Blocking beats stop a training montag
 |---|---|---|
 | 4 | Wake | Learn the language, relearn walking, read the Tally, survive the Census unnoticed |
 | 5–6 | The Edge of the World | The Bell opens; Bryn and Tamsin; the stones; first Marks |
-| 7–9 | Shrine School | Breath's threshold opens at 7; Sister Ilse's lessons; the Dimming Stones come to a head; Midsun Fair at 8 (Imogen) |
+| 7–9 | Shrine School | Breath's threshold opens at 7; Sister Ilse's lessons; the Dimming Stones come to a head; Midsun Fair or the stone watch at 8 |
 | 10–12 | Roaming | The heath, the Wardens' drill yard; Swordsmanship can open; Bryn leaves for Greywatch; Rhodri; the Choir census at 12 (Aveline) |
 | 13–14 | Merit | Work, Harrowgate, the merit trial at 14, the Writ fight; Aether Shaping opens with Breath V and Letters V |
-| 15 | The Causeway | Thornwall's entrance trial, Seedtide 1199. Three academy years (15–17); your class graduates the Ringing Day you turn 18. |
+| 15 | The Causeway | Thornwall's entrance trial, Seedtide 1199. Three academy years (15–17); the class graduates aged 17–19 on the Ringing Day you turn 18. |
 
 Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year a few authored moments: Hesper teaching you how to fall, Bryn showing you "the edge of the world" at the stones, Tamsin hiding from the rent collector in your bell tower, Sister Ilse asking very quietly whether you can see the stones' light.
 
@@ -100,11 +100,11 @@ Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year
 Working now (`packages/engine`, tests in `test/world.test.ts`):
 
 - `loadWorld("content/world")` reads and cross-checks the whole bible: every place, NPC, faction, schedule, path gate, Mark and beat reference must resolve, or loading fails with a list of errors.
-- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@1` ruleset.
+- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@10` ruleset.
 - `routine` plays a weekly plan for up to 12 weeks through the same per-slot rules as manual play, stopping at blocking events (the Census, reviews, exams); `attend` resolves them. Mentor reviews decline with what's missing, and you can retake them next year. NPCs move on dated years (Bryn to Greywatch in 1194, everyone to Thornwall in 1199).
 - `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
 - The engine ages the player at Ringing Day and logs a `birthday` event.
 - `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Because Thornwall runs from 15 to 17, both childhood and academy relationships are platonic; romance can only begin after graduation. The relationship module must call it before moving attraction or a romance stage.
 - `formatWorldDate` prints the childhood status header; `whereIs(world, npcId, clock)` answers where any Lowbell NPC is from their schedule, with no LLM call.
 
-The DM presents the available choices at blocking beats. The engine applies the selected outcome, including the Census reading and Bryn’s enlistment. Direct engine callers that omit a choice take the first available option. Visits, promise deadlines, faction turns, NPC practice and dated portents run on the same clock during routines.
+The DM presents the available choices at blocking beats. A player can ask questions or propose a plan during a live choice without advancing the clock. See [running a decision](ADVENTURES.md). The engine applies the selected outcome, including the Census reading and Bryn’s enlistment. Direct engine callers that omit a choice take the first available option. Visits, promise deadlines, faction turns, NPC practice and dated portents run on the same clock during routines.
