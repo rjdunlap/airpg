@@ -38,6 +38,8 @@ npcs:
       - { id: ilse_3, when: { stage: friend, front: dimming_stones }, beat: "Asks you, very quietly, whether you can see the stones' light when nobody else can." }
 
   - id: tamsin_reed
+    leisure_with: [finn_torran, rhodri_iskarsson, maren_wick]
+    adult_interests: [finn_torran, rhodri_iskarsson]
     relationship_preference: conditional
     romantic_openness: 65
     birth: { capacity: 10, channels: 3 }

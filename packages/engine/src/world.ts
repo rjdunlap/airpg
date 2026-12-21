@@ -71,6 +71,8 @@ export interface NpcSheet extends Obj {
   romanceable?: boolean;
   romantic_openness?: number;
   relationship_preference?: import("./romance.js").RelationshipPreference;
+  leisure_with?: string[];
+  adult_interests?: string[];
   moves?: Move[];
 }
 
@@ -529,6 +531,16 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       if (!isInt(n.born)) err(`${where}: romanceable NPCs need an integer birth year`);
       if (strs(n.factions).includes("thornwall_faculty")) err(`${where}: staff can never be romanceable`);
     }
+    for (const field of ["leisure_with", "adult_interests"] as const) {
+      const contacts = n[field];
+      if (contacts === undefined) continue;
+      if (!Array.isArray(contacts) || new Set(contacts).size !== contacts.length || contacts.some((id) =>
+        typeof id !== "string" || id === n.id || !Object.hasOwn(npcs, id) ||
+        (field === "adult_interests" && (n.romanceable !== true || npcs[id]!.romanceable !== true ||
+          !Array.isArray(n.leisure_with) || !n.leisure_with.includes(id))))) {
+        err(`${where}: invalid ${field}`);
+      }
+    }
     for (const f of strs(n.factions)) if (!factions[f]) err(`${where}: unknown faction ${f}`);
     for (const t of arr(n.ties)) if (!isPerson(String(t.npc))) err(`${where}: tie to unknown person ${String(t.npc)}`);
     if (n.schedule && !schedules[n.schedule]) err(`${where}: unknown schedule ${n.schedule}`);
@@ -902,21 +914,21 @@ export function npcAge(world: World, npcId: string, clock: Clock): number | unde
   return isInt(born) ? ageAt(clock, clockYearOf(world, born)) : undefined;
 }
 
-/**
- * Hard gate for every romance or attraction track (COMPANIONS.md). Both the player and the NPC
- * must be adults by the same clock, the NPC's sheet must say romanceable: true, and staff are
- * excluded at any age (family sheets are never romanceable). Anything unknown or malformed fails
- * closed. While this returns ok: false, relationship code must store no attraction and send none
- * to the narrator.
- */
-export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
+/** Shared hard gate for NPCs, regardless of whether their partner is the player or another NPC. */
+export function adultNpcEligible(world: World, clock: Clock, npcId: string): { ok: boolean; why?: string } {
   const npc = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId] : undefined;
   if (!npc || npc.romanceable !== true) return { ok: false, why: `${npcId} is not romanceable` };
   if (strs(npc.factions).includes("thornwall_faculty")) return { ok: false, why: `${npc.name} is staff` };
   const min = isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
-  const playerAge = ageAt(state.clock, state.player.bornYear);
-  if (playerAge === undefined || playerAge < min) return { ok: false, why: `the player is under ${min}` };
-  const age = npcAge(world, npcId, state.clock);
+  const age = npcAge(world, npcId, clock);
   if (age === undefined || age < min) return { ok: false, why: `${npc.name} is under ${min}` };
   return { ok: true };
+}
+
+/** Both the player and the NPC must be eligible adults on the same clock. */
+export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
+  const min = isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
+  const playerAge = ageAt(state.clock, state.player.bornYear);
+  if (playerAge === undefined || playerAge < min) return { ok: false, why: `the player is under ${min}` };
+  return adultNpcEligible(world, state.clock, npcId);
 }

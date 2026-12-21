@@ -15,6 +15,7 @@ export { attributeSlots, attributeOffers, type AttributeDef } from "./attributes
 export { spellOptions, type SpellDef, type MagicState } from "./magic.js";
 
 export { adultRomanceAllowed, ROMANCE_VISITS, type Romance } from "./romance.js";
+export { npcCompany, type NpcBond } from "./npcBonds.js";
 export { relationshipWindow, factionWindow, bondCallbacks } from "./status.js";
 
 export { quote, taskAvailable, type EconomyState } from "./economy.js";

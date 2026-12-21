@@ -1,6 +1,7 @@
 # Original classmates and adults. Each has an independent training plan and public role.
 npcs:
   - id: maren_wick
+    leisure_with: [tamsin_reed]
     name: Maren Wick
     born: 1184
     role: "An apprentice joiner from Lowbell taking the merit route into Craft Studies."
@@ -24,6 +25,8 @@ npcs:
       - { id: maren_4, when: { stage: close_friend }, beat: "Decides whether to share the design with every village." }
 
   - id: elsbeth_renn
+    leisure_with: [imogen_saltash, aveline_marsh]
+    adult_interests: [imogen_saltash, aveline_marsh]
     relationship_preference: conditional
     name: Elsbeth Renn
     born: 1185
@@ -49,6 +52,8 @@ npcs:
       - { id: elsbeth_4, when: { stage: close_friend }, beat: "Chooses whether to present the unaltered copy." }
 
   - id: finn_torran
+    leisure_with: [tamsin_reed]
+    adult_interests: [tamsin_reed]
     relationship_preference: open
     name: Finn Torran
     born: 1183

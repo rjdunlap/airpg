@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "@airpg/engine/load";
-import { newGameFromWorld, resolve } from "@airpg/engine";
+import { clockYearOf, newGameFromWorld, resolve } from "@airpg/engine";
 import { assemble, card, Chat, Memory, play, tool, type Model } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
@@ -286,4 +286,51 @@ it("keeps relationship preferences hidden for minors and exposes an adult agreem
     disclosedPartners: [],
   });
   expect(adultCard).not.toHaveProperty("romanceStage");
+});
+
+it("gives a companion their own company and keeps independent romance events out of the player narrative and dream", async () => {
+  const s = start();
+  s.clock.year = clockYearOf(game.world, 1203);
+  s.clock.day = 3;
+  s.clock.slot = 2;
+  s.schedule = [];
+  s.player.flags.push("enrolled", "graduated");
+  s.offscreen!.npcBonds = {
+    "finn_torran|tamsin_reed": {
+      people: ["finn_torran", "tamsin_reed"],
+      meetings: 25,
+      rapport: 100,
+      lastMet: 0,
+      romance: { stage: "partner", attraction: 100, since: 0, lastWeek: -1 },
+    },
+  };
+  expect(card(game.world, s, "tamsin_reed")?.regularCompany).toEqual([{ name: "Finn Torran", romanceStage: "partner" }]);
+  expect(card(game.world, s, "finn_torran")?.regularCompany).toEqual([{ name: "Tamsin Reed", romanceStage: "partner" }]);
+  expect(card(game.world, s, "imogen_saltash")).not.toHaveProperty("regularCompany");
+  const child = structuredClone(s);
+  child.clock.year = clockYearOf(game.world, 1200);
+  expect(card(game.world, child, "tamsin_reed")?.regularCompany).toEqual([{ name: "Finn Torran" }]);
+
+  s.offscreen!.npcBonds["finn_torran|tamsin_reed"]!.romance = {
+    stage: "interested", attraction: 49, since: 0, lastWeek: -1,
+  };
+
+  let dream = "";
+  let narration = "";
+  const memory = new Memory(":memory:");
+  const chat = new Chat(game, s, async (req) => {
+    if (req.tool.name === "parse") return { intent: { kind: "rest" } };
+    if (req.tool.name === "narrate") narration = req.data;
+    if (req.tool.name === "dream") dream = req.data;
+    return fake(req);
+  }, memory, key);
+  const reply = await chat.turn("Rest", s.revision);
+  expect(reply.result.events.some((event) => event.type === "npc.social_time")).toBe(true);
+  expect(reply.result.events.some((event) => event.type === "npc.romance_changed" && event.payload.stage === "courting")).toBe(true);
+  expect(narration).not.toBe("");
+  expect(narration).not.toMatch(/npc\.social_time|npc\.romance_changed/);
+  await chat.close();
+  expect(dream).not.toBe("");
+  expect(dream).not.toMatch(/npc\.social_time|npc\.romance_changed/);
+  memory.dispose();
 });

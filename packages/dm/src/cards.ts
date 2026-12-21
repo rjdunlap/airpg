@@ -1,7 +1,9 @@
 import {
   adultRomanceAllowed,
+  adultNpcEligible,
   bondCallbacks,
   formatWorldDate,
+  npcCompany,
   toSlotIndex,
   type World,
   type GameState,
@@ -12,11 +14,22 @@ export function card(world: World, s: GameState, id: string) {
   if (!Object.hasOwn(world.npcs, id)) return;
   const { name, traits, voice } = world.npcs[id]!;
   const bond = s.bonds[id];
+  const company = npcCompany(s, id).flatMap((pair) => {
+    const otherId = pair.people.find((person) => person !== id);
+    const other = otherId && world.npcs[otherId];
+    if (!other || pair.meetings < 3 || pair.rapport < 12) return [];
+    const adult = adultRomanceAllowed(world, s, id) && adultNpcEligible(world, s.clock, other.id).ok;
+    return [{
+      name: other.name,
+      ...(adult && pair.romance && pair.romance.stage !== "none" ? { romanceStage: pair.romance.stage } : {}),
+    }];
+  });
   return {
     name,
     traits,
     voice,
     stage: bond?.stage ?? "stranger",
+    ...(company.length ? { regularCompany: company } : {}),
     reasons: bond?.modifiers.slice(-3).map((m) => m.label),
     callbacks: bondCallbacks(s, id).map((callback) => ({
       ...callback,

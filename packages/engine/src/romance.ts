@@ -2,6 +2,7 @@ import { toSlotIndex } from "./calendar.js";
 import type { Bond, Emit } from "./relationships.js";
 import type { GameState } from "./types.js";
 import { romanceAllowed, STAGES, type World } from "./world.js";
+import { npcCommitment } from "./npcBonds.js";
 
 export const ROMANCE_VISITS = ["court", "date", "confess", "commit", "discuss_partners", "end_romance"] as const;
 export type RomanceVisit = (typeof ROMANCE_VISITS)[number];
@@ -86,6 +87,7 @@ export function romanceVisit(w: World, s: GameState, id: string, action: Romance
     emit("rel.romance_ended", { npcId: id });
     return;
   }
+  if (npcCommitment(s, id)) return "They have a romantic commitment of their own.";
   if (romance?.cooldownUntil && now < romance.cooldownUntil) return "Give them some space.";
   if (b.promise || s.player.effort < 1 || s.player.injuredSlots > 0) return "You need a free, healthy shift.";
   if (STAGES.indexOf(b.stage) < 3 || b.axes.trust < 30 || b.axes.affection < 30 || !b.deeds.length)

@@ -7,6 +7,7 @@ import { lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
 import { decide, options, finishRepairs } from "./decisions.js";
 import { tickWorld } from "./worldTick.js";
+import { socializeOffscreen } from "./npcBonds.js";
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
@@ -230,11 +231,12 @@ class Turn {
   }
 
   /** The one slot transition used by every action, manual or batched. */
-  spendSlots(n: number) {
+  spendSlots(n: number, busyNpc?: string) {
     for (let i = 0; i < n; i++) {
       if (this.s.offscreen && this.content.world) {
         this.earlyPractice();
         this.studyOffscreen();
+        socializeOffscreen(this.s, this.content.world, this.emit.bind(this), busyNpc);
       }
       const year = this.s.clock.year;
       const { clock, newDays } = advance(this.s.clock, 1);
@@ -962,7 +964,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
         t.recordPractice("letters", "conversation");
         t.addSteps(letters, 1, "conversation");
       }
-      t.spendSlots(1);
+      t.spendSlots(1, intent.npcId);
       return { state: s, events: t.events };
     }
     case "attend":

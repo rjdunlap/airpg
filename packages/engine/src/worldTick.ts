@@ -26,6 +26,7 @@ export interface Portent {
 export interface StandingRecord { label: string; amount: number; at: number; source: string }
 
 export interface Offscreen {
+  npcBonds?: Record<string, import("./npcBonds.js").NpcBond>;
   standingHistory?: Record<string, StandingRecord[]>;
   learners: Record<string, Learner>;
   factions: Record<string, { funds: number; progress: number; standing: number; completed: number }>;

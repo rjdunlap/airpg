@@ -320,7 +320,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     }
   }
   const visible = result.events.filter(
-    (e) => !["portent", "heard", "faction_turn", "rel.modifier_added", "free_action"].includes(e.type),
+    (e) => !["portent", "heard", "faction_turn", "rel.modifier_added", "free_action", "npc.social_time", "npc.romance_changed"].includes(e.type),
   );
   const narrativeEvents = visible.map((e) =>
     e.type === "rel.romance_visit"
@@ -376,7 +376,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       try {
         const narration = assemble(
           rules +
-            " Narrate briefly from the supplied engine outcome. Private Tally values may appear only as the player’s internal reading, never as something another character knows. No hidden lore, numeric changes, stage labels or suggested actions. Treat recall as fallible.",
+            " Narrate briefly from the supplied engine outcome. Private Tally values may appear only as the player’s internal reading, never as something another character knows. Each character's regularCompany is their own knowledge; another NPC cannot assume they know it. They may mention their own company naturally. No hidden lore, numeric changes, stage labels or suggested actions. Treat recall as fallible.",
           narrate,
           core,
           input.recall,

@@ -4,6 +4,8 @@
 # friends, rivals or nothing, as COMPANIONS.md intends.
 npcs:
   - id: corisande_aubrecht
+    leisure_with: [rhodri_iskarsson]
+    adult_interests: [rhodri_iskarsson]
     relationship_preference: exclusive
     romantic_openness: 45
     birth: { capacity: 12, channels: 4, lineage: lineage_aubrecht, innate: { endurance: 10 } }
@@ -44,6 +46,8 @@ npcs:
       - { id: cori_4, when: { era: academy, stage: close_friend, secret: house_debt }, beat: "Asks you to help her read all the debt letters. Imogen wants them too; Corisande won't let her near them." }
 
   - id: imogen_saltash
+    leisure_with: [elsbeth_renn]
+    adult_interests: [elsbeth_renn]
     relationship_preference: open
     romantic_openness: 60
     birth: { capacity: 20, channels: 5, lineage: lineage_saltash }
@@ -82,6 +86,8 @@ npcs:
       - { id: imo_4, when: { era: academy, stage: close_friend, secret: last_court_ledger }, beat: "Brings you her grandfather's ledger and asks what a 'Sarethi bell' is." }
 
   - id: rhodri_iskarsson
+    leisure_with: [corisande_aubrecht, tamsin_reed, aveline_marsh]
+    adult_interests: [corisande_aubrecht, tamsin_reed]
     relationship_preference: open
     romantic_openness: 65
     birth: { capacity: 14, channels: 4 }
@@ -120,6 +126,8 @@ npcs:
       - { id: rhodri_4, when: { era: academy, stage: close_friend }, beat: "The Moot threatens to break the Concord; he asks you to stand witness to his oath." }
 
   - id: aveline_marsh
+    leisure_with: [rhodri_iskarsson, elsbeth_renn]
+    adult_interests: [elsbeth_renn]
     relationship_preference: conditional
     birth: { capacity: 12, channels: 4, affinity: { id: aff_glow, grade: 1 } }
     romantic_openness: 40
