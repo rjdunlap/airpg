@@ -40,3 +40,9 @@ it("clears the box on send, sends a tapped idea, and offers a pencil to edit it 
   expect(page).toContain("action.value=idea;form.requestSubmit()");
   expect(page).toMatch(/element\('button','✎','edit'\)[\s\S]*action\.value=idea;action\.focus\(\)/);
 });
+
+it("keeps the new reply anchored at the top while it streams and when the ideas appear", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("#story{overflow-anchor:none}#story>.entry:last-child{min-height:calc(100dvh - 18rem)}");
+  expect(page).toContain("if(shown)window.scrollBy(0,added.getBoundingClientRect().top-anchor);");
+});
