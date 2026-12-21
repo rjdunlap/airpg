@@ -84,6 +84,7 @@ export class Chat {
           player: text,
           prose: reply.prose,
           ...((reply.continuity ?? previous) ? { continuity: reply.continuity ?? previous } : {}),
+          ...(reply.ideas.length ? { ideas: reply.ideas } : {}),
           events: reply.result.events
             .map((e) => e.type)
             .filter((t) => !["portent", "heard", "faction_turn", "npc.social_time", "npc.romance_changed"].includes(t))

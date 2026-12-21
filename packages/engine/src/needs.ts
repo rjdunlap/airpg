@@ -20,7 +20,9 @@ export const NEEDS = {
   napMinutesPerPoint: 3, // a 60-minute nap recovers 20
   overnightHunger: 30, // you wake a little hungry; breakfast follows
   mealMinutes: 30,
-  sleep: { min: 15, max: 480 },
+  /** How far a portion brings hunger down, and how long it takes. A full meal clears it. */
+  portions: { snack: { hunger: 15, minutes: 10 }, light: { hunger: 35, minutes: 15 }, meal: { hunger: 100, minutes: 30 } },
+  sleep: { min: 5, max: 480 },
 };
 
 export const HUNGER_LEVELS = [[25, "Fed"], [50, "Peckish"], [75, "Hungry"], [Infinity, "Starving"]] as const;
@@ -51,8 +53,12 @@ export function exert(c: Character, effort: number) {
   n.fatigue = clamp(n.fatigue + effort * NEEDS.fatiguePerEffort);
 }
 
-export function eat(c: Character) {
-  needsOf(c).hunger = 0;
+export type Portion = keyof typeof NEEDS.portions;
+export const PORTIONS = Object.keys(NEEDS.portions) as Portion[];
+
+export function eat(c: Character, portion: Portion = "meal") {
+  const n = needsOf(c);
+  n.hunger = clamp(n.hunger - NEEDS.portions[portion].hunger);
 }
 
 export function restSlot(c: Character) {

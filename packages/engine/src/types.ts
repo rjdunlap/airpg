@@ -212,7 +212,7 @@ export type Intent =
   | { kind: "class_work" }
   | { kind: "practice"; activity: string; minutes?: number }
   /** A snack or a meal: about half an hour. */
-  | { kind: "eat" }
+  | { kind: "eat"; portion?: "snack" | "light" | "meal" }
   /** A nap or going to bed early; minutes clamped by the engine. */
   | { kind: "sleep"; minutes?: number }
   /** Minutes is the parser's estimate of how long it takes; the engine clamps it (see actionMinutes). */

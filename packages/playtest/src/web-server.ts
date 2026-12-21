@@ -5,7 +5,7 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chat, Memory, readsTally, type Model, type Session } from "@airpg/dm";
-import { newGameFromWorld } from "@airpg/engine";
+import { newGameFromWorld, type GameState } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
@@ -34,6 +34,11 @@ export function createGameServer(model: Model, dir: string, token: string) {
     memory.createSave(session, state);
     return new Chat(game, state, model, memory, session, { durable: true });
   };
+  // Ideas under the latest turn, rebuilt for a reloaded page from what the narrator offered then.
+  const lastIdeas = (state: GameState) => {
+    const last = memory.history(session, state).at(-1);
+    return last ? ideasFor(last.ideas ?? [], [], game, state) : [];
+  };
   let busy = false;
   // Reading the text in your head (the Tally) plays the turn and shows the status card under it.
   const page = readFileSync(fileURLToPath(new URL("./web.html", import.meta.url)), "utf8");
@@ -61,7 +66,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
       if (req.method === "GET" && req.url === "/api/game") {
         if (!chat) { json(res, 200, { create: creationQuestions(game) }); return; }
         const current = chat.state;
-        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), busy }); return;
+        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), ideas: lastIdeas(current), busy }); return;
       }
       if (req.method === "POST" && req.url === "/api/start") {
         if (chat) { json(res, 409, { error: "This campaign has already begun." }); return; }

@@ -28,6 +28,26 @@ describe("hunger and fatigue", () => {
     expect(s.player.needs!.hunger).toBe(0);
   });
 
+  it("a cup of broth takes the edge off; a full meal clears hunger", () => {
+    let s = newGameFromWorld(game, { seed: 5 });
+    expect(s.player.needs!.hunger).toBe(70);
+    s = go(s, { kind: "eat", portion: "light" }).state;
+    expect(s.player.needs!.hunger).toBeCloseTo(36.8, 1); // 70 - 35, plus the 15 minutes spent eating
+    expect(needLevels(s.player).hunger).toBe("Peckish");
+    s = go(s, { kind: "eat", portion: "snack" }).state;
+    expect(s.player.needs!.hunger).toBeLessThan(25);
+    s = go(s, { kind: "eat" }).state;
+    expect(s.player.needs!.hunger).toBeLessThan(5);
+  });
+
+  it("a five-minute nap barely rests you; an hour helps", () => {
+    const tired = () => { const s = fresh(); s.player.needs = { hunger: 0, fatigue: 60 }; return s; };
+    const short = go(tired(), { kind: "sleep", minutes: 5 }).state.player.needs!.fatigue;
+    const hour = go(tired(), { kind: "sleep", minutes: 60 }).state.player.needs!.fatigue;
+    expect(60 - short).toBeLessThan(3);
+    expect(60 - hour).toBeGreaterThanOrEqual(15);
+  });
+
   it("eating resets hunger and takes half an hour", () => {
     let s = fresh();
     for (let i = 0; i < 2; i++) s = go(s, { kind: "free", description: "wander", minutes: 120 }).state;

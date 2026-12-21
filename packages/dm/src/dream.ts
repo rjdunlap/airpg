@@ -17,6 +17,8 @@ export interface Scene {
   events: string[];
   /** The narrator's scene record after this turn (who is where, objects, things under way). */
   continuity?: string[];
+  /** The narrator's ideas offered after this turn, so a reloaded page can show them again. */
+  ideas?: string[];
 }
 interface Job {
   id: string;

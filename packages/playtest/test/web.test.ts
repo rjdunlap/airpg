@@ -8,7 +8,7 @@ import { createGameServer } from "../src/web-server.js";
 
 const fake: Model = async request => {
   if (request.tool.name === "parse") return { intent: { kind: "visit", npcId: "bryn_fenwick", action: "talk" }, observations: [] };
-  if (request.tool.name === "narrate") return { prose: "Bryn smiles." };
+  if (request.tool.name === "narrate") return { prose: "Bryn smiles.", ideas: ["Follow Bryn to the hearth", "Ask what Ringing Day is"] };
   if (request.tool.name === "check") return { consistent: true };
   if (request.tool.name === "dream") return { recap: "Bryn smiled.", facts: [{ text: "Bryn smiled", source: 1 }] };
 };
@@ -73,6 +73,8 @@ it("requires the key and saves a phone turn across server restarts", async (test
     url = await listen();
     const resumed = await (await fetch(url + "/api/game", { headers })).json();
     expect(resumed.history).toHaveLength(2);
+    // A reloaded page gets the last turn's ideas back (Robert: they vanished on reload).
+    expect(resumed.ideas).toEqual(expect.arrayContaining(["Follow Bryn to the hearth", "Ask what Ringing Day is"]));
     expect(resumed.history[0].prose).toBe("Bryn smiles.");
     expect((await fetch(url + "/api/end", { method: "POST", headers })).status).toBe(200);
     await close();
