@@ -4,6 +4,7 @@ import {
   factionWindow,
   formatWorldDate,
   grade,
+  needLevels,
   knows,
   personalizeWorld,
   relationshipWindow,
@@ -24,6 +25,8 @@ export interface StatusCard {
   unallocated: number;
   effort: number;
   injured: boolean;
+  hunger: string;
+  fatigue: string;
   calling?: { name: string; rank: string; tier: number };
   paths: { name: string; tier: number; steps: number; active: boolean }[];
   purse?: { coins: number; merits: number; items: { name: string; count: number }[] };
@@ -55,6 +58,7 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     unallocated: p.unallocated,
     effort: p.effort,
     injured: p.injuredSlots > 0,
+    ...needLevels(p),
     calling: p.classPath && { name: cls?.name ?? label(p.classPath.classId.replace(/^class_/, "")), rank: p.classPath.rank, tier: p.classPath.tier },
     paths: Object.values(p.paths)
       .map(x => ({ name: pathName(x.pathId), tier: x.tier, steps: x.steps, active: x.status === "active" }))
@@ -90,7 +94,7 @@ export function statusText(c: StatusCard): string {
   const out = [c.name, c.date];
   if (c.scene) out.push(`Now: ${c.scene}${c.actionsLeft != null ? ` (${c.actionsLeft} actions left)` : ""}`);
   out.push("", "Attributes: " + c.attributes.map(a => `${a.label} ${a.grade}`).join("  "));
-  out.push(`Daily effort ${c.effort} · ${c.injured ? "Injured" : "Well"}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
+  out.push(`Daily effort ${c.effort} · ${c.injured ? "Injured" : "Well"} · ${c.hunger} · ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
   for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };

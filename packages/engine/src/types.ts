@@ -87,6 +87,8 @@ export interface PathProgress {
 export interface Character {
   id: string;
   name: string;
+  /** Hunger and fatigue (player only; absent on older saves, which start fed and rested). */
+  needs?: import("./needs.js").Needs;
   /** The player's family surname (NPC learners leave it unset). */
   familyName?: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades
@@ -204,6 +206,10 @@ export type Intent =
   | { kind: "study_spell" | "cast_spell"; spellId: string }
   | { kind: "class_work" }
   | { kind: "practice"; activity: string; minutes?: number }
+  /** A snack or a meal: about half an hour. */
+  | { kind: "eat" }
+  /** A nap or going to bed early; minutes clamped by the engine. */
+  | { kind: "sleep"; minutes?: number }
   /** Minutes is the parser's estimate of how long it takes; the engine clamps it (see actionMinutes). */
   | { kind: "free"; description: string; minutes?: number }
   | { kind: "ooc"; text: string };

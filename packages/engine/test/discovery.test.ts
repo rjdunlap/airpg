@@ -37,7 +37,8 @@ it("lets familiar tea-making occupy time but requires a harder drill to improve"
   const pathId = "everyday_brewing";
   s.player.paths[pathId] = { pathId, tier: 3, steps: 50, status: "active" };
   const r = go(s, { kind: "practice", activity: "making tea" });
-  expect(r.state.player).toEqual(s.player);
+  // Time passing changes only hunger and fatigue.
+  expect({ ...r.state.player, needs: undefined }).toEqual({ ...s.player, needs: undefined });
   expect(r.state.rngCalls).toEqual(s.rngCalls);
   expect(toSlotIndex(r.state.clock)).toBe(1);
   const drill = { pathId, drillId: "practice" };
