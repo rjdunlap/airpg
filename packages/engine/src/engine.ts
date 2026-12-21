@@ -167,7 +167,7 @@ class Turn {
     const e: GameEvent = { seq: this.s.log.length, at: { ...this.s.clock }, type, payload };
     this.s.log.push(e);
     this.events.push(e);
-    this.checkAchievements(e);
+    if (type === "training" || type === "tier_reached" || type === "path_completed") this.checkAchievements(e);
   }
 
   /** The one slot transition used by every action, manual or batched. */
@@ -377,54 +377,62 @@ class Turn {
    * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
    */
   train(pathId: string, drillId: string, hard: boolean): TrainRefusal | undefined {
-    const path = own(this.content.paths, pathId);
-    if (!path) return { reason: `There is no path called ${pathId}.`, costsTime: false };
-    const drill = path.drills.find((d) => d.id === drillId);
-    if (!drill) return { reason: `${path.name} has no drill called ${drillId}.`, costsTime: false };
-    let progress = own(this.player.paths, pathId);
-    if (!progress) {
-      // Basic paths with no prerequisites unlock by doing the activity.
-      const autoUnlock = path.category === "basic" && path.unlockGates.length === 0;
-      if (!autoUnlock) return { reason: `You have not unlocked ${path.name}.`, costsTime: false };
-      if (activePathCount(this.player) >= MAX_ACTIVE_PATHS) return { reason: `All ${MAX_ACTIVE_PATHS} path slots are full. Drop one first.`, costsTime: false };
-    } else if (progress.status === "dormant") {
-      const done = progress.tier >= maxTier(path);
-      return { reason: done ? `${path.name} is already complete.` : `${path.name} is dormant. Reactivate it first.`, costsTime: false };
-    }
-    const tier = progress?.tier ?? 0;
-    if (tier < drill.designTier) {
-      return { reason: `${drill.name} is beyond you for now (needs ${path.name} tier ${roman(drill.designTier)}).`, costsTime: false };
-    }
-    if (progress && this.isHeld(path, progress)) {
-      const missing = checkGates(this.player, path.tierGates?.[progress.tier + 1], path.id);
-      return { reason: `${path.name} is held at its threshold: ${missing.join("; ")}.`, costsTime: false };
+    const hybrid = this.content.hybrids?.find(h => h.id === drillId && h.parts[0]?.pathId === pathId);
+    const parts = hybrid?.parts ?? [{ pathId, drillId }];
+    const ready = [];
+    // Validate both components before an unlock, cost, counter or RNG draw.
+    for (const { pathId, drillId } of parts) {
+      const path = own(this.content.paths, pathId);
+      if (!path) return { reason: `There is no path called ${pathId}.`, costsTime: false };
+      const drill = path.drills.find((d) => d.id === drillId);
+      if (!drill) return { reason: `${path.name} has no drill called ${drillId}.`, costsTime: false };
+      const progress = own(this.player.paths, pathId);
+      if (!progress) {
+        if (hybrid) return { reason: "Both paths must be active.", costsTime: false };
+        // Basic paths with no prerequisites unlock by doing the activity.
+        const autoUnlock = path.category === "basic" && path.unlockGates.length === 0;
+        if (!autoUnlock) return { reason: `You have not unlocked ${path.name}.`, costsTime: false };
+        if (activePathCount(this.player) >= MAX_ACTIVE_PATHS) return { reason: `All ${MAX_ACTIVE_PATHS} path slots are full. Drop one first.`, costsTime: false };
+      } else if (progress.status === "dormant") {
+        const done = progress.tier >= maxTier(path);
+        return { reason: done ? `${path.name} is already complete.` : `${path.name} is dormant. Reactivate it first.`, costsTime: false };
+      }
+      const tier = progress?.tier ?? 0;
+      if (tier < drill.designTier) {
+        return { reason: `${drill.name} is beyond you for now (needs ${path.name} tier ${roman(drill.designTier)}).`, costsTime: false };
+      }
+      if (progress && this.isHeld(path, progress)) {
+        const missing = checkGates(this.player, path.tierGates?.[progress.tier + 1], path.id);
+        return { reason: `${path.name} is held at its threshold: ${missing.join("; ")}.`, costsTime: false };
+      }
+      ready.push({ path, drill, tier });
     }
     if (this.player.injuredSlots > 0) return { reason: "You are injured and need to recover first.", costsTime: true };
     const cost = hard ? 2 : 1;
     if (this.player.effort < cost) return { reason: "You are out of effort for today. Rest until tomorrow.", costsTime: true };
 
-    if (!progress) {
-      this.unlock(path);
-      progress = this.player.paths[pathId]!;
-    }
-    const key = `${pathId}:${drillId}`;
-    const repeats = this.s.drillsToday[key] ?? 0;
+    if (!hybrid && !this.player.paths[pathId]) this.unlock(ready[0]!.path);
     const roll = this.roll(20);
-    const { steps, quality } = sessionSteps({
-      drill,
-      tier: progress.tier,
-      repeatsToday: repeats,
-      roll,
-      stat: this.player.stats[drill.stat],
-      hard,
-      character: this.player,
-      achievementBonus: this.achievementBonus(pathId),
+    // Both awards see the pre-session stats and mastery tax, even when the first earns a Mark.
+    const awards = ready.map(({ path, drill, tier }) => {
+      const key = path.id + ":" + drill.id;
+      const repeats = this.s.drillsToday[key] ?? 0;
+      const earned = sessionSteps({
+        drill, tier, repeatsToday: repeats, roll, hard, hybrid: !!hybrid,
+        stat: this.player.stats[drill.stat], character: this.player,
+        achievementBonus: this.achievementBonus(path.id),
+      });
+      return { path, drill, key, repeats, ...earned };
     });
     this.player.effort -= cost;
-    this.s.drillsToday[key] = repeats + 1;
-    this.recordPractice(pathId, drillId);
-    this.emit("training", { pathId, drillId, roll, quality, repeatsToday: repeats, hard, steps, slot: DAY_SLOTS[this.s.clock.slot] });
-    this.addSteps(path, steps, `training:${drillId}`);
+    for (const { path, drill, key, repeats, steps, quality } of awards) {
+      this.s.drillsToday[key] = repeats + 1;
+      if (hybrid && steps === 0) continue;
+      this.recordPractice(path.id, drill.id);
+      this.emit("training", { pathId: path.id, drillId: drill.id, roll, quality, repeatsToday: repeats,
+        hard, steps, slot: DAY_SLOTS[this.s.clock.slot], ...(hybrid ? { hybrid: hybrid.id } : {}) });
+      this.addSteps(path, steps, "training:" + drill.id);
+    }
     const injured = hard && this.chance(HARD_INJURY_CHANCE);
     this.spendSlots(1);
     if (injured) {
@@ -558,6 +566,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
 
     case "montage": {
       if (intent.slots < 1 || intent.slots > MAX_MONTAGE_SLOTS) return t.refuse(`A montage covers 1-${MAX_MONTAGE_SLOTS} slots.`, false);
+      const parts = content.hybrids?.find(h => h.id === intent.drillId && h.parts[0]?.pathId === intent.pathId)?.parts;
       t.emit("montage_start", { pathId: intent.pathId, drillId: intent.drillId, slots: intent.slots });
       let done = 0;
       let stopReason = "completed";
@@ -580,7 +589,8 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
           break;
         }
         done++;
-        const stop = t.events.slice(before).find((e) => (e.type === "bottleneck" || e.type === "path_completed") && e.payload.pathId === intent.pathId);
+        const stop = t.events.slice(before).find((e) => (e.type === "bottleneck" || e.type === "path_completed") &&
+          (e.payload.pathId === intent.pathId || parts?.some(p => p.pathId === e.payload.pathId)));
         if (stop) {
           stopReason = stop.type === "bottleneck" ? `bottlenecked before tier ${roman(stop.payload.tier as number)}` : "path completed";
           break;

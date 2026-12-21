@@ -148,6 +148,7 @@ export interface Content {
   id: string;
   paths: Record<string, PathDef>;
   achievements: AchievementDef[];
+  hybrids?: { id: string; name: string; parts: { pathId: string; drillId: string }[] }[];
   world?: import("./world.js").World;
   maturation?: Maturation;
 }

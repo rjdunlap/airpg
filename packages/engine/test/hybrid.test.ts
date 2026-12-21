@@ -1,0 +1,78 @@
+import { expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { loadWorld } from "../src/load.js";
+import { compileWorld, newGameFromWorld, resolve, tierThreshold, toSlotIndex } from "../src/index.js";
+
+const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+const climb = { kind: "train", pathId: "footing", drillId: "paced_climb" };
+function start(tier = 2) {
+  const s = newGameFromWorld(game, { seed: 7 });
+  s.player.paths.footing = {
+    pathId: "footing",
+    tier,
+    status: "active",
+    steps: tierThreshold(game.content.paths.footing!, tier),
+  };
+  s.player.paths.breath = { pathId: "breath", tier: 0, status: "active", steps: 0 };
+  return s;
+}
+it("splits at 65% using one roll, slot and effort, and shares repeat counters with solo practice", () => {
+  const s = start();
+  const r = resolve(s, climb, game.content);
+  const events = r.events.filter((e) => e.type === "training").map((e) => e.payload);
+  expect(events).toHaveLength(2);
+  expect(events[0]!.roll).toBe(events[1]!.roll);
+  expect(events.map((e) => e.steps)).toEqual([Math.round((6 * 0.65) / 1.06), Math.round((4 * 0.65) / 1.06)]);
+  expect(r.state.player.effort).toBe(3);
+  expect(r.state.rngCalls).toBe(1);
+  expect(toSlotIndex(r.state.clock)).toBe(1);
+  const next = resolve(r.state, { ...climb, drillId: "climbing" }, game.content);
+  expect(next.events.find((e) => e.type === "training")?.payload.repeatsToday).toBe(1);
+  expect(r.state.drillsToday["breath:counting_breaths"]).toBe(1);
+});
+
+it("checks each component for challenge independently", () => {
+  const r = resolve(start(5), climb, game.content);
+  expect(r.events.filter((e) => e.type === "training").map((e) => e.payload.steps)).toEqual([1, 2]);
+});
+
+it("refuses the whole session if either path is unavailable, dormant, held or under-tier", () => {
+  const absent = start(),
+    dormant = start(),
+    held = start();
+  delete absent.player.paths.breath;
+  dormant.player.paths.breath!.status = "dormant";
+  held.player.paths.breath = { pathId: "breath", tier: 2, steps: 75, status: "active" };
+  for (const s of [absent, dormant, held, start(1)]) {
+    const r = resolve(s, climb, game.content);
+    expect(r.refusal).toBeTruthy();
+    expect(r.state.player).toEqual(s.player);
+    expect(r.state.rngCalls).toBe(0);
+    expect(r.state.clock).toEqual(s.clock);
+  }
+});
+
+it("rejects arbitrary chains, self-pairs and missing drills", () => {
+  const raw = structuredClone(game.world.raw);
+  const part = { pathId: "footing", drillId: "climbing" };
+  for (const parts of [
+    [part, part],
+    [part, part, part],
+    [part, { pathId: "breath", drillId: "fake" }],
+  ]) {
+    raw.paths.hybrids = [{ id: "bad", name: "Bad", parts }];
+    expect(compileWorld(raw).errors).toContain("Invalid hybrid drill bad");
+  }
+});
+
+it("stops a montage at the secondary threshold and charges hard effort once", () => {
+  const s = start();
+  s.player.achievements.push("steps_again");
+  s.player.paths.breath = { pathId: "breath", status: "active", tier: 2, steps: 74 };
+  const r = resolve(s, { ...climb, kind: "montage", slots: 7 }, game.content);
+  expect(r.events.at(-1)?.payload.slotsUsed).toBe(1);
+  expect(r.events.at(-1)?.payload.stopReason).toMatch(/bottleneck/);
+  const hard = resolve(s, { ...climb, intensity: "hard" }, game.content);
+  expect(hard.state.rngCalls).toBe(2);
+  expect(hard.state.player.effort).toBe(2);
+});

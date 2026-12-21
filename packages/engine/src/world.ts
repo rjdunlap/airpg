@@ -352,6 +352,20 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     paths[id] = def;
   }
 
+  const hybrids: NonNullable<Content["hybrids"]> = [];
+  for (const h of arr(raw.paths.hybrids)) {
+    const id = str(h.id);
+    const parts = arr(h.parts).map(d => ({ pathId: String(d?.pathId), drillId: String(d?.drillId) }));
+    if (!id || !str(h.name) || hybrids.some(other => other.id === id) ||
+        parts.length !== 2 || parts[0]!.pathId === parts[1]!.pathId ||
+        parts.some(d => !Object.hasOwn(paths, d.pathId) || !paths[d.pathId]!.drills.some(drill => drill.id === d.drillId)) ||
+        paths[parts[0]!.pathId]!.drills.some(d => d.id === id)) {
+      err("Invalid hybrid drill " + id);
+      continue;
+    }
+    hybrids.push({ id, name: String(h.name), parts });
+  }
+
   // ---- Marks ----
   const achievements: AchievementDef[] = [];
   for (const m of rawMarks) {
@@ -616,7 +630,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     raw,
   };
   const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
-  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world }, errors };
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */

@@ -70,6 +70,7 @@ export interface SessionStepsInput {
   stat: number;
   hard: boolean;
   character: Character;
+  hybrid?: boolean;
   achievementBonus: number; // e.g. 0.05 = +5%
 }
 
@@ -77,6 +78,7 @@ export function sessionSteps(i: SessionStepsInput): { steps: number; quality: st
   const q = qualityMultiplier(i.roll, i.stat);
   const steps =
     i.drill.baseSteps *
+    (i.hybrid ? 0.65 : 1) *
     q.mult *
     Math.pow(REPEAT_DECAY, i.repeatsToday) *
     challengeMultiplier(i.drill, i.tier) *

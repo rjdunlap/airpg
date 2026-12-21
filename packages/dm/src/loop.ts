@@ -103,6 +103,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       choices: pending ? beatOptions(state, pending) : [],
       local,
       catalog,
+      hybrids: content.hybrids?.map(h => ({ name: h.name, pathId: h.parts[0]!.pathId, drillId: h.id })),
       visits: VISITS,
       kinds: EVIDENCE_KINDS,
     },

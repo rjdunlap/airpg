@@ -231,3 +231,13 @@ maturation:
     - { pathIds: [footing, blade], days: 40, bonus: { body: 1 } }
     - { pathIds: [breath, circles], days: 40, bonus: { mana: 1 } }
     - { pathIds: [letters], days: 40, bonus: { mind: 0.5, presence: 0.5 } }
+
+# Named combinations use the same drill counters and prerequisites as individual practice.
+# The first component is the pathId in the intent. Both must already be active.
+hybrids:
+  - id: paced_climb
+    name: "Climb the mill fence on counted breaths"
+    parts: [{pathId: footing, drillId: climbing}, {pathId: breath, drillId: counting_breaths}]
+  - id: shrine_copy
+    name: "Copy the Hours onto slates for the shrine"
+    parts: [{pathId: letters, drillId: slate}, {pathId: lamp, drillId: shrine_service}]
