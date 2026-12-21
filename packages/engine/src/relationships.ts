@@ -32,10 +32,21 @@ const axes = Object.keys(zero()) as Axis[];
 const weekOf = (slot: number) => Math.floor(slot / 21);
 
 function bond(s: GameState, id: string, now: number): Bond {
-  const b = s.bonds[id] ??= {
-    stage: "stranger", since: now, met: now, lastContact: now, mode: "active",
-    axes: zero(), modifiers: [], week: weekOf(now), visits: 0, gains: zero(), repeats: {}, deeds: [], beats: [],
-  } as Bond;
+  const b = (s.bonds[id] ??= {
+    stage: "stranger",
+    since: now,
+    met: now,
+    lastContact: now,
+    mode: "active",
+    axes: zero(),
+    modifiers: [],
+    week: weekOf(now),
+    visits: 0,
+    gains: zero(),
+    repeats: {},
+    deeds: [],
+    beats: [],
+  } as Bond);
   if (b.week !== weekOf(now)) {
     b.week = weekOf(now);
     b.visits = 0;
@@ -74,7 +85,7 @@ export function modify(s: GameState, id: string, label: string, delta: Partial<S
     changes[axis] = value <= 0 ? value : Math.max(0, Math.min(value, 8, 15 - b.gains[axis], ceiling - b.axes[axis]));
     b.gains[axis] += Math.max(0, changes[axis]);
   }
-  if (!axes.some(a => changes[a])) return;
+  if (!axes.some((a) => changes[a])) return;
   const source = s.log.length;
   b.modifiers.push({ label, source, at, changes, halfLife: talk ? 84 : 252 });
   project(b, at);
@@ -104,7 +115,11 @@ export function reachable(w: World, s: GameState, id: string) {
 
 // Requirements for entering the next stage, ordered by current stage.
 const gates = [
-  [15, 0, 0, 0], [30, 10, 15, 1], [50, 30, 30, 2], [70, 55, 50, 3], [85, 75, 65, 4],
+  [15, 0, 0, 0],
+  [30, 10, 15, 1],
+  [50, 30, 30, 2],
+  [70, 55, 50, 3],
+  [85, 75, 65, 4],
 ] as const;
 
 function advanceBond(s: GameState, npc: NpcSheet, b: Bond, now: number, emit: Emit) {
@@ -114,8 +129,14 @@ function advanceBond(s: GameState, npc: NpcSheet, b: Bond, now: number, emit: Em
   if (rank === 4 && now - b.met < 12 * 21) return;
   const { familiarity, trust, affection } = b.axes;
   if (familiarity < gate[0] || trust < gate[1] || affection < gate[2]) return;
-  const arc = npc.arc as {id: string; when: {stage?: Stage; era?: string; need_active?: string; want_progress?: string}; beat: string}[] | undefined;
-  const scene = arc?.find(a => a.when.stage === b.stage);
+  const arc = npc.arc as
+    | {
+        id: string;
+        when: { stage?: Stage; era?: string; need_active?: string; want_progress?: string };
+        beat: string;
+      }[]
+    | undefined;
+  const scene = arc?.find((a) => a.when.stage === b.stage);
   if (rank >= 2 && !b.deeds.length) return;
   if (scene) {
     if (scene.when.era === "academy" && !s.player.flags.includes("enrolled")) return;
@@ -138,8 +159,8 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
   const old = s.bonds[id];
   if (action === "promise" && old?.promise) return "You already promised to return.";
   const era = s.player.flags.includes("enrolled") ? "academy" : "childhood";
-  const needs = npc.needs as {id: string; era?: string; status: string}[] | undefined;
-  const need = needs?.find(n => n.era ? n.era === era : n.status === "active");
+  const needs = npc.needs as { id: string; era?: string; status: string }[] | undefined;
+  const need = needs?.find((n) => (n.era ? n.era === era : n.status === "active"));
   if (action === "help" && (!need || !old || STAGES.indexOf(old.stage) < 1 || old.deeds.includes(need.id)))
     return "There is no open request you can help with.";
   if (action === "help" && (s.player.effort < 1 || s.player.injuredSlots || old?.promise))
@@ -162,10 +183,10 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
   } else {
     // One talk observation per paid scene, even if rephrased or submitted repeatedly.
     const checked = validateProposals(proposals, { presentNpcIds: new Set([id]) });
-    const evidence = checked.accepted.find(p => p.type === "evidence");
+    const evidence = checked.accepted.find((p) => p.type === "evidence");
     const kind = evidence?.kind ?? "conversation";
     const liked = (npc.likes as { topics?: string[] })?.topics ?? [];
-    const fit = evidence?.topics?.some(t => liked.includes(t));
+    const fit = evidence?.topics?.some((t) => liked.includes(t));
     const hostile = kind === "insult" || evidence?.tone === "hostile";
     const affection = hostile ? -4 : kind === "flattery" ? -1 : fit ? 6 : 4;
     modify(s, id, kind, { familiarity: 8, trust: affection > 0 ? 3 : -2, affection }, emit, true);

@@ -13,33 +13,54 @@ export class Chat {
   private busy = false;
   private closed = false;
 
-  constructor(private game:CompiledWorld, private current:GameState, private model:Model,
-              private memory:Memory, private session:Session) {}
+  constructor(
+    private game: CompiledWorld,
+    private current: GameState,
+    private model: Model,
+    private memory: Memory,
+    private session: Session,
+  ) {}
 
-  get state() {return structuredClone(this.current);}
+  get state() {
+    return structuredClone(this.current);
+  }
 
-  async turn(text:string, revision:number) {
-    if(this.busy || this.closed) throw new Error("Session unavailable");
-    this.busy=true;
+  async turn(text: string, revision: number) {
+    if (this.busy || this.closed) throw new Error("Session unavailable");
+    this.busy = true;
     try {
-      const reply=await play(this.game,this.current,{
-        text, revision, recall:this.memory.recall(this.session,this.current,text),
-      },this.model);
-      const s=reply.result.state;
-      if (s.revision!==revision) {
-        this.memory.archive(this.session,{
-          revision:s.revision, slot:toSlotIndex(s.clock), player:text, prose:reply.prose,
-          events:reply.result.events.map(e=>e.type).filter(t=>!["portent","heard","faction_turn"].includes(t)),
+      const reply = await play(
+        this.game,
+        this.current,
+        {
+          text,
+          revision,
+          recall: this.memory.recall(this.session, this.current, text),
+        },
+        this.model,
+      );
+      const s = reply.result.state;
+      if (s.revision !== revision) {
+        this.memory.archive(this.session, {
+          revision: s.revision,
+          slot: toSlotIndex(s.clock),
+          player: text,
+          prose: reply.prose,
+          events: reply.result.events
+            .map((e) => e.type)
+            .filter((t) => !["portent", "heard", "faction_turn"].includes(t)),
         });
-        this.current=structuredClone(s);
+        this.current = structuredClone(s);
       }
       return reply;
-    } finally {this.busy=false;}
+    } finally {
+      this.busy = false;
+    }
   }
 
   close() {
-    if(this.busy) throw new Error("Finish the current turn first");
-    this.closed=true;
-    return this.memory.closeSession(this.session,this.current,this.model);
+    if (this.busy) throw new Error("Finish the current turn first");
+    this.closed = true;
+    return this.memory.closeSession(this.session, this.current, this.model);
   }
 }

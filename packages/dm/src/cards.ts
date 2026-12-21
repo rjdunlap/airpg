@@ -2,14 +2,16 @@ import { romanceAllowed, type World, type GameState } from "@airpg/engine";
 import type { Request, Tool } from "./claude.js";
 
 export function card(world: World, s: GameState, id: string) {
-  if (!Object.hasOwn(world.npcs,id)) return;
-  const {name, traits, voice} = world.npcs[id]!;
+  if (!Object.hasOwn(world.npcs, id)) return;
+  const { name, traits, voice } = world.npcs[id]!;
   const bond = s.bonds[id];
   return {
-    name, traits, voice,
+    name,
+    traits,
+    voice,
     stage: bond?.stage ?? "stranger",
-    reasons: bond?.modifiers.slice(-3).map(m=>m.label),
-    restriction: romanceAllowed(world,s,id).ok ? undefined : "Relationship type: platonic only.",
+    reasons: bond?.modifiers.slice(-3).map((m) => m.label),
+    restriction: romanceAllowed(world, s, id).ok ? undefined : "Relationship type: platonic only.",
   };
 }
 
@@ -25,12 +27,15 @@ export function assemble(system: string, tool: Tool, core: object, memory: Recal
   const recent: string[] = [];
   const snippets: string[] = [];
   let recap = "";
-  const pack = () => ({system, tool, data: JSON.stringify({core, recent, recap, snippets})});
+  const pack = () => ({ system, tool, data: JSON.stringify({ core, recent, recap, snippets }) });
   const fits = () => Buffer.byteLength(JSON.stringify(pack())) <= 15_000;
   if (!fits()) throw new Error("Mandatory context exceeds budget");
   for (const turn of (memory.recent ?? []).slice(-8).reverse()) {
     recent.unshift(turn);
-    if (!fits()) { recent.shift(); break; }
+    if (!fits()) {
+      recent.shift();
+      break;
+    }
   }
   recap = memory.recap ?? "";
   if (!fits()) recap = "";

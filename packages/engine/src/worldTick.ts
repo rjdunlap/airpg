@@ -31,9 +31,16 @@ export interface Offscreen {
 
 export function initialWorld(w: World): Offscreen {
   return {
-    factions: Object.fromEntries(Object.entries(w.projects).map(([id,p]) =>
-      [id, { funds: p.wealth, progress: 0, standing: p.standing, completed: 0 }])),
-    fronts: {}, knowledge: {}, gossip: [], news: [],
+    factions: Object.fromEntries(
+      Object.entries(w.projects).map(([id, p]) => [
+        id,
+        { funds: p.wealth, progress: 0, standing: p.standing, completed: 0 },
+      ]),
+    ),
+    fronts: {},
+    knowledge: {},
+    gossip: [],
+    news: [],
   };
 }
 
@@ -44,11 +51,11 @@ export function gossip(s: GameState, fact: string) {
 function weekly(s: GameState, w: World, o: Offscreen, emit: Emit) {
   const news: string[] = [];
   const actions: string[] = [];
-  for (const [id,p] of Object.entries(w.projects)) {
+  for (const [id, p] of Object.entries(w.projects)) {
     const f = o.factions[id]!;
     // Recompute the contribution. A popular member cannot mint reputation every week.
     const affection = p.members.reduce((sum, member) => sum + (s.bonds[member]?.axes.affection ?? 0), 0);
-    const opinion = Math.round(affection / (Math.max(1,p.members.length) * 5));
+    const opinion = Math.round(affection / (Math.max(1, p.members.length) * 5));
     f.standing = Math.max(-100, Math.min(100, p.standing + opinion));
     if (f.funds < 2) {
       f.funds += p.wealth;
@@ -82,10 +89,10 @@ export function tickWorld(s: GameState, w: World, emit: Emit) {
     emit("portent", { id, index, text: next.text });
   }
   if (!o.gossip.length) return;
-  const due = o.gossip.filter(g => g.at <= now);
-  o.gossip = o.gossip.filter(g => g.at > now);
+  const due = o.gossip.filter((g) => g.at <= now);
+  o.gossip = o.gossip.filter((g) => g.at > now);
   for (const g of due) {
-    const knows = o.knowledge[g.recipient] ??= [];
+    const knows = (o.knowledge[g.recipient] ??= []);
     if (knows.includes(g.fact)) continue;
     knows.push(g.fact);
     emit("heard", { recipient: g.recipient, fact: g.fact });

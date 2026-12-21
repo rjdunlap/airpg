@@ -16,30 +16,37 @@ function fixture() {
     return r;
   };
   return {
-    go, state: () => s, bond: () => s.bonds[npcId]!,
+    go,
+    state: () => s,
+    bond: () => s.bonds[npcId]!,
     visit: (action: Visit, evidence = [talk]) => go({ kind: "visit", npcId, action }, evidence),
-    wait: (n: number) => { for (let i = 0; i < n; i++) go({ kind: "rest" }); },
+    wait: (n: number) => {
+      for (let i = 0; i < n; i++) go({ kind: "rest" });
+    },
   };
 }
 
 it("prices one observation per visit and ignores forged deeds, distant NPCs and stale retries", () => {
-  const a = fixture(), b = fixture();
+  const a = fixture(),
+    b = fixture();
   const before = a.state();
-  a.visit("talk", [talk, talk, {...talk, kind: "insult"}]);
+  a.visit("talk", [talk, talk, { ...talk, kind: "insult" }]);
   b.visit("talk");
   expect(a.state()).toEqual(b.state());
   expect(before.bonds).toEqual({});
   expect(a.bond().axes.affection).toBe(6);
-  expect(() => resolve(a.state(), {kind:"visit", npcId, action:"talk"}, game.content, {expectedRevision: 0})).toThrow(/Stale/);
-  expect(a.go({kind:"visit", npcId:"oriel_dask", action:"talk"}).refusal).toBeTruthy();
-  expect(a.go({kind:"visit", npcId, action:"deed"}).state.bonds).toEqual(b.state().bonds);
+  expect(() =>
+    resolve(a.state(), { kind: "visit", npcId, action: "talk" }, game.content, { expectedRevision: 0 }),
+  ).toThrow(/Stale/);
+  expect(a.go({ kind: "visit", npcId: "oriel_dask", action: "talk" }).refusal).toBeTruthy();
+  expect(a.go({ kind: "visit", npcId, action: "deed" }).state.bonds).toEqual(b.state().bonds);
   expect(a.bond()).not.toHaveProperty("attraction");
 });
 
 it("rotating talk cannot buy friendship and maintenance gives no credit", () => {
   const f = fixture();
   for (let i = 0; i < 70; i++) {
-    f.visit("talk", [{...talk, kind: i % 2 ? "joke" : "compliment"}]);
+    f.visit("talk", [{ ...talk, kind: i % 2 ? "joke" : "compliment" }]);
     expect(f.bond().axes.trust).toBeLessThanOrEqual(20);
     expect(f.bond().axes.affection).toBeLessThanOrEqual(30);
   }
@@ -47,21 +54,27 @@ it("rotating talk cannot buy friendship and maintenance gives no credit", () => 
   const count = f.bond().modifiers.length;
   f.visit("maintain");
   expect(f.bond().modifiers.length).toBe(count);
-  const {stage, axes} = f.bond();
-  f.go({kind:"routine", weeks:12, week:["rest"]});
+  const { stage, axes } = f.bond();
+  f.go({ kind: "routine", weeks: 12, week: ["rest"] });
   expect(f.bond().stage).toBe(stage);
   expect(f.bond().axes.familiarity).toBeLessThan(axes.familiarity);
 });
 
 it("breaks exactly once on the deadline, including during a routine", () => {
-  const a = fixture(), b = fixture();
-  for (const f of [a,b]) f.visit("promise");
+  const a = fixture(),
+    b = fixture();
+  for (const f of [a, b]) f.visit("promise");
   a.wait(19);
   expect(a.bond().promise).toBeDefined();
   a.wait(2);
-  b.go({kind:"routine", weeks:1, week:["rest"]});
+  b.go({ kind: "routine", weeks: 1, week: ["rest"] });
   expect(a.bond().axes).toEqual(b.bond().axes);
-  expect(b.state().log.filter(e=>e.type==="rel.promise_broken").map(e=>toSlotIndex(e.at))).toEqual([21]);
+  expect(
+    b
+      .state()
+      .log.filter((e) => e.type === "rel.promise_broken")
+      .map((e) => toSlotIndex(e.at)),
+  ).toEqual([21]);
   expect(b.bond().axes.trust).toBeLessThan(0);
 });
 
@@ -75,20 +88,20 @@ it("requires elapsed weeks, a real shift and authored scenes, then permits betra
     f.visit("talk");
     f.wait(17);
   }
-  for (let i=0;i<3;i++) week();
+  for (let i = 0; i < 3; i++) week();
   expect(f.bond().stage).not.toBe("friend");
   expect(f.visit("help").refusal).toBeUndefined();
   expect(f.visit("help").refusal).toBeTruthy();
   f.wait(20);
-  for(let i=4;i<12;i++) week();
+  for (let i = 4; i < 12; i++) week();
   expect(f.bond().stage).not.toBe("confidant");
-  for(let i=0;i<6;i++) week();
+  for (let i = 0; i < 6; i++) week();
   expect(f.bond().stage).toBe("confidant");
-  expect(f.bond().beats).toEqual(["tamsin_1","tamsin_2","tamsin_3","tamsin_4"]);
+  expect(f.bond().beats).toEqual(["tamsin_1", "tamsin_2", "tamsin_3", "tamsin_4"]);
   f.visit("promise");
   f.wait(20);
   expect(f.bond().stage).toBe("close_friend");
-  for(let i=0;i<6;i++) week();
+  for (let i = 0; i < 6; i++) week();
   expect(f.bond().stage).toBe("confidant");
   expect(f.bond().beats).toHaveLength(4);
 });

@@ -9,18 +9,18 @@ export interface Request {
 export type Model = (request: Request) => Promise<unknown>;
 
 export function claude(client: Anthropic, models: { narrator: string; small: string }): Model {
-  return async ({system, data, tool}) => {
+  return async ({ system, data, tool }) => {
     const request = {
       model: tool.name === "narrate" ? models.narrator : models.small,
       system,
       messages: [{ role: "user" as const, content: data }],
       tools: [tool],
-      tool_choice: {type: "tool" as const, name: tool.name, disable_parallel_tool_use: true},
+      tool_choice: { type: "tool" as const, name: tool.name, disable_parallel_tool_use: true },
     };
     const count = await client.messages.countTokens(request);
     if (count.input_tokens > 16_000) throw new Error("Prompt exceeds 16k");
-    const reply = await client.messages.create({...request, max_tokens: 2048});
-    const block = reply.content.find(b => b.type === "tool_use");
+    const reply = await client.messages.create({ ...request, max_tokens: 2048 });
+    const block = reply.content.find((b) => b.type === "tool_use");
     if (reply.stop_reason !== "tool_use" || !block || block.name !== tool.name) throw new Error("Missing tool result");
     return block.input;
   };
@@ -34,5 +34,5 @@ export function tool(name: string, properties: Record<string, unknown>): Tool {
   return { name, strict: true, input_schema: schema(properties) };
 }
 
-export const string = {type: "string"};
-export const strings = {type: "array", items: string};
+export const string = { type: "string" };
+export const strings = { type: "array", items: string };
