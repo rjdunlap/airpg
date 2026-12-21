@@ -50,6 +50,11 @@ it("requires the key and saves a phone turn across server restarts", async (test
     expect(before.intro.scene).toContain("Wren Ashby");
     expect(before.intro.scene).not.toMatch(/Fenwick|\{name\}/);
     expect(before.intro.ideas.length).toBeGreaterThan(2);
+    const tally = await (await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "/status" }) })).json();
+    expect(tally.prose).toBeUndefined();
+    expect(tally.status.name).toBe("Wren Ashby");
+    expect(tally.status.stats).toHaveLength(5);
+    expect((await (await fetch(url + "/api/status", { headers })).json()).status.paths.length).toBeGreaterThan(0);
     const turn = await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "I talk to Bryn." }) });
     expect(turn.status).toBe(200);
     const reply = await turn.json();

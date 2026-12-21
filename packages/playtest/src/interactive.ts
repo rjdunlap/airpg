@@ -3,11 +3,12 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Chat, Memory } from "@airpg/dm";
-import { newGameFromWorld } from "@airpg/engine";
+import { newGameFromWorld, personalizeWorld, playerSheet } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { describeSuggestion } from "./suggestions.js";
+import { sheetText } from "./sheet-text.js";
 
 async function main() {
   if (process.argv.includes("--help")) {
@@ -65,7 +66,10 @@ async function main() {
       const line = String(next.value);
       const text = line.trim();
       if (text === "/quit" || text === "/exit") break;
-      if (text === "/status") console.log(JSON.stringify(chat.sessionStatus, null, 2));
+      if (/^\/?(status|stats|tally|sheet)$/i.test(text)) {
+        const now = chat.state;
+        console.log("\n" + sheetText(playerSheet(personalizeWorld(game, now.player).world, game.content, now)));
+      }
       else if (text) {
         try {
           const reply = await chat.turn(text, chat.state.revision);

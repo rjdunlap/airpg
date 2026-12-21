@@ -5,7 +5,7 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chat, Memory, type Model, type Session } from "@airpg/dm";
-import { newGameFromWorld } from "@airpg/engine";
+import { newGameFromWorld, personalizeWorld, playerSheet, type GameState } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
@@ -33,6 +33,11 @@ export function createGameServer(model: Model, dir: string, token: string) {
     return new Chat(game, state, model, memory, session, { durable: true });
   };
   let busy = false;
+  const sheet = (state: GameState) => playerSheet(personalizeWorld(game, state.player).world, game.content, state);
+  // Typed on its own, these show the Tally without spending a turn.
+  const statusCommand = /^\/?(status|stats|tally|sheet|character|me)\??$/i;
+  // In an action, these still play the turn and show the Tally alongside it.
+  const statusMention = /\b(tally|status|stats|quiet text|my sheet)\b/i;
   const page = readFileSync(fileURLToPath(new URL("./web.html", import.meta.url)), "utf8");
   const authorized = (req: IncomingMessage) => {
     const candidate = Buffer.from(req.headers.authorization?.replace(/^Bearer /, "") ?? "");
@@ -69,18 +74,20 @@ export function createGameServer(model: Model, dir: string, token: string) {
       }
       if (!chat) { json(res, 409, { error: "Choose your name first." }); return; }
       const live = chat;
+      if (req.method === "GET" && req.url === "/api/status") { json(res, 200, { status: sheet(live.state) }); return; }
       if (req.method === "POST" && req.url === "/api/turn") {
         if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
         let input: { text?: unknown };
         try { input = await readBody(); } catch { json(res, 413, { error: "Action is too long." }); return; }
         if (typeof input.text !== "string" || !input.text.trim() || input.text.length > 500) { json(res, 400, { error: "Enter an action of up to 500 characters." }); return; }
+        if (statusCommand.test(input.text.trim())) { json(res, 200, { status: sheet(live.state), view: publicView(game, live.state) }); return; }
         if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
         busy = true;
         try {
           const reply = await live.turn(input.text.trim(), live.state.revision);
           const now = live.state;
           const ideas = [...new Set(reply.suggestions.map(suggestion => describeSuggestion(suggestion, game, now)).filter((idea): idea is string => !!idea))];
-          json(res, 200, { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now) });
+          json(res, 200, { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(statusMention.test(input.text) ? { status: sheet(now) } : {}) });
         } finally { busy = false; }
         return;
       }
