@@ -315,7 +315,7 @@ export function romanceEligible(a: Person, b: Person, clock: Clock): boolean; //
 Changes to existing code:
 
 - `proposals.ts`: retire `{ type: "relationship"; delta }`. Add `{ type: "evidence"; evidence: Evidence }`, validated against the closed vocabulary and real NPC/fact/item ids.
-- `types.ts`: the `mentor` gate gains a relationship requirement. A mentor signs off only at **Respected** (respect ≥ 50 and stage ≥ Friendly) *and* when the mentor's own criteria pass. This ties the social game to the progression game: Instructor Varen won't sign your Blade breakthrough if he thinks you're a show-off, however much XP you have.
+- `types.ts`: the `mentor` gate gains a relationship requirement. A mentor signs off only at **Respected** (respect ≥ 50 and stage ≥ Friendly) *and* when the mentor's own criteria pass. This ties the social game to the progression game: Instructor Varen won't sign your Swordsmanship breakthrough if he thinks you're a show-off, however much XP you have.
 - Event log: relationship events (`rel.modifier_added`, `rel.stage_advanced`, `rel.ask_resolved`, `rel.promise_broken`) are ordinary immutable events, so save/load and rollback cover them.
 
 ## 7. Testing

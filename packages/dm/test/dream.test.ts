@@ -165,7 +165,7 @@ it("keeps hidden unlock requirements out of the chat even with a guessed ID", as
     catalog = JSON.parse(req.data).core.catalog;
     return { intent: { kind: "unlock_path", pathId: "wards" } };
   });
-  expect(JSON.stringify(catalog)).not.toMatch(/wards|hourglass|vanguard/);
+  expect(JSON.stringify(catalog)).not.toMatch(/wards|hourglass|vanguard|lineage_aubrecht|lineage_saltash/);
   expect(r.prose).not.toMatch(/circles|spirit|25/i);
   expect(r.result.state.player.paths.wards).toBeUndefined();
 });
@@ -209,4 +209,30 @@ it("keeps NPC Tally records private and presents only eligible Class names to th
   });
   expect(result.classTally?.current?.classId).toBe("class_marchguard");
   expect(result.library.some((p) => p.pathId === "class_marchguard")).toBe(false);
+});
+
+it("exposes available spell study and private attribute offers without an NPC's magic ledger", async () => {
+  const s = start();
+  s.clock.year = s.player.bornYear! + 15;
+  s.player.paths.circles = { pathId: "circles", tier: 1, steps: 15, status: "dormant" };
+  s.player.paths.footing = { pathId: "footing", tier: 10, steps: 10000, status: "dormant" };
+  const npc = s.offscreen!.learners.bryn_fenwick!.character;
+  npc.magic = { capacity: 99, remaining: 99, channels: 8, spells: { spell_npc_secret: { study: 9, familiarity: 20 } } };
+  expect(JSON.stringify(card(game.world, s, "bryn_fenwick"))).not.toMatch(/spell_npc_secret|capacity|remaining/);
+  const reply = await play(game, s, { text: "Study Bell-light", revision: 0 }, async (req) => {
+    if (req.tool.name === "parse") {
+      const core = JSON.parse(req.data).core;
+      expect(core.magicTally.patterns.map((p: { id: string }) => p.id)).toEqual(["spell_lantern"]);
+      return { intent: { kind: "study_spell", spellId: "spell_lantern" } };
+    }
+    return fake(req);
+  });
+  expect(reply.magicTally?.patterns[0]?.progress?.study).toBe(1);
+  await expect(
+    play(game, s, { text: "What is endurance?", revision: 0 }, async () => ({
+      intent: { kind: "accept_attribute", target: "endurance" },
+    })),
+  ).rejects.toThrow(/explicitly/);
+  const accepted = await play(game, s, { text: "Accept Enduring Step", revision: 0 }, fake);
+  expect(accepted.attributeTally?.current.endurance).toBe(10);
 });

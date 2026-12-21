@@ -22,7 +22,7 @@ console.log(reply.header, reply.prose, reply.library);
 await chat.close();
 ```
 
-Use a fresh session ID for each session. Closing triggers consolidation. Recover interrupted jobs on startup. Memory is advisory. Never use a summary to reconstruct a save. The reply's classTally field contains the private Class record and currently offered choices. Choose a Class explicitly with a command such as `/class class_marchguard`. NPC Tally details stay in the host's private engine state. Bellreach version 4 requires a fresh game or an explicit migration from earlier versions.
+Use a fresh session ID for each session. Closing triggers consolidation. Recover interrupted jobs on startup. Memory is advisory. Never use a summary to reconstruct a save. The reply's classTally field contains the private Class record and currently offered choices. Choose a Class explicitly with a command such as `/class class_marchguard`. The private attributeTally and magicTally fields show earned offers and learned spell patterns. Accept a named offer or use `/attribute channelcraft`. NPC Tally details stay in the host's private engine state. Bellreach version 5 requires a fresh game or an explicit migration from earlier versions.
 
 Show the full library outside the model prompt. Use `/drop everyday_brewing` to confirm a drop. A natural language request to drop returns an error describing the permanent step loss. Only unfinished dormant Paths can be reactivated. At ten active Paths, discoveries enter the library dormant with zero steps. Show the unlock and let the player choose when to make room and reactivate it.
 

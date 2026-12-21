@@ -1,5 +1,8 @@
 import {
   beatOptions,
+  attributeOffers,
+  attributeSlots,
+  spellOptions,
   checkGates,
   classOptions,
   manualTally,
@@ -33,6 +36,9 @@ const parse = tool("parse", {
         "train",
         "practice",
         "choose_class",
+        "accept_attribute",
+        "study_spell",
+        "cast_spell",
         "class_work",
         "unlock_path",
         "drop_path",
@@ -49,6 +55,7 @@ const parse = tool("parse", {
     },
     pathId: string,
     classId: string,
+    spellId: string,
     drillId: string,
     intensity: string,
     activity: string,
@@ -117,9 +124,9 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
         manualTally(state) &&
         (p.category === "basic" ||
           Object.hasOwn(actor.paths, p.id) ||
-          checkGates(actor, p.unlockGates, p.id).length === 0),
+          (!p.inherited && checkGates(actor, p.unlockGates, p.id).length === 0)),
     )
-    .map((p) => [p.id, p.drills.map((d) => d.id)]);
+    .map((p) => [p.id, p.name, p.drills.map((d) => d.id)]);
   const offeredClasses = (s: GameState) =>
     classOptions(s.player, content, s.clock).map(({ id, name, duty }) => ({ id, name, duty }));
   const classTally = (s: GameState) => {
@@ -130,14 +137,40 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       options: offeredClasses(s),
     };
   };
+  const attributeTally = (s: GameState) =>
+    manualTally(s)
+      ? {
+          current: s.player.advanced,
+          slots: attributeSlots(s.player),
+          offers: attributeOffers(s.player, content),
+        }
+      : undefined;
+  const magicTally = (s: GameState) =>
+    manualTally(s)
+      ? {
+          reserve: s.player.magic?.remaining,
+          capacity: s.player.magic?.capacity,
+          channels: s.player.magic?.channels,
+          lightUntil: s.player.magic?.lightUntil,
+          guardUntil: s.player.magic?.guardUntil,
+          patterns: spellOptions(s.player, content).map(({ id, name, study, cost, flow }) => ({
+            id,
+            name,
+            study,
+            cost,
+            flow,
+            progress: s.player.magic?.spells[id],
+          })),
+        }
+      : undefined;
   const active = Object.values(state.player.paths).filter((p) => manualTally(state) && p.status === "active");
   for (const p of active) {
     const path = everydayPath(p.pathId);
-    if (path) catalog.push([path.id, path.drills.map((d) => d.id)]);
+    if (path) catalog.push([path.id, path.name, path.drills.map((d) => d.id)]);
   }
   const request = assemble(
     rules +
-      " Parse only an explicit action. Before manual Tally access, describe ordinary actions as free. Trivial motions are free. Never infer requirements for unknown Paths. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Use a subject before the verb for a distinct language or tool variant (Sarethi reading, axe fighting). Reuse an existing skill for equivalent actions. Use choose_class only when the player explicitly chooses an offered Class, and class_work when they elect to spend a shift on their current Class duty. Never choose a Class from ordinary practice. Only use confide for explicitly telling Dask the truth about reincarnation. Use train for authored drills or explicit variations. Incidental movement and claims are free. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. For routines use pathId rest for rest or class_work for the current Class duty. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
+      " Parse only an explicit action. Before manual Tally access, describe ordinary actions as free. Trivial motions are free. Never infer requirements for unknown Paths. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Use a subject before the verb for a distinct language or tool variant (Sarethi reading, axe fighting). Reuse an existing skill for equivalent actions. Use study_spell for studying an available pattern and cast_spell only for explicitly casting a learned spell. Use accept_attribute when the player chooses an earned attribute offer. Use choose_class only when the player explicitly chooses an offered Class, and class_work when they elect to spend a shift on their current Class duty. Never choose a Class from ordinary practice. Only use confide for explicitly telling Dask the truth about reincarnation. Use train for authored drills or explicit variations. Incidental movement and claims are free. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. For routines use pathId rest for rest or class_work for the current Class duty. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
     parse,
     {
       text: input.text,
@@ -148,6 +181,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       active,
       manualTally: manualTally(state),
       classTally: classTally(state),
+      attributeTally: attributeTally(state),
+      magicTally: magicTally(state),
       dormant: !manualTally(state)
         ? []
         : pathLibrary(state.player, content)
@@ -174,12 +209,21 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     [`choose ${option.name.toLowerCase()}`, `i choose ${option.name.toLowerCase()}`].includes(chosenName),
   );
   const choiceId = classCommand?.[1] ?? explicitChoice?.id;
-  const parsed = choiceId
-    ? { intent: { kind: "choose_class", classId: choiceId } }
-    : drop
-      ? { intent: { kind: "drop_path", pathId: drop[1] } }
-      : record(await model(request));
+  const attributeCommand = /^\/attribute ([a-z_]+)$/.exec(input.text.trim());
+  const explicitAttribute = attributeTally(state)?.offers.find((option) =>
+    [`accept ${option.name.toLowerCase()}`, `i accept ${option.name.toLowerCase()}`].includes(chosenName),
+  );
+  const attributeId = attributeCommand?.[1] ?? explicitAttribute?.id;
+  const parsed = attributeId
+    ? { intent: { kind: "accept_attribute", target: attributeId } }
+    : choiceId
+      ? { intent: { kind: "choose_class", classId: choiceId } }
+      : drop
+        ? { intent: { kind: "drop_path", pathId: drop[1] } }
+        : record(await model(request));
   const intent = intentOf(parsed.intent, input.text);
+  if (intent.kind === "accept_attribute" && !attributeId)
+    throw new Error(`Accept an attribute explicitly using /attribute ${intent.target}.`);
   if (intent.kind === "choose_class" && !choiceId)
     throw new Error(`Choose a Class explicitly using /class ${intent.classId}.`);
   if (intent.kind === "drop_path" && !drop) {
@@ -244,6 +288,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     action: intent.kind,
     playerText: input.text,
     classTally: tally ? classTally(s) : undefined,
+    attributeTally: attributeTally(s),
+    magicTally: magicTally(s),
     stats: tally ? s.player.stats : undefined,
     unallocated: tally ? s.player.unallocated : undefined,
     seeds: tally ? s.player.seeds : undefined,
@@ -304,6 +350,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     result,
     library: tally ? pathLibrary(s.player, content) : [],
     classTally: tally ? classTally(s) : undefined,
+    attributeTally: attributeTally(s),
+    magicTally: magicTally(s),
     header,
     prose: prose ?? "The turn is recorded. Check the event log.",
     suggestions,
