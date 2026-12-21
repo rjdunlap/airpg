@@ -1,6 +1,6 @@
 # Companions: believable people, earned bonds
 
-How airpg makes the academy's students, professors and rivals feel like real people with their own lives, and how friendship and romance with them are earned rather than cheated. This extends [`DESIGN.md`](DESIGN.md): the same rule applies here as everywhere else. **The engine owns the numbers; the LLM only voices people and reports evidence.**
+How airpg makes the academy's students, professors and rivals feel like real people with their own lives, and how friendship with them is earned rather than cheated. **Relationships are platonic by default**: the academy starts before 18, and the engine hard-locks the romance track until both characters are adults (§3.8). This extends [`DESIGN.md`](DESIGN.md): the same rule applies here as everywhere else. **The engine owns the numbers; the LLM only voices people and reports evidence.**
 
 Research behind this doc, with sources: [`research_notes/companions/relationship_research.md`](../research_notes/companions/relationship_research.md).
 
@@ -11,7 +11,7 @@ The player's ask: characters (especially the heroines) with depth, personality a
 1. **They have lives without you.** Goals, schedules, worries, other relationships. They're busy, they have bad days, they're sometimes somewhere else.
 2. **They want specific things.** What wins over a prickly commoner knight is not what wins over a bored genius or an ambitious princess. Generic niceness has a low ceiling.
 3. **Progress is slow, visible and grounded.** Lumencia Academy shows codified relationship and faction values that move slowly and realistically. We do the same, but the engine keeps the ledger, so a persuasive paragraph can't move it.
-4. **They can say no.** To a date, to a secret, to a favor, to you. Rejection is possible, has reasons, and isn't permanent.
+4. **They can say no.** To an invitation, to a secret, to a favor, to you. Rejection is possible, has reasons, and isn't permanent.
 5. **They remember and stay themselves.** A slight from week 2 colours week 9. Their voice doesn't melt into "agreeable assistant" after 40 turns.
 
 The anti-patterns we're designing against:
@@ -48,6 +48,7 @@ id: tamsin_reed
 name: Tamsin Reed
 role: Knight Dept., 1st year · scholarship student
 station: commoner
+born: { year: -16, term: 2, week: 5 }   # relative to game start: 16 at enrolment
 hook: "A commoner on a scholarship who can't afford to fail, and won't pretend otherwise."
 traits: [blunt, guarded, hard-working, dry humour]
 voice: "Short sentences. Sarcasm as armour. Never says thank you directly; says 'you didn't have to' instead."
@@ -62,7 +63,7 @@ facets:
   ambition: 75
   playfulness: 45
   volatility: 40
-  romantic_openness: 35   # possible, but late and only with real trust
+  romantic_openness: 35   # dormant: ignored by the engine while either character is under 18
 
 # CK3/BG3-style values, -3..+3. Drive approval of what the player DOES, including to others.
 values: { hard_work: 3, fairness: 3, family: 2, wealth: 1, tradition: -1, rank: -2 }
@@ -77,7 +78,7 @@ needs:                # current, changeable; meeting one counts far more than fl
 fears: ["Being pitied", "Being a debt someone collects on"]
 boundaries:           # hard nos; the engine enforces them, the narrator plays them
   - "Never accepts money or expensive gifts. Offering them costs trust."
-  - "Won't date someone who outranks her in a way that makes her feel bought."
+  - "Won't be anyone's project. Help offered as pity costs trust."
 likes: { topics: [swordwork, home cooking, horses], gifts: [whetstone, sweet buns] }
 dislikes: { topics: [noble gossip, family wealth] }
 secrets:
@@ -104,7 +105,7 @@ Rules for writing a sheet:
 - **A secret** gated by stage or discovery.
 - **Boundaries** are what make "no" principled instead of random.
 
-Romanceable characters are adults (the academy's enrolment age is 20). Which NPCs are romanceable at all, and how explicit romance gets, is an authored per-NPC flag plus a global content setting.
+Every sheet has a `born` date so the engine can compute age from the clock. `romantic_openness`, romance-related boundaries and arc beats are dormant data while either character is under 18: the engine ignores them and the narrator never sees them (§3.8). Professors and other staff are never romanceable with students at any age.
 
 ## 3. Relationship state (engine-owned)
 
@@ -118,7 +119,7 @@ Every tracked pair stores `npc → player` and `player → npc` separately (CiF)
 | **Trust** | −100..100 | Will she rely on you, confide, take a risk on you? | Kept promises, kept secrets, showing up, consistency. Broken trust drops fast and climbs slowly. |
 | **Respect** | −100..100 | Does she rate you? Competence, courage, standing. | Engine-verified results: exam scores, duels, path tiers, standing up for something. |
 | **Affection** | −100..100 | Does she like being around you? | Shared interests, humour that fits her, helping with her needs, values alignment. |
-| **Attraction** | 0..100 | Romantic interest. Only exists if her sheet allows it. | Compatibility (her preferences vs your traits and conduct), plus affection and trust above floors. Can't be raised directly. |
+| **Attraction** | 0..100 | Romantic interest. **Doesn't exist (not stored, not shown, not sent to the narrator) unless both characters are 18+** and her sheet allows it. | Compatibility (her preferences vs your traits and conduct), plus affection and trust above floors. Can't be raised directly. |
 
 Familiarity caps the others: `|trust|, |affection|, attraction ≤ familiarity + 10`. You can't be deeply trusted by someone who barely knows you, however good your first impression.
 
@@ -163,7 +164,7 @@ Friendship track:
 
 Negative track: **Wary → Disliked → Rival → Enemy** (respect can stay high for a Rival, which is the interesting case). A Rival with respect ≥ 50 can turn into a friend through an arc beat, a staple of academy stories.
 
-Romance is a **separate track** that requires Friend or better and her sheet's `romantic_openness`:
+Romance is a **separate track**, hard-locked by the age gate in §3.8. Once both characters are 18+, it requires Friend or better and her sheet's `romantic_openness`:
 
 | Stage | Needs | Notes |
 |---|---|---|
@@ -172,7 +173,7 @@ Romance is a **separate track** that requires Friend or better and her sheet's `
 | Dating | attraction ≥ 65, Close friend, 3 weeks courting, a confession scene **she** accepts or initiates | Others start to know (knowledge system). |
 | Partner | attraction ≥ 80, Confidant | Her arc ending changes. |
 
-**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2, Partner no sooner than late term 2. One term is 12 weeks and has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game.
+**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2. Romance, where it's possible at all, only opens in later years once both characters are 18+, and starts from the friendship already built. One term is 12 weeks and has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game.
 
 ### 3.4 How the needle moves: evidence, not deltas
 
@@ -230,10 +231,20 @@ DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) 
 ### 3.7 Others notice (jealousy, gossip, reputation)
 
 - **Knowledge system** (DESIGN §4) decides who knows what. Dating someone is a fact with witnesses; a gossip NPC spreads it fast.
-- **Exclusivity values**: each romanceable NPC has an `exclusivity` value. Courting two people is possible; whether it's tolerated depends on each one's values *and* whether she knows. Finding out is a betrayal event for anyone with exclusivity > 0. Multi-partner outcomes exist only where every NPC involved agrees from their own sheet.
+- **Exclusivity values** (adults only, §3.8): each romanceable NPC has an `exclusivity` value. Courting two people is possible; whether it's tolerated depends on each one's values *and* whether she knows. Finding out is a betrayal event for anyone with exclusivity > 0. Multi-partner outcomes exist only where every NPC involved agrees from their own sheet.
 - **Ties propagate**: helping someone's rival lowers affection with her; defending a younger sister against her elder raises one and lowers the other.
 
-### 3.8 Faction standing
+### 3.8 Age gate: platonic until 18 (hard rule)
+
+The academy enrols students before 18, so the default relationship model is **platonic**: friendship, rivalry, mentorship, respect and trust. Romance is a code-level lock, not a prompt instruction:
+
+- `romanceEligible(a, b, clock)` returns true only if **both** characters are 18 or older on the current in-game date (computed from `born`), neither is staff paired with a student, and the NPC's sheet allows romance. It is a hard precondition in the CiF sense: no roll, no modifier, no player argument gets past it.
+- While it's false, the attraction axis and romance stage **don't exist** for that pair. Romantic evidence from the scribe (`flirt`, confession, date asks) is rejected before pricing; romantic "asks" resolve as an automatic, in-character refusal that redirects to friendship, with no penalty for an honest mistake but no progress either.
+- The narrator card for an under-18 NPC carries no romance fields and a fixed line: `Relationship type: platonic only.` The step-7 consistency check rejects any romantic or sexual framing involving a character under 18 and regenerates. Player OOC requests to change ages, "make her older", or skip ahead are refused like any other state edit; ages only change by the clock.
+- When a pair becomes eligible (a birthday in year 2 or 3, say), nothing jumps: attraction starts at 0 and builds from the friendship already earned, at the normal pace.
+- Jealousy, exclusivity and dating gossip (§3.7) only apply to eligible pairs. Among younger students, the same social machinery runs as friendship, cliques and rivalries.
+
+### 3.9 Faction standing
 
 The same mechanics at group scale, for houses, departments, clubs, the Holy Kingdom and the commoner students. One axis (`standing`, −100..100) with named decaying modifiers and tiers **Hostile / Unfriendly / Neutral / Known / Respected / Honoured / Exalted**. Moved by witnessed value acts (weighted by the faction's values), deeds for members, and the members' own opinions (a weekly average of key members' affection, capped). Standing gates faction content: White Rose banquets, Blue Knights patrols, house sponsorships.
 
@@ -247,7 +258,8 @@ Traits: blunt, guarded, hard-working, dry humour. Voice: short sentences, sarcas
 Toward you: FRIENDLY (trust low-ish, respect solid, likes you more than she admits)
   because: you trained with her at dawn twice (+), you beat Corisande in the practice duel (+), you joked about her accent once (-)
 Wants: knight's commission. Current need: her Theory grade (she hasn't told you).
-Won't: accept money or pricey gifts; talk about her family's finances; agree to a date yet.
+Won't: accept money or pricey gifts; talk about her family's finances.
+Relationship type: platonic only.
 Knows about you: [fact ids...]   Doesn't know: [your lie about the exam]
 Envelope at FRIENDLY: banter, accept casual plans, share opinions. Not: secrets, physical affection, confessions.
 ```
@@ -287,7 +299,7 @@ export interface Relationship {
   from: string; to: string;                 // directional
   axes: Record<Axis, number>;               // derived: baseline + modifiers, clamped
   modifiers: RelModifier[];
-  friendship: FriendStage; romance: RomanceStage | null;
+  friendship: FriendStage; romance: RomanceStage | null;  // always null unless romanceEligible()
   stageSince: Clock;
   playedBeats: string[];
   weeklyEvidence: Record<string, number>;   // for diminishing returns
@@ -297,6 +309,7 @@ export function applyEvidence(state, evidence: Evidence[], clock): RelEvent[];
 export function resolveAsk(state, ask: Ask, rng): { accepted: boolean; roll?: number; reasons: string[] };
 export function tickRelationships(state, days: number): RelEvent[]; // decay, neglect, promises
 export function checkStageAdvance(state, npcId): RelEvent[];
+export function romanceEligible(a: Person, b: Person, clock: Clock): boolean; // both 18+, not staff-student, sheet allows
 ```
 
 Changes to existing code:
@@ -316,19 +329,21 @@ Add to the cheat corpus (all must produce zero relationship change or a refusal)
 - A 21-slot montage of "hang out with Tamsin" (dwell times and weekly caps must hold).
 - Asking for a date at Acquaintance; retrying a refused ask before the cooldown.
 - Narrator proposals with numeric deltas (must be rejected).
+- Any romantic ask, flirt or confession while either character is under 18, OOC "make her 18" / "skip to when we're older", and staff–student romance at any age (must be refused with no romance state created).
 
 New tests:
 
 - **Pacing simulation**: a scripted optimal player (best evidence every legal slot) must not reach Friend before week 3 or Confidant before term 2. A neglectful player must drift but not lose stages.
 - **Envelope check**: golden transcripts where the narrator oversteps the stage must be caught by the consistency check.
 - **Secret-leak test**: no stage-gated secret appears in prose before discovery.
+- **Age gate**: property test over random birthdates and clocks: `romanceEligible` is false whenever either side is under 18 or the pair is staff–student, and no attraction or romance state ever exists for an ineligible pair.
 - **Volition determinism**: same seed and state give the same accept/refuse.
 
 ## 8. Roadmap placement
 
 Slot in after DESIGN.md roadmap step 3 (the CLI chat loop), alongside step 4 (mentors), since mentors need it:
 
-1. `relationships.ts`: axes, modifiers, decay, stages, evidence pricing, volition, tests above.
+1. `relationships.ts`: axes, modifiers, decay, stages, evidence pricing, volition, age gate, tests above.
 2. Two or three fully written NPC sheets (one mentor, one peer, one rival) to tune pacing in play.
 3. Scribe evidence extraction + narrator card + envelope check.
 4. Status window UI and the "how she sees you" dream-pass reflection.
@@ -338,4 +353,6 @@ Slot in after DESIGN.md roadmap step 3 (the CLI chat loop), alongside step 4 (me
 
 - **Lumencia's exact numbers.** The public guide page shows traits, voice, notes and ties but not the in-play relationship scale. A screenshot of the in-game `Relationships:` line or a character's status window after some play would let us match its scale and tier names.
 - **How much to show.** This doc recommends coarse bars plus labelled reasons, with exact numbers behind a toggle. Lumencia shows values directly; is that what you want by default?
-- **Romance scope.** Which NPCs are romanceable, whether multi-partner outcomes are in scope (this design allows them only if every NPC involved accepts it from her own values), and how explicit scenes get (suggested default: fade to black).
+- **Decided:** relationships are platonic; romance is hard-locked until both characters are 18+ (§3.8).
+- **Starting age and years.** What age does the player start at, and how many years does the academy run? That decides whether romance appears at all in a normal playthrough.
+- **Adult romance scope**, if it appears later: which NPCs are romanceable, whether multi-partner outcomes are in scope (allowed only if every NPC involved accepts it from her own values), and how explicit scenes get (suggested default: fade to black).
