@@ -1,0 +1,104 @@
+import {
+  STAT_IDS,
+  encounterView,
+  factionWindow,
+  formatWorldDate,
+  grade,
+  knows,
+  personalizeWorld,
+  relationshipWindow,
+  type CompiledWorld,
+  type GameState,
+} from "@airpg/engine";
+
+const label = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll("_", " ");
+
+export interface StatusCard {
+  name: string;
+  age?: number;
+  date: string;
+  scene?: string;
+  actionsLeft?: number;
+  attributes: { id: string; label: string; grade: string; value: number }[];
+  advanced: { label: string; grade: string }[];
+  unallocated: number;
+  effort: number;
+  injured: boolean;
+  calling?: { name: string; rank: string; tier: number };
+  paths: { name: string; tier: number; steps: number; active: boolean }[];
+  purse?: { coins: number; merits: number; items: { name: string; count: number }[] };
+  works: { title: string; path: string }[];
+  people: { name: string; attitude: string; trust: number; affection: number }[];
+  groups: { name: string; attitude: string }[];
+  marks: string[];
+}
+
+/** A player-facing status sheet built from engine state. It only names people the player has met. */
+export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
+  const game = personalizeWorld(compiled, s.player);
+  const { world, content } = game;
+  const p = s.player;
+  const pathName = (id: string) => content.paths[id]?.name ?? label(id);
+  const cls = p.classPath && content.classPaths?.find(c => c.id === p.classPath!.classId);
+  const goods = content.economy?.goods ?? [];
+  const field = encounterView(s);
+  return {
+    name: [p.name, p.familyName].filter(Boolean).join(" "),
+    age: p.age,
+    date: formatWorldDate(world, s.clock, p),
+    scene: s.schedule.find(e => e.id === s.pending)?.name,
+    actionsLeft: field?.remaining,
+    attributes: STAT_IDS.map(id => ({ id, label: label(id), grade: grade(p.stats[id] ?? 0), value: p.stats[id] ?? 0 })),
+    advanced: Object.entries(p.advanced)
+      .filter(([, v]) => typeof v === "number")
+      .map(([id, v]) => ({ label: content.attributeOffers?.find(a => a.id === id)?.name ?? label(id), grade: grade(v!) })),
+    unallocated: p.unallocated,
+    effort: p.effort,
+    injured: p.injuredSlots > 0,
+    calling: p.classPath && { name: cls?.name ?? label(p.classPath.classId.replace(/^class_/, "")), rank: p.classPath.rank, tier: p.classPath.tier },
+    paths: Object.values(p.paths)
+      .map(x => ({ name: pathName(x.pathId), tier: x.tier, steps: x.steps, active: x.status === "active" }))
+      .sort((a, b) => Number(b.active) - Number(a.active) || b.tier - a.tier),
+    purse: p.economy && {
+      coins: p.economy.coins,
+      merits: p.economy.merits,
+      items: Object.entries(p.economy.items).filter(([, n]) => n > 0)
+        .map(([id, count]) => ({ name: goods.find(g => g.id === id)?.name ?? label(id), count })),
+    },
+    works: (s.creations ?? []).map(w => ({ title: w.title, path: pathName(w.pathId) })),
+    people: people(world, s),
+    // Only groups the player has had dealings with; the rest of the realm stays unknown.
+    groups: factionWindow(world, s).filter(f => f.reasons.length).map(f => ({ name: f.name, attitude: f.attitude })),
+    marks: p.achievements.map(id => content.achievements.find(a => a.id === id)?.name ?? label(id)),
+  };
+}
+
+/** Everyone the player has met, with the bond the engine tracks (or "familiar" before any bond forms). */
+function people(world: CompiledWorld["world"], s: GameState) {
+  const bonds = new Map(relationshipWindow(world, s).map(r => [r.npcId, r]));
+  const ids = s.known ?? [...bonds.keys()];
+  return ids.flatMap(id => {
+    const npc = world.npcs[id];
+    if (!npc || !knows(s, id)) return [];
+    const bond = bonds.get(id);
+    return [{ name: npc.name, attitude: bond?.attitude ?? "familiar", trust: bond?.axes.trust ?? 0, affection: bond?.axes.affection ?? 0 }];
+  });
+}
+
+/** The same sheet as plain text, for the terminal game. */
+export function statusText(c: StatusCard): string {
+  const out = [c.name, c.date];
+  if (c.scene) out.push(`Now: ${c.scene}${c.actionsLeft != null ? ` (${c.actionsLeft} actions left)` : ""}`);
+  out.push("", "Attributes: " + c.attributes.map(a => `${a.label} ${a.grade}`).join("  "));
+  out.push(`Daily effort ${c.effort} · ${c.injured ? "Injured" : "Well"}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
+  for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
+  if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
+  const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };
+  list("Paths", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
+  if (c.purse) list("Belongings", [`${c.purse.coins} coins, ${c.purse.merits} merits`, ...c.purse.items.map(i => `${i.name} ×${i.count}`)]);
+  list("Works", c.works.map(w => `${w.title} (${w.path})`));
+  list("People you know", c.people.map(p => `${p.name}: ${p.attitude}`));
+  list("Standing", c.groups.map(g => `${g.name}: ${g.attitude}`));
+  list("Marks", c.marks);
+  return out.join("\n");
+}

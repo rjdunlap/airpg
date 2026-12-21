@@ -8,6 +8,7 @@ import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { describeSuggestion } from "./suggestions.js";
+import { statusCard, statusText } from "./status.js";
 
 async function main() {
   if (process.argv.includes("--help")) {
@@ -65,7 +66,7 @@ async function main() {
       const line = String(next.value);
       const text = line.trim();
       if (text === "/quit" || text === "/exit") break;
-      if (text === "/status") console.log(JSON.stringify(chat.sessionStatus, null, 2));
+      if (text === "/status") console.log("\n" + statusText(statusCard(game, chat.state)));
       else if (text) {
         try {
           const reply = await chat.turn(text, chat.state.revision);

@@ -11,6 +11,7 @@ import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
 import { describeSuggestion } from "./suggestions.js";
+import { statusCard } from "./status.js";
 
 export function createGameServer(model: Model, dir: string, token: string) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -69,6 +70,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
       }
       if (!chat) { json(res, 409, { error: "Choose your name first." }); return; }
       const live = chat;
+      if (req.method === "GET" && req.url === "/api/status") { json(res, 200, statusCard(game, live.state)); return; }
       if (req.method === "POST" && req.url === "/api/turn") {
         if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
         let input: { text?: unknown };
