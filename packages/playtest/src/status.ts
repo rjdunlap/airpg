@@ -36,6 +36,15 @@ export interface StatusCard {
   marks: string[];
 }
 
+function needText(p: GameState["player"]) {
+  const levels = needLevels(p);
+  const n = p.needs ?? { hunger: 0, fatigue: 0 };
+  return {
+    hunger: `${levels.hunger} (${Math.round(n.hunger)}/100)`,
+    fatigue: `${levels.fatigue} (${Math.round(n.fatigue)}/100)`,
+  };
+}
+
 /** A player-facing status sheet built from engine state. It only names people the player has met. */
 export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
   const game = personalizeWorld(compiled, s.player);
@@ -58,7 +67,8 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     unallocated: p.unallocated,
     effort: p.effort,
     injured: p.injuredSlots > 0,
-    ...needLevels(p),
+    // Engine values are 0-100: 0 hunger is just fed, 0 fatigue is fully rested.
+    ...needText(p),
     calling: p.classPath && { name: cls?.name ?? label(p.classPath.classId.replace(/^class_/, "")), rank: p.classPath.rank, tier: p.classPath.tier },
     paths: Object.values(p.paths)
       .map(x => ({ name: pathName(x.pathId), tier: x.tier, steps: x.steps, active: x.status === "active" }))
@@ -93,8 +103,8 @@ function people(world: CompiledWorld["world"], s: GameState) {
 export function statusText(c: StatusCard): string {
   const out = [c.name, c.date];
   if (c.scene) out.push(`Now: ${c.scene}${c.actionsLeft != null ? ` (${c.actionsLeft} actions left)` : ""}`);
-  out.push("", "Attributes: " + c.attributes.map(a => `${a.label} ${a.grade}`).join("  "));
-  out.push(`Daily effort ${c.effort} · ${c.injured ? "Injured" : "Well"} · ${c.hunger} · ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
+  out.push("", "Attributes: " + c.attributes.map(a => `${a.label} ${a.grade} (${a.value}/100)`).join("  "));
+  out.push(`Daily effort ${c.effort} · ${c.injured ? "Injured" : "Well"} · Hunger ${c.hunger} · Fatigue ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
   for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };
