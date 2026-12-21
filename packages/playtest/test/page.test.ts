@@ -9,3 +9,9 @@ it("the phone page's inline script parses", () => {
   expect(scripts.length).toBeGreaterThan(0);
   for (const code of scripts) expect(() => new Function(code)).not.toThrow();
 });
+
+it("starts a new life at the top of the story, not the bottom", () => {
+  const html = readFileSync(new URL("../src/web.html", import.meta.url), "utf8");
+  expect(html).toContain("await load(true)");
+  expect(html).toMatch(/if\(fromStart\|\|!game\.history\.length\)window\.scrollTo\(0,0\)/);
+});
