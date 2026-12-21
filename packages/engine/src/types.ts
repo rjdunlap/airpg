@@ -142,6 +142,7 @@ export interface GameState {
   /** A blocking event that has been reached and not yet attended. */
   pending?: string;
   practice: Record<string, PracticeStat>;
+  bonds: Record<string, import("./relationships.js").Bond>;
   log: GameEvent[];
 }
 
@@ -162,6 +163,7 @@ export type Intent =
   | { kind: "reactivate_path"; pathId: string }
   | { kind: "allocate"; target: StatId | AdvancedAttribute; amount: number }
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
+  | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend" }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };

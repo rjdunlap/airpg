@@ -1,6 +1,7 @@
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
+import { tickRelationships, visit, VISITS, type Visit } from "./relationships.js";
 import { advance, compare, toSlotIndex } from "./calendar.js";
 import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
@@ -68,6 +69,7 @@ export function newGame(seed: number, name = "Student"): GameState {
     ],
     fired: [],
     practice: {},
+    bonds: {},
     log: [],
   };
 }
@@ -123,6 +125,9 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
     case "allocate":
       if (!isStr(o.target) || !isInt(o.amount)) return { error: "allocate needs target and integer amount" };
       return { intent: { kind, target: o.target as StatId, amount: o.amount } };
+    case "visit":
+      if (!isStr(o.npcId) || !VISITS.includes(o.action as Visit)) return { error: "bad visit" };
+      return { intent: { kind, npcId: o.npcId, action: o.action as Visit } };
     case "free":
       if (typeof o.description !== "string") return { error: "free needs a description" };
       return { intent: { kind, description: o.description } };
@@ -173,6 +178,7 @@ class Turn {
         this.player.effort = DAILY_EFFORT;
       }
       if (clock.year !== year) this.newYear();
+      if (Object.keys(this.s.bonds).length) tickRelationships(this.s, this.emit.bind(this));
       this.fireEvents();
     }
   }
@@ -498,6 +504,7 @@ class Turn {
 
 export interface ResolveOptions {
   /** The save revision the caller last saw. A mismatch means a stale or doubled commit. */
+  proposals?: unknown[];
   expectedRevision?: number;
 }
 
@@ -519,13 +526,13 @@ export function resolve(input: GameState, rawIntent: Intent | unknown, content: 
   }
 
   const t = new Turn(structuredClone(input), content);
-  const result = dispatch(t, intent);
+  const result = dispatch(t, intent, opts.proposals ?? []);
   result.state.revision++;
   // Hand back copies so callers can't mutate the committed log through the event list.
   return { ...result, events: structuredClone(result.events) };
 }
 
-function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>): TurnResult {
+function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: unknown[]): TurnResult {
   const s = t.s;
   const c = s.player;
   const content = t.content;
@@ -576,6 +583,13 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>): TurnResult
     case "routine":
       return t.routine(intent.week, intent.weeks);
 
+    case "visit": {
+      if (!content.world) return t.refuse("No world loaded.", false);
+      const why = visit(s, content.world, intent.npcId, intent.action, proposals, t.emit.bind(t));
+      if (why) return t.refuse(why, false);
+      t.spendSlots(1);
+      return { state: s, events: t.events };
+    }
     case "attend":
       return t.attend();
 

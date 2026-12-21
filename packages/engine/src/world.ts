@@ -117,7 +117,7 @@ export interface CompiledWorld {
 
 /** Romance and attraction are never allowed below this age, whatever the content says. */
 export const ROMANCE_MIN_AGE = 18;
-const STAGES = ["stranger", "acquaintance", "friendly", "friend", "close_friend", "confidant"] as const;
+export const STAGES = ["stranger", "acquaintance", "friendly", "friend", "close_friend", "confidant"] as const;
 const LIMITS = { baseSteps: 50, tierStat: 3, markSteps: 500, markPct: 0.1, startTier: 2 };
 
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
@@ -585,7 +585,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     raw,
   };
   const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
-  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation }, errors };
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */
@@ -693,6 +693,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     schedule,
     fired: [],
     practice: {},
+    bonds: {},
     log: [],
   };
 }

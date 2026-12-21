@@ -6,3 +6,4 @@ export * from "./content.js";
 export * from "./engine.js";
 export * from "./proposals.js";
 export * from "./world.js";
+export { reachable, VISITS, type Bond, type Visit } from "./relationships.js";

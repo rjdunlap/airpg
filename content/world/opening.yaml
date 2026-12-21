@@ -155,7 +155,7 @@ beats:
   - { id: merit_trial_1198, name: "The March merit trial", at: { year: 11, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
       escort: hesper_fenwick,
       text: "Pass, and the Crown pays your way to Thornwall's entrance trial. If the Writ has fallen by then, a Marchwarden service bond or a house sponsorship can still pay, at a cost." }
-  - { id: thornwall_entrance_1199, name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, location: thornwall_gate,
+  - { id: thornwall_entrance_1199, name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, set_flags: [enrolled], location: thornwall_gate,
       cast: [tamsin_reed, corisande_aubrecht, imogen_saltash, rhodri_iskarsson, aveline_marsh, provost_kest],
       text: "The causeway, the thorned gate, three nations' children in one line. The academy era begins." }
   - { id: graduation_1202, name: "Graduation", at: { year: 15, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, location: thornwall_chapel,

@@ -148,6 +148,7 @@ export interface Content {
   id: string;
   paths: Record<string, PathDef>;
   achievements: AchievementDef[];
+  world?: import("./world.js").World;
   maturation?: Maturation;
 }
 
