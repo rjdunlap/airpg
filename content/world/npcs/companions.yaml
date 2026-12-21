@@ -1,6 +1,6 @@
 # Companion candidates the player can meet in childhood and study beside at Thornwall.
 # All are born 1183-1185, so they are the player's age-mates. Romance is possible only
-# once both are adults (18+), and only where `romanceable` is true. Most will end up
+# once both are adults (18+), which is after Thornwall (ages 15-17), and only where `romanceable` is true. Most will end up
 # friends, rivals or nothing, as COMPANIONS.md intends.
 npcs:
   - id: corisande_aubrecht

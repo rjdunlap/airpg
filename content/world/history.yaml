@@ -22,4 +22,6 @@ timeline:
 future:
   - { year: 1191, text: "King Aldemar falls ill; the Council of Houses moves against the Writ of Merit." }
   - { year: 1196, text: "A Choir Listener tours the March census, with a girl in grey beside her." }
-  - { year: 1202, text: "The player turns eighteen: Thornwall entrance trials at Seedtide." }
+  - { year: 1198, text: "The March merit trial at Harrowgate (the player is fourteen)." }
+  - { year: 1199, text: "The player turns fifteen: Thornwall entrance trials at Seedtide." }
+  - { year: 1202, text: "The player's class graduates at Ringing Day, turning eighteen." }

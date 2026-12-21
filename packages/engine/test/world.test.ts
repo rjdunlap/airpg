@@ -72,7 +72,7 @@ describe("the awakening opening", () => {
   it("schedules the childhood story beats, the Census first", () => {
     const s = start();
     expect(s.schedule[0]!.id).toBe("spring_census_1188");
-    expect(s.schedule.some((e) => e.id === "thornwall_entrance_1202")).toBe(true);
+    expect(s.schedule.some((e) => e.id === "thornwall_entrance_1199")).toBe(true);
   });
 
   it("lets the child train childhood paths", () => {
@@ -166,7 +166,13 @@ describe("romance age gate", () => {
     const s = newGameFromWorld(world, content, { seed: 3 });
     expect(romanceAllowed(world, s, "tamsin_reed")).toEqual({ ok: false, why: "the player is under 18" });
 
-    // Thornwall entrance, Seedtide 1202: player 18, Tamsin (b. 1183) 19, Imogen (b. 1185) 17.
+    // Academy years (entry at 15) stay platonic.
+    const student = structuredClone(s);
+    student.clock = { year: 13, term: 2, week: 1, day: 0, slot: 0 };
+    student.player.age = 16;
+    expect(romanceAllowed(world, student, "tamsin_reed").ok).toBe(false);
+
+    // After graduation, Seedtide 1202: player 18, Tamsin (b. 1183) 19, Imogen (b. 1185) 17.
     const academy = structuredClone(s);
     academy.clock = { year: 15, term: 1, week: 2, day: 0, slot: 0 };
     academy.player.age = 18;

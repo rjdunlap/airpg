@@ -171,7 +171,7 @@ Each faction has Force / Cunning / Wealth (1–8), one goal, values that weight 
 | 1187 | Lowbell's boundary stones flicker for the first time in living memory. |
 | **1188** | **The opening.** The player is four. |
 
-Planned future (happens unless the player changes it): the king falls ill (1191); a Choir Listener tours the March census (1196); Thornwall entrance at eighteen (1202).
+Planned future (happens unless the player changes it): the king falls ill (1191); a Choir Listener tours the March census (1196); March merit trial at fourteen (1198); Thornwall entrance at fifteen (1199); graduation at eighteen (1202).
 
 ## 8. Fronts (what moves while you're growing up)
 
@@ -199,7 +199,7 @@ Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, w
 
 ### Companion candidates (your age-mates)
 
-All born 1183–1185, so they enter Thornwall with you. Romance is possible only once both of you are adults (a hard engine gate, `romanceAllowed`: player and NPC both 18+, fails closed on unknown ages, and content can't lower it; Imogen, a year younger, only turns 18 in your second year), only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Most will end up friends, rivals or nothing.
+All born 1183–1185, so they enter Thornwall around the same time as you. **Relationships are platonic through childhood and the academy** (Thornwall runs ages 15–17): friendship, rivalry, family. Romance is a hard engine gate (`romanceAllowed`: player and NPC both 18+, fails closed on unknown ages, content can't lower it), so it can only begin after graduation, only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Most will end up friends, rivals or nothing.
 
 | | Who | Hook | First meeting |
 |---|---|---|---|
@@ -222,4 +222,4 @@ The cast is built around conflicts that exist before you arrive (COMPANIONS.md �
 - **Names and feel.** Are "the Bellreach", "Thornwall" and "Lowbell" the right flavour? Easy to rename now; harder once the narrator has used them.
 - **"Circles".** The engine's magic path was already called Circles. It's a common genre term, but Lumencia also uses it; renaming it (e.g. "Rings") would make the magic more distinctly ours.
 - **How much of the hunt.** The Quiet Choir and the Last Court give the childhood real danger. Should discovery be able to end a run (taken to the cloister), or only make life harder?
-- ~~Academy age.~~ Confirmed: enrol at 18. That's 14 in-game years of childhood, so the engine needs a season-long time-skip before it's playable (see OPENING.md).
+- ~~Academy age.~~ Decided: enrol at 15 for three years, graduate at 18; relationships stay platonic until then. That's still 11 in-game years of childhood, so the engine needs a season-long time-skip before it's playable (see OPENING.md).

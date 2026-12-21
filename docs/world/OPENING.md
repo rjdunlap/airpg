@@ -82,16 +82,16 @@ The engine schedules these as story beats. Blocking beats stop a training montag
 | Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Blade instructor), comes to supper. He watches you fall off the fence and get up, and says nothing. |
 | Frosttide wk 12 | **The first Long Night** | Bells all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see it. The Dimming Stones front begins. |
 
-## Growing up (ages 5–18)
+## Growing up (ages 5–15)
 
 | Ages | Chapter | Focus |
 |---|---|---|
 | 4 | Wake | Learn the language, relearn walking, read the Tally, survive the Census unnoticed |
 | 5–6 | The Edge of the World | The Bell opens; Bryn and Tamsin; the stones; first Marks |
 | 7–9 | Shrine School | Breath's threshold opens at 7; Sister Ilse's lessons; the Dimming Stones come to a head; Midsun Fair at 8 (Imogen) |
-| 10–13 | Roaming | The heath, the Wardens' drill yard; Blade can open; Bryn leaves for Greywatch; Rhodri; the Choir census at 12 (Aveline) |
-| 14–17 | Merit | Work, Harrowgate, the merit trial at 17, the Writ fight; Circles opens if you've earned Breath 10 and Letters 10 |
-| 18 | The Causeway | Thornwall's entrance trial, Seedtide 1202. The academy era begins. |
+| 10–12 | Roaming | The heath, the Wardens' drill yard; Blade can open; Bryn leaves for Greywatch; Rhodri; the Choir census at 12 (Aveline) |
+| 13–14 | Merit | Work, Harrowgate, the merit trial at 14, the Writ fight; Circles opens if you've earned Breath 10 and Letters 10 |
+| 15 | The Causeway | Thornwall's entrance trial, Seedtide 1199. Three academy years (15–17); your class graduates the Ringing Day you turn 18. |
 
 Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year a few authored moments: Hesper teaching you how to fall, Bryn showing you "the edge of the world" at the stones, Tamsin hiding from the rent collector in your bell tower, Sister Ilse asking very quietly whether you can see the stones' light.
 
@@ -103,11 +103,11 @@ Working now (`packages/engine`, tests in `test/world.test.ts`):
 - `newGameFromWorld(world, content, { seed, name, start, knack })` builds the awakening or cradle start with the child's stats, paths, aptitudes and the scheduled beats.
 - `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
 - The engine ages the player at Ringing Day and logs a `birthday` event.
-- `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Childhood meetings with companion candidates are friendship only. The relationship module must call it before moving attraction or a romance stage.
+- `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Because Thornwall runs from 15 to 17, both childhood and academy relationships are platonic; romance can only begin after graduation. The relationship module must call it before moving attraction or a romance stage.
 - `formatWorldDate` prints the childhood status header; `whereIs(world, npcId, clock)` answers where any Lowbell NPC is from their schedule, with no LLM call.
 
 Not yet:
 
-- **Season-long time-skips.** A montage covers at most a week (21 slots). Fourteen years of childhood needs a "routine for the season" intent that plays a weekly plan across many weeks, stopping at beats and thresholds. This is the most important next step before the opening is playable end to end.
+- **Season-long time-skips.** A montage covers at most a week (21 slots). Eleven years of childhood needs a "routine for the season" intent that plays a weekly plan across many weeks, stopping at beats and thresholds. This is the most important next step before the opening is playable end to end.
 - **Story beats as events.** Beats are scheduled and block montages, but nothing yet resolves the Census reading or sets `discovered` flags. That belongs with exams and mentors (DESIGN roadmap step 4).
 - **Relationships and front clocks** from COMPANIONS.md and DESIGN §4. The data (values, facets, wants, portents) is in place for them.

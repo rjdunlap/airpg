@@ -104,7 +104,7 @@ Rules for writing a sheet:
 - **A secret** gated by stage or discovery.
 - **Boundaries** are what make "no" principled instead of random.
 
-Romanceable characters are adults. In the world bible ([`docs/world/WORLD.md`](world/WORLD.md)) the player starts as a child and enters Thornwall at 18 alongside age-mates, so romance is only possible from the academy era on. Which NPCs are romanceable at all, and how explicit romance gets, is an authored per-NPC flag plus a global content setting.
+Romanceable characters are adults. In the world bible ([`docs/world/WORLD.md`](world/WORLD.md)) the player starts as a child and enters Thornwall at 15 for three years alongside age-mates, so childhood and academy relationships are platonic; the engine's `romanceAllowed` gate keeps the romance track locked until both people are 18. Which NPCs are romanceable at all, and how explicit romance gets, is an authored per-NPC flag plus a global content setting.
 
 ## 3. Relationship state (engine-owned)
 

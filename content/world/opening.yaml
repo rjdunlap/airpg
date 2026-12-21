@@ -142,9 +142,9 @@ beats:
       text: "Your first journey off the March road. A merchant's girl named Imogen beats the card sharps and notices you counting." }
   - { id: choir_census_1196, name: "The Choir comes to Harrowgate", at: { year: 9, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: harrowgate,
       text: "A Listener of the Quiet Choir sits beside the census clerk, with a grey-robed girl beside her. The girl stops when you pass." }
-  - { id: merit_trial_1201, name: "The March merit trial", at: { year: 14, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
+  - { id: merit_trial_1198, name: "The March merit trial", at: { year: 11, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
       text: "Pass, and the Crown pays your way to Thornwall's entrance trial. If the Writ survives that long." }
-  - { id: thornwall_entrance_1202, name: "Thornwall entrance trial", at: { year: 15, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, location: thornwall_gate,
+  - { id: thornwall_entrance_1199, name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, location: thornwall_gate,
       text: "The causeway, the thorned gate, three nations' children in one line. The academy era begins." }
 
 # The childhood arc at a glance, for the DM and for pacing time-skips.
@@ -152,6 +152,6 @@ chapters:
   - { ages: "4", title: "Wake", focus: "Learn the language, relearn walking, read the Tally, survive the Census without being noticed." }
   - { ages: "5-6", title: "The Edge of the World", focus: "Bellcraft with your father, Bryn and Tamsin, the stones. First Marks." }
   - { ages: "7-9", title: "Shrine School", focus: "Letters and Breath open properly. The Dimming Stones front comes to a head." }
-  - { ages: "10-13", title: "Roaming", focus: "The heath, the Wardens' drill yard, Blade opens. Bryn leaves for Greywatch. Rhodri. The Choir census." }
-  - { ages: "14-17", title: "Merit", focus: "Work, Harrowgate, the merit trial, the Writ fight. Circles opens if you've earned it." }
-  - { ages: "18", title: "The Causeway", focus: "Thornwall's entrance trial. Academy life begins." }
+  - { ages: "10-12", title: "Roaming", focus: "The heath, the Wardens' drill yard, Blade opens. Bryn leaves for Greywatch. Rhodri. The Choir census." }
+  - { ages: "13-14", title: "Merit", focus: "Work, Harrowgate, the merit trial at 14, the Writ fight. Circles opens if you've earned it." }
+  - { ages: "15", title: "The Causeway", focus: "Thornwall's entrance trial. Three academy years, ages 15-17; graduation the Ringing Day you turn 18." }
