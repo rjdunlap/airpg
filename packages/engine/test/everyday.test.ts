@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
 import {
+
   activePathCount,
   pathLibrary,
   newGameFromWorld,
@@ -11,8 +12,11 @@ import {
   compileWorld,
   type GameState,
 } from "../src/index.js";
+
+// The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => newGameFromWorld(game, { seed: 7 });
+const start = () => rested(newGameFromWorld(game, { seed: 7 }));
 const practice = (s: GameState, activity: string) =>
   resolve(s, { kind: "practice", activity, steps: 999, tier: 10, stats: { body: 99 } }, game.content);
 

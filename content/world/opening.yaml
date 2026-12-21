@@ -21,6 +21,7 @@ starts:
     clock: { year: 1, term: 1, week: 1, day: 0, slot: 0 }
     location: fenwick_house
     stats: { body: 4, mana: 6, mind: 22, spirit: 10, presence: 4 }
+    needs: { hunger: 70, fatigue: 50 }  # three days of fever: hungry and still weak; the broth is coming
     flags: [memories_clear]
     paths:                    # starting tiers; each must be a path with no unlock gates
       footing: 1              # weeks in a sickbed: the body walked, the soul relearns it
@@ -83,7 +84,7 @@ first_scene:
 
     A girl, nine or ten, with a gap where a front tooth should be. She sees your eyes open and
     shrieks down through the floor, "Mam! Pudding's up!" Then she's back to you, talking fast and
-    bright in a language you only half have. You catch "fever". You catch "{name}". Before you can
+    bright in a language you only half have, though you catch "{name}". Before you can
     work out a reply she has pushed a cold cup into your hands and is watching to make sure you drink.
 
     Below you a ladder takes someone's weight, one uneven rung at a time. A woman's head comes up

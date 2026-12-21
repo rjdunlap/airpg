@@ -95,6 +95,8 @@ export interface StartOption {
   flags: string[];
   paths: Record<string, number>; // pathId -> starting tier
   birth?: BirthProfile;
+  /** How hungry and tired the player wakes (0-100); omitted means fed and rested. */
+  needs?: { hunger: number; fatigue: number };
 }
 
 export interface Beat extends ScheduledEvent {
@@ -633,7 +635,10 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
     const location = String(s.location);
     if (!places[location]) err(`start ${id}: unknown location ${location}`);
-    starts[id] = { id, name: String(s.name ?? id), bornYear: Number(s.born_year), clock, location, stats, flags: strs(s.flags), paths: startPaths, birth };
+    const n = s.needs as { hunger?: unknown; fatigue?: unknown } | undefined;
+    if (n !== undefined && (!isNum(n.hunger, 0, 100) || !isNum(n.fatigue, 0, 100))) err(`start ${id}: needs must give hunger and fatigue 0-100`);
+    starts[id] = { id, name: String(s.name ?? id), bornYear: Number(s.born_year), clock, location, stats, flags: strs(s.flags), paths: startPaths, birth,
+      ...(n ? { needs: { hunger: Number(n.hunger), fatigue: Number(n.fatigue) } } : {}) };
   }
   const defaultStart = String(op.default_start ?? Object.keys(starts)[0] ?? "");
   if (!starts[defaultStart]) err(`opening: default_start ${defaultStart} is not a start option`);
@@ -920,6 +925,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     bornYear,
     age: start.clock.year - bornYear,
     flags: [...start.flags],
+    ...(start.needs ? { needs: { ...start.needs } } : {}),
   };
   applyBirthProfile(player,content,start.birth);
   const schedule: ScheduledEvent[] = world.events

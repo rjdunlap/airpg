@@ -4,11 +4,19 @@ import { loadWorld } from "../src/load.js";
 import { needLevels, newGameFromWorld, resolve, type GameState } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const fresh = () => { const s = newGameFromWorld(game, { seed: 5 }); s.schedule = []; return s; };
+// These tests start from fed and rested; the opening's post-fever state is tested below.
+const fresh = () => { const s = newGameFromWorld(game, { seed: 5 }); s.schedule = []; s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
 const go = (s: GameState, intent: unknown) => resolve(s, intent, game.content);
 const drill = { kind: "train", pathId: "footing", drillId: "toddling" };
 
 describe("hunger and fatigue", () => {
+  it("wakes from the fever hungry and tired, and the broth fixes the hunger", () => {
+    let s = newGameFromWorld(game, { seed: 5 });
+    expect(needLevels(s.player)).toEqual({ hunger: "Hungry", fatigue: "Tired" });
+    s = go(s, { kind: "eat" }).state;
+    expect(needLevels(s.player).hunger).toBe("Fed");
+  });
+
   it("builds with awake time and stays in the background on an ordinary day", () => {
     let s = fresh();
     s = go(s, { kind: "free", description: "wander", minutes: 120 }).state;
