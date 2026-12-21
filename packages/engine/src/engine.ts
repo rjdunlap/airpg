@@ -358,7 +358,8 @@ class Turn {
   rewardTier(path: PathDef, tier: number) {
     const c = this.player;
     const stats: Partial<Record<StatId, number>> = {};
-    for (const [stat, per] of Object.entries(path.tierStats) as [StatId, number][]) {
+    const earned = tier >= (path.statFromTier ?? 1) ? path.tierStats : {};
+    for (const [stat, per] of Object.entries(earned) as [StatId, number][]) {
       const before = c.stats[stat];
       c.stats[stat] = Math.min(100, before + per);
       stats[stat] = c.stats[stat] - before;

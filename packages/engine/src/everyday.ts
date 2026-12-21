@@ -1,6 +1,6 @@
 import { maxTier, MAX_ACTIVE_PATHS } from "./progression.js";
 import type { Content } from "./content.js";
-import type { PathDef } from "./types.js";
+import type { PathDef, StatId } from "./types.js";
 
 // The parser supplies a verb, never a path definition. Only these aliases may
 // route an everyday action into the authored progression graph.
@@ -43,10 +43,44 @@ export function activityId(input: string) {
   return "everyday_" + verb.replace(" ", "_");
 }
 
+// Only the engine chooses the reward stat. Unclassified crafts develop Mind.
+function activityStat(verb: string): StatId {
+  const action = verb.split(" ").at(-1);
+  switch (action) {
+    case "swimming":
+    case "lifting":
+    case "rowing":
+    case "dancing":
+    case "digging":
+    case "jumping":
+    case "hauling":
+    case "wrestling":
+    case "cycling":
+    case "sprinting":
+    case "chopping":
+      return "body";
+    case "singing":
+    case "acting":
+    case "storytelling":
+    case "bargaining":
+    case "speaking":
+    case "performing":
+      return "presence";
+    case "gardening":
+    case "fishing":
+    case "praying":
+    case "tending":
+      return "spirit";
+    default:
+      return "mind";
+  }
+}
+
 export function everydayPath(id: string): PathDef | undefined {
   if (!id.startsWith("everyday_")) return;
   const verb = id.slice(9).replaceAll("_", " ");
   if (activityId(verb) !== id) return;
+  const stat = activityStat(verb);
   const name = verb.replace(/\b[a-z]/g, (c) => c.toUpperCase());
   const tasks =
     verb === "brewing"
@@ -57,7 +91,8 @@ export function everydayPath(id: string): PathDef | undefined {
     name: "Path of " + name,
     category: "basic",
     difficulty: "common",
-    tierStats: {},
+    tierStats: { [stat]: 0.25 },
+    statFromTier: 5,
     unlockGates: [],
     tierGates: { 4: [{ kind: "age", min: 7 }], 7: [{ kind: "age", min: 10 }], 9: [{ kind: "age", min: 12 }] },
     drills: tasks.map((name, i) => ({
@@ -65,7 +100,7 @@ export function everydayPath(id: string): PathDef | undefined {
       id: ["practice", "variation", "challenge", "mastery"][i]!,
       baseSteps: [4, 7, 11, 14][i]!,
       designTier: i * 3,
-      stat: "mind",
+      stat,
     })),
   };
 }

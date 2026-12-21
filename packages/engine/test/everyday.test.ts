@@ -39,14 +39,14 @@ it("shares exactly ten slots and permanently loses partial steps and reserve on 
   const garden = "everyday_gardening";
   expect(discovery.state.player.paths).toEqual({
     ...s.player.paths,
-    [garden]: {pathId: garden, status: "dormant", tier: 0, steps: 0},
+    [garden]: { pathId: garden, status: "dormant", tier: 0, steps: 0 },
   });
   expect(discovery.state.rngCalls).toBe(s.rngCalls);
   expect(discovery.state.player.effort).toBe(s.player.effort);
   expect(discovery.state.practice).toEqual(s.practice);
   s = JSON.parse(JSON.stringify(discovery.state));
   expect(practice(s, "gardening").refusal).toMatch(/dormant/);
-  const slotGarden = {kind: "reactivate_path", pathId: garden};
+  const slotGarden = { kind: "reactivate_path", pathId: garden };
   expect(resolve(s, slotGarden, game.content).refusal).toMatch(/full/);
   const pathId = "everyday_weaving";
   Object.assign(s.player.paths[pathId]!, { tier: 3, steps: 100, reserve: 12 });
@@ -64,13 +64,13 @@ it("shares exactly ten slots and permanently loses partial steps and reserve on 
     status: "active",
   });
 });
-it("frees finished everyday paths without minting unrestricted rewards", () => {
+it("awards the final permanent bonus and frees the slot without creating spendable points", () => {
   const s = practice(start(), "brewing").state;
   s.player.bornYear = -13;
   Object.assign(s.player.paths.everyday_brewing!, { tier: 9, steps: 3999 });
   const result = resolve(s, { kind: "train", pathId: "everyday_brewing", drillId: "mastery" }, game.content).state;
   expect(result.player.paths.everyday_brewing).toMatchObject({ tier: 10, status: "dormant" });
-  expect(result.player.stats).toEqual(s.player.stats);
+  expect(result.player.stats).toEqual({ ...s.player.stats, mind: s.player.stats.mind + 0.25 });
   expect(result.player.unallocated).toBe(0);
   expect(activePathCount(result.player)).toBe(2);
 });
@@ -104,4 +104,31 @@ it("keeps even a tier zero unlock through a save and reslot", () => {
   const r = resolve(saved, { kind: "reactivate_path", pathId }, game.content);
   expect(r.state.player.paths[pathId]!.status).toBe("active");
   expect(practice(r.state, "glassblowing").state.drillsToday[pathId + ":practice"]).toBe(2);
+});
+
+it.each([
+  ["brewing", "mind"],
+  ["swimming", "body"],
+  ["singing", "presence"],
+  ["gardening", "spirit"],
+  ["glassblowing", "mind"],
+] as const)("pays permanent %s bonuses only at newly earned tiers from V", (activity, stat) => {
+  const pathId = "everyday_" + activity;
+  const s = practice(start(), activity).state;
+  s.player.bornYear = -8;
+  const before = s.player.stats[stat];
+  const drill = { kind: "train", pathId, drillId: "variation", stat: "mana", tierStats: { mana: 99 } };
+  Object.assign(s.player.paths[pathId]!, { tier: 3, steps: 99 });
+  const fourth = resolve(s, drill, game.content).state;
+  expect(fourth.player.paths[pathId]!.tier).toBe(4);
+  expect(fourth.player.stats).toEqual(s.player.stats);
+  fourth.player.paths[pathId]!.steps = 199;
+  const fifth = resolve(fourth, drill, game.content).state;
+  expect(fifth.player.stats).toEqual({ ...s.player.stats, [stat]: before + 0.25 });
+  const dropped = resolve(fifth, { kind: "drop_path", pathId }, game.content).state;
+  expect(dropped.player.stats).toEqual(fifth.player.stats);
+  const back = resolve(JSON.parse(JSON.stringify(dropped)), { kind: "reactivate_path", pathId }, game.content).state;
+  expect(resolve(back, drill, game.content).state.player.stats).toEqual(fifth.player.stats);
+  back.player.paths[pathId]!.steps = 399;
+  expect(resolve(back, drill, game.content).state.player.stats[stat]).toBe(before + 0.5);
 });

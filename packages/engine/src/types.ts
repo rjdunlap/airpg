@@ -57,6 +57,8 @@ export interface PathDef {
   drills: DrillDef[];
   /** Stat points granted on reaching each tier. */
   tierStats: Partial<Record<StatId, number>>;
+  /** First tier that grants the permanent stat reward. Defaults to I. */
+  statFromTier?: number;
   /** Gates to unlock the path. Basic paths with no gates unlock the first time you train them. */
   unlockGates: Gate[];
   /** Gates to ENTER a given tier (1-based). Steps are held at the threshold until they pass. */
