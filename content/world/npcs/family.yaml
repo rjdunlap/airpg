@@ -89,4 +89,4 @@ npcs:
     arc:
       - { id: bryn_1, when: { age: 5 }, beat: "Bryn takes you to the stones to 'show you the edge of the world'." }
       - { id: bryn_2, when: { age: 7, front: dimming_stones }, beat: "Bryn sees the moor thing and nobody believes her but you." }
-      - { id: bryn_3, when: { age: 10 }, beat: "Bryn leaves for Greywatch as a Warden cadet at sixteen." }
+      - { id: bryn_3, when: { age: 10 }, beat: "Bryn signs at sixteen. She asks why Mother trained two other recruits but refused to train her." }

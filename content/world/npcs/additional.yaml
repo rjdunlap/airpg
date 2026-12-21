@@ -12,7 +12,7 @@ npcs:
     romanceable: false
     training: { paths: [bellcraft, numeracy, letters, observation] }
     traits: [practical, patient, blunt, inventive]
-    voice: "Plain words, precise measurements, jokes about things that fall apart."
+    voice: "Estimates everything in planks, including the length of speeches. When worried, checks the nearest joint with a thumbnail."
     values: { merit: 3, craft: 3, wealth: -1 }
     wants: [{ id: build_works, text: "Earn a place designing public works for villages." }]
     needs: [{ id: workbench, text: "Needs help sorting a borrowed workbench after another student damages it.", status: active }]
@@ -39,7 +39,7 @@ npcs:
     romantic_openness: 45
     training: { paths: [letters, numeracy, observation] }
     traits: [inquisitive, reserved, tenacious, fair]
-    voice: "Careful sentences, dry asides, frequent requests for sources."
+    voice: "Quotes people back to themselves with devastating accuracy. Says “approximately” before a joke."
     values: { learning: 3, merit: 2, honesty: 3 }
     wants: [{ id: archive_access, text: "Publish a reliable account of the old border treaties." }]
     needs: [{ id: archive_notes, text: "Needs someone to help reconcile conflicting copies of a treaty.", status: active }]
@@ -66,7 +66,7 @@ npcs:
     romantic_openness: 55
     training: { paths: [spearwork, footing, observation, fieldcraft, herbalism] }
     traits: [quiet, competitive, loyal, stubborn]
-    voice: "Short, understated sentences with mountain expressions."
+    voice: "Names grazing ground after the family that uses it. Draws a map in whatever has been spilled on the table."
     values: { honour: 3, kin: 3, merit: 2 }
     wants: [{ id: return_home, text: "Become a surveyor who can keep new roads away from dangerous ground." }]
     needs: [{ id: missed_drills, text: "Needs a partner to catch up on drills after missing a week of studies.", status: active }]
@@ -89,7 +89,7 @@ npcs:
     romanceable: false
     training: { paths: [herbalism, observation, lamp, breath, letters, circles, wards] }
     traits: [brisk, generous, sceptical, ambitious]
-    voice: "Fast, specific questions; refuses to dress up an uncertain diagnosis."
+    voice: "Asks who has eaten before asking who is hurt. Counts her patients by the number of bowls she will need."
     values: { learning: 3, mercy: 2, contracts: 1 }
     wants: [{ id: field_medic, text: "Run a dispensary that charges frontier families fairly." }]
     needs: [{ id: specimen_book, text: "Needs help replacing examples ruined by damp.", status: active }]
@@ -131,7 +131,7 @@ npcs:
     romanceable: false
     training: { paths: [numeracy, letters, observation], prior: { numeracy: 8, letters: 6 } }
     traits: [suspicious, methodical, courteous, exacting]
-    voice: "Formal and calm, always asks for receipts and names of witnesses."
+    voice: "Asks for receipts in the gentlest voice in the room. Reads the fine print aloud even when his own office wrote it."
     values: { duty: 3, honesty: 2, merit: 1 }
     wants: [{ id: audit_report, text: "Find where patronage and fraud are distorting admissions." }]
     needs: [{ id: reconcile_receipts, text: "Needs independent corroboration of a disputed tuition entry.", status: active }]

@@ -48,6 +48,7 @@ export class Chat {
         change: row.standing - (this.startingFactions.get(row.id) ?? row.standing),
       })),
       pending: this.current.pending,
+      creations: structuredClone(this.current.creations ?? []),
     };
   }
 

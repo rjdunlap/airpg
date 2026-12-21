@@ -334,3 +334,81 @@ it("gives a companion their own company and keeps independent romance events out
   expect(dream).not.toMatch(/npc\.social_time|npc\.romance_changed/);
   memory.dispose();
 });
+
+it("grounds survey questions in public events and keeps the decision open", async () => {
+  const s = start();
+  const survey = s.schedule.find(e => e.id === "south_road_1200")!;
+  s.clock = { ...survey.at };
+  s.pending = survey.id;
+  s.player.flags.push("stones_repaired", "saltash_debt", "bell_disclosed");
+  const prompts: string[] = [];
+  const reply = await play(game, s, { text: "What did Bryn find?", revision: s.revision }, async r => {
+    prompts.push(r.data);
+    return r.tool.name === "parse" ? { intent: { kind: "free" } } : fake(r);
+  });
+  expect(prompts).toHaveLength(3);
+  for (const prompt of prompts) {
+    expect(prompt).toContain("repair record");
+    expect(prompt).toContain("creditor");
+    expect(prompt).not.toContain("bell_disclosed");
+  }
+  expect(reply.result.state.pending).toBe(survey.id);
+  expect(reply.suggestions).toContainEqual({ kind: "attend", choice: "build_bridge" });
+});
+
+it("shows a maker the rope eye and narrates a field action without resolving the survey", async () => {
+  const s = newGameFromWorld(game, { seed: 7, knack: "maker" });
+  s.pending = "south_road_1200";
+  s.clock = { ...s.schedule.find(e => e.id === s.pending)!.at };
+  const requests: string[] = [];
+  const reply = await play(game, s, { text: "Rig the rope high.", revision: 0 }, async r => {
+    requests.push(r.data);
+    return r.tool.name === "parse" ? { intent: { kind: "attend", choice: "rig_line" } } : fake(r);
+  });
+  expect(requests[0]).toContain("brass eye");
+  expect(requests[1]).toContain("A line spans the ford");
+  expect(requests[1]).not.toContain("resolvedScene");
+  expect(reply.suggestions).not.toContainEqual({ kind: "attend", choice: "rig_line" });
+  expect(reply.suggestions).toContainEqual({ kind: "attend", choice: "float_doses" });
+});
+
+it("routes an improvised use of a trained craft through the engine and never accepts a narrated result", async () => {
+  const s = start();
+  s.pending = "south_road_1200";
+  s.clock = {...s.schedule.find(e => e.id === s.pending)!.at};
+  const pathId = "everyday_weaving";
+  s.player.paths[pathId] = { ...s.player.paths.letters!, pathId, tier: 4 };
+  const requests: string[] = [];
+  const reply = await play(game, s, {text:"I weave a sling to send the case across in one throw.",revision:0}, async r => {
+    requests.push(r.data);
+    return r.tool.name === "parse" ? {intent:{kind:"attempt",target:"rush_doses",pathId, effect:"graduated"}} : fake(r);
+  });
+  expect(requests[0]).toContain("everyday_weaving");
+  expect(requests[1]).toContain("field_attempt");
+  expect(reply.result.state.pending).toBe(s.pending);
+  expect(reply.result.state.player.flags).not.toContain("graduated");
+  expect(reply.suggestions.some(i => i.kind === "attempt")).toBe(false);
+});
+
+it("keeps a named project across turns and exposes the newly available approach", async () => {
+  const s = start();
+  s.pending = "south_road_1200";
+  s.clock = {...s.schedule.find(e => e.id === s.pending)!.at};
+  s.player.age = 16;
+  const intent = {kind:"improvise", purpose:"tool", pathId:"letters", title:"signal cards"};
+  const create: Model = async r => r.tool.name === "parse" ? {intent} : fake(r);
+  await expect(play(game, s, {text:"I look at the ford.",revision:0}, create)).rejects.toThrow(/project name/);
+  const built = await play(game, s, {text:"I draw signal cards to coordinate the two banks.",revision:0}, create);
+  expect(built.creations[0]?.title).toBe("signal cards");
+  const use = {kind:"attempt", target:"rush_doses", pathId:"letters", workId:"work_0"};
+  expect(built.suggestions).toContainEqual(use);
+  const prompts: string[] = [];
+  const second = await play(game, built.result.state, {text:"Use the signal cards to send the doses.",revision:1}, async r => {
+    prompts.push(r.data);
+    return r.tool.name === "parse" ? {intent:use} : fake(r);
+  });
+  expect(prompts[0]).toContain("work_0");
+  expect(prompts[1]).toContain("usedPreparation");
+  expect(second.creations).toEqual([]);
+  expect(second.result.state.pending).toBe(s.pending);
+});

@@ -28,6 +28,7 @@ export function card(world: World, s: GameState, id: string) {
     name,
     traits,
     voice,
+    sharedProject: s.creations?.find(w => w.npcId === id)?.title,
     stage: bond?.stage ?? "stranger",
     ...(company.length ? { regularCompany: company } : {}),
     reasons: bond?.modifiers.slice(-3).map((m) => m.label),

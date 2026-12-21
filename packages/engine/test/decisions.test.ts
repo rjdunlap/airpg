@@ -74,3 +74,79 @@ it("carries childhood investigation, correspondence and census outcomes forward"
   expect(choose(scene("courier_1194"), "carry_letters").bonds.rhodri_iskarsson!.axes.trust).toBeGreaterThan(0);
   expect(choose(scene("choir_census_1196"), "offer_kindness").player.flags).toContain("echo_kindness");
 });
+
+it("allows questions during a decision without taking time or settling it", () => {
+  const s = scene("spring_census_1188");
+  const answer = resolve(s, { kind: "free", description: "I point at the pen. What is she writing?" }, game.content);
+  expect(answer.refusal).toBeUndefined();
+  expect(answer.state.pending).toBe(s.pending);
+  expect(answer.state.clock).toEqual(s.clock);
+  expect(answer.state.player).toEqual(s.player);
+  expect(answer.state.bonds).toEqual(s.bonds);
+  expect(choose(answer.state, "tell_ilse").player.flags).toContain("glass_smudged");
+});
+
+it("lets trained keepers delegate the watch and carry proof to the survey", () => {
+  const fair = scene("midsun_fair_harrowgate");
+  expect(choose(fair, "lend_mirror").pending).toBe(fair.pending);
+  fair.player.paths.bellcraft = { ...fair.player.paths.letters!, pathId: "bellcraft", tier: 2 };
+  const split = choose(fair, "lend_mirror");
+  expect(split.player.flags).toEqual(expect.arrayContaining(["stones_repaired", "met_imogen"]));
+  expect(choose(scene("south_road_1200"), "build_bridge").pending).toBe("south_road_1200");
+  const road = choose(scene("south_road_1200", split.player.flags), "build_bridge");
+  expect(road.player.flags).toContain("build_bridge");
+  expect(road.bonds.maren_wick!.axes.trust).toBe(5);
+  expect(choose(scene("concord_1201", road.player.flags), "seal_names").bonds.elsbeth_renn!.axes.trust).toBe(5);
+});
+
+it("keeps the library theft independent of a lead on the Fenwicks", () => {
+  for (const choice of ["bell_disclosed", "send_method", "keep_page"]) {
+    const s = choose(scene("tower_log_1197"), choice);
+    s.schedule = [];
+    s.clock.year = 13;
+    const later = resolve(s, { kind: "routine", weeks: 1, week: ["rest"] }, game.content).state;
+    expect(later.offscreen!.fronts.missing_fragments).toBe(1);
+    expect(later.offscreen!.fronts.unclosed_hour).toBe(choice === "bell_disclosed" ? 3 : 2);
+  }
+});
+
+it("lets two preparations change the stakes without advancing past the survey", () => {
+  const s = scene("south_road_1200");
+  const line = choose(s, "rig_line");
+  expect(line.pending).toBe(s.pending);
+  expect(line.clock).toEqual(s.clock);
+  expect(line.log.at(-1)?.type).toBe("survey_action");
+  expect(choose(line, "rig_line").player.flags).toEqual(line.player.flags);
+  const sent = choose(line, "float_doses");
+  expect(sent.player.flags).toContain("doses_delivered");
+  expect(choose(sent, "compare_clocks").player.flags).not.toContain("compare_clocks");
+  const closed = choose(sent, "close_ford");
+  expect(closed.pending).toBeUndefined();
+  expect(closed.bonds.vera_mallin!.axes.trust).toBe(5);
+  expect(choose(s, "close_ford").bonds.vera_mallin!.axes.trust).toBe(-3);
+});
+
+it("allows a failed delivery to produce evidence but never retroactive delivery", () => {
+  const s = scene("south_road_1200");
+  expect(choose(s, "recover_case").player.flags).not.toContain("recover_case");
+  const loose = choose(s, "float_doses");
+  expect(choose(loose, "rig_line").player.flags).not.toContain("rig_line");
+  const bridge = choose(choose(loose, "recover_case"), "build_bridge");
+  expect(bridge.player.flags).toContain("build_bridge");
+  expect(bridge.player.flags).not.toContain("doses_delivered");
+  expect(bridge.bonds.vera_mallin!.axes.trust).toBe(-3);
+});
+
+it("gives untrained students a way to document drift and carries the easement to the hearing", () => {
+  const work = choose(choose(scene("south_road_1200"), "compare_clocks"), "seek_easement");
+  expect(choose(work, "build_bridge").player.flags).toContain("build_bridge");
+  const road = choose(work, "stake_detour");
+  expect(road.bonds.finn_torran!.axes.trust).toBe(4);
+  const hearing = scene("concord_1201", road.player.flags);
+  hearing.bonds = road.bonds;
+  // The original favour decays between terms, so inspect the new modifier directly.
+  const published = choose(hearing, "publish_names").bonds.finn_torran!;
+  const sealed = choose(hearing, "seal_names").bonds.finn_torran!;
+  expect(published.modifiers).toHaveLength(sealed.modifiers.length + 1);
+  expect(published.modifiers.at(-1)?.changes.trust).toBe(-5);
+});

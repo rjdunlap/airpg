@@ -6,7 +6,7 @@ This is the readable version of the canon in [`content/world/`](../../content/wo
 
 The setting is original. It borrows *structure* from Ellake's *Gifted* (a reborn soul growing up slowly in a frontier home, earned path progression, a secret worth hiding) and from OOC's *Lumencia Academy* (an academy between rival powers, romance and companion relationships, and the world and narrative structure). No names, places or text are taken from either.
 
-How the player enters this world is in [`OPENING.md`](OPENING.md).
+See [the opening](OPENING.md) and [running a player-led adventure](ADVENTURES.md).
 
 ---
 
@@ -16,7 +16,7 @@ Three hundred years ago the sorcerer-kings of Sareth tried to stop time and rule
 
 The lands to the north survived by hanging bells. Rung on the hour by sworn keepers, the bells hold time steady against the Hollow's drift. Three nations now share the lake country, and their children study side by side at **Thornwall**, an academy of arms and arts built inside the fortress where their last war ended.
 
-You are one of the rare souls that arrive *between the bells*. You died somewhere else and woke as a newborn in **Lowbell**, a frontier village a day's ride from the Hollow, the bell-keeper's second child. You carry an adult's memories, you can read your own soul's Tally as plainly as print, and you are exactly what two very different groups have spent three centuries looking for.
+You are one of the rare souls that arrive *between the bells*. You died somewhere else and woke as a newborn in **Lowbell**, a frontier village a day's ride from the Hollow, the bell-keeper's second child. You carry an adult's memories, you can bring adult experience to the Tally all four-year-olds learn to read, and you are exactly what two very different groups have spent three centuries looking for.
 
 **Tone.** Slow, grounded growth: a child is a child, and years pass before power does. Cozy frontier slice of life with a cold edge to the south. Political and personal stakes over spectacle. People have lives that aren't about you.
 
@@ -178,13 +178,13 @@ Planned future (happens unless the player changes it): the king falls ill (1191)
 
 Dungeon World fronts, ticked weekly by the engine (DESIGN.md §4).
 
-- **The Unclosed Hour** (campaign). The Last Court, the Hollow's creep and the Quiet Choir, all converging on the same kind of soul. Portents: stones flicker across the March (begun) → a Listener assigned to the March census → the Court learns a bell stopped in the south in 1184 → Thornwall's Sarethi fragments go missing → the Court finds the keystone. *Will anyone learn what you are before you choose to tell them?*
+- **The Unclosed Hour** (campaign). The Last Court, the Hollow's creep and the Quiet Choir, all converging on the same kind of soul. The Choir listens at the census. The Court can trace the Fenwicks only if the dated page enters the register. **The empty shelf** tracks the theft of Thornwall’s Sarethi fragments independently. *Will anyone learn what you are before you choose to tell them?*
 - **The Dimming Stones** (childhood adventure). Lowbell's wards are failing one stone at a time, and something on the moor is testing the fence. *Does the child's presence have anything to do with it?*
 - **The Writ of Merit** (campaign). The houses and the banks against the Crown's merit students. *Will a commoner from Lowbell be allowed to sit the entrance trial at all?*
 
 ## 9. People
 
-Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, wants, needs, fears, boundaries, likes, secrets, ties, arc beats), are in [`content/world/npcs/`](../../content/world/npcs/). Each companion candidate also has a short **childhood** note, because you'll meet most of them as children.
+Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, wants, needs, fears, boundaries, likes, secrets, ties, arc beats), are in [`content/world/npcs/`](../../content/world/npcs/). Each companion candidate also has a short **childhood** note, because you can meet most of them as children.
 
 ### Family (Lowbell)
 
@@ -195,7 +195,7 @@ Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, w
 ### Lowbell
 
 - **Sister Ilse Varrow**, Lamp sister. Kind, exacting, curious, keeps her own counsel. Teaches letters on Lampday, renews the stones. At your first Census she will see a second line in your soul resonance. *Later a Wards instructor at Thornwall.* Witness for Letters and Wards; won't teach wards to a child who lied to her.
-- **Maud Tenney**, landlady of the Crossed Keys. The village rumour hub: anything Maud knows, Lowbell knows in two days.
+- **Maud Tenney**, landlady of the Crossed Keys. Sworn relief keeper. Ordinary gossip travels in two days. Tower business stays in the tower.
 - **Sergeant Ada Pike** (Wardens' post) and **Steward Corwin** (Aubrecht's rent collector), minor.
 
 ### Companion candidates (your age-mates)
@@ -206,8 +206,8 @@ All born 1183–1185, so they enter Thornwall around the same time as you. **Rel
 |---|---|---|---|
 | **Tamsin Reed** (b. 1183) | Miller's daughter; later a Swordsmanship scholarship student | A commoner who can't afford to fail, and won't pretend otherwise | Next door. Challenges you to a race at five, cheats, admits it. |
 | **Corisande Aubrecht** (b. 1184) | The count's daughter; later the face of the old houses at Thornwall | Raised to outdo her brothers and reminded daily that she doesn't | Age four: the count's retinue stops in Lowbell and she gets stuck in the millpond. |
-| **Imogen Saltash** (b. 1185) | Youngest of the Saltash bank; later a Aether Shaping prodigy | A bored genius looking for something she can't price | Age eight, Midsun Fair at Harrowgate: she notices you counting too fast for your age. |
-| **Rhodri Iskarsson** (b. 1184) | Son of a Kaer Vael hold-chief, fostered with the Marchwardens | A cheerful mountain giant who laughs at everything except oaths, and who is, under the treaty, a hostage | Age nine, through Bryn at Greywatch. |
+| **Imogen Saltash** (b. 1185) | Youngest of the Saltash bank; later a Aether Shaping prodigy | A bored genius looking for something she can't price | At eight if you go to the fair, otherwise at Thornwall. |
+| **Rhodri Iskarsson** (b. 1184) | Son of a Kaer Vael hold-chief, fostered with the Marchwardens | A cheerful mountain giant who laughs at everything except oaths, and who is, under the treaty, a hostage | Fostered at nine. Bryn brings him to Lowbell for Harvest Home at ten. |
 | **Aveline Marsh** (b. 1183) | Foundling raised by the Quiet Choir, a Listener in training | Trained since infancy to hear souls like yours, and sent to find them | Age twelve, the Choir's census at Harrowgate. She stops dead beside you, then walks on. *She doesn't report you, and doesn't know why.* |
 
 Additional classmates represent the wider curriculum.

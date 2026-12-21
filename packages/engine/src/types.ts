@@ -120,7 +120,7 @@ export interface ScheduledEvent {
   id: string;
   name: string;
   at: Clock;
-  /** A blocking event stops time: every action but "attend" is refused until it is attended. */
+  /** A blocking event stops time: decisions allow free conversation until attended. */
   blocking: boolean;
   choices?: string[];
   /** An exam: attending rolls d20 + stat/10 against dc. Failing schedules nothing; retakes are their own events. */
@@ -155,6 +155,8 @@ export interface GameState {
   fired: string[];
   /** A blocking event that has been reached and not yet attended. */
   pending?: string;
+  creations?: import("./projects.js").Creation[];
+  projectActions?: Record<string, number>;
   practice: Record<string, PracticeStat>;
   offscreen?: import("./worldTick.js").Offscreen;
   bonds: Record<string, import("./relationships.js").Bond>;
@@ -169,7 +171,7 @@ export type RoutineSlot = { pathId: string; drillId: string } | "rest" | "class_
  * There is deliberately no "outcome" field: players declare intent, never results.
  */
 export type Intent =
-  | { kind: "train"; pathId: string; drillId: string; intensity?: "normal" | "hard" }
+  | { kind: "train"; pathId: string; drillId: string; intensity?: "normal" | "hard"; workId?: string }
   | { kind: "montage"; pathId: string; drillId: string; slots: number }
   | { kind: "rest" }
   | { kind: "breakthrough"; pathId: string }
@@ -180,6 +182,8 @@ export type Intent =
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend"; choice?: string }
+  | { kind: "attempt"; target: string; pathId: string; workId?: string }
+  | { kind: "improvise"; title: string; pathId: string; purpose: import("./projects.js").ProjectKind; npcId?: string; workId?: string }
   | { kind: "choose_class"; classId: string }
   | { kind: "work" | "merit_service"; taskId: string }
   | { kind: "buy"; itemId: string }

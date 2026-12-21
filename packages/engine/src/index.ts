@@ -1,4 +1,5 @@
 export * from "./types.js";
+export { portable, type Creation, type ProjectKind } from "./projects.js";
 export * from "./rng.js";
 export * from "./progression.js";
 export { classOptions, CLASS_MIN_AGE, CLASS_DAILY_STEPS, type ClassDef, type ClassProgress } from "./classPaths.js";
@@ -8,6 +9,7 @@ export * from "./engine.js";
 export * from "./proposals.js";
 export * from "./world.js";
 export { options as beatOptions } from "./decisions.js";
+export { encounterView, surveyDaylight, winterProject, independentProjects } from "./encounters.js";
 export { reachable, VISITS, type Bond, type Visit } from "./relationships.js";
 export { activityId, everydayPath, pathLibrary } from "./everyday.js";
 
