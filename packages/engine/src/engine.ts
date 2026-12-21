@@ -1,3 +1,4 @@
+import { classOptions, chooseClass, progressClass } from "./classPaths.js";
 import { lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
 import { decide, options, finishRepairs } from "./decisions.js";
@@ -107,6 +108,9 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
   const o = raw as Record<string, unknown>;
   const kind = o.kind;
   switch (kind) {
+    case "choose_class":
+      if (!isStr(o.classId)) return { error: "choose_class needs classId" };
+      return { intent: { kind, classId: o.classId } };
     case "practice":
       if (!isStr(o.activity) || !activityId(o.activity)) return { error: "Expected a simple activity, such as brewing" };
       return { intent: { kind, activity: o.activity } };
@@ -123,11 +127,11 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       }
       const week: RoutineSlot[] = [];
       for (const w of o.week as unknown[]) {
-        if (w === "rest") week.push("rest");
+        if (w === "rest" || w === "class_work") week.push(w);
         else if (w && typeof w === "object" && isStr((w as Record<string, unknown>).pathId) && isStr((w as Record<string, unknown>).drillId)) {
           const x = w as { pathId: string; drillId: string };
           week.push({ pathId: x.pathId, drillId: x.drillId });
-        } else return { error: "each routine slot is \"rest\" or {pathId, drillId}" };
+        } else return { error: "each routine slot is \"rest\", \"class_work\", or {pathId, drillId}" };
       }
       return { intent: { kind, week, weeks: o.weeks } };
     }
@@ -152,6 +156,7 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       if (o.choice !== undefined && !isStr(o.choice)) return {error:"Invalid choice"};
       return {intent:{kind, choice:o.choice as string|undefined}};
     case "rest":
+    case "class_work":
       return { intent: { kind } };
     default:
       return { error: `unknown intent kind ${JSON.stringify(kind)?.slice(0, 40)}` };
@@ -276,6 +281,10 @@ class Turn {
         if (p.status === "active" && p.steps >= tierThreshold(content.paths[p.pathId]!,p.tier+1)) local.climb(content.paths[p.pathId]!);
       }
       if (clock.slot === 0 && !assessment) {
+        const offers = classOptions(c, content, clock);
+        // NPCs prefer a calling supported by their first-listed specialty.
+        const preferred = plan.map(id => offers.find(def => def.qualifyingPaths.some(g => g.pathId === id))).find(Boolean);
+        if (preferred) chooseClass(c, content, clock, preferred.id, local.emit.bind(local));
         c.effort = DAILY_EFFORT;
         const next = lesson(c,plan,content,clock);
         if (next) {
@@ -573,16 +582,18 @@ class Turn {
       const steps = Math.floor(work + 1e-10);
       if (work - steps > 1e-10) progress.work = work - steps;
       else delete progress.work;
-      return { path, drill, key, repeats, steps, quality: earned.quality };
+      return { path, drill, key, repeats, steps, quality: earned.quality, tierBefore: tier };
     });
     this.player.effort -= cost;
-    for (const { path, drill, key, repeats, steps, quality } of awards) {
+    for (const { path, drill, key, repeats, steps, quality, tierBefore } of awards) {
       this.s.drillsToday[key] = repeats + 1;
       if (hybrid && steps === 0) continue;
       this.recordPractice(path.id, drill.id);
       this.emit("training", { pathId: path.id, drillId: drill.id, roll, quality, repeatsToday: repeats,
         hard, steps, slot: DAY_SLOTS[this.s.clock.slot], ...(hybrid ? { hybrid: hybrid.id } : {}) });
       this.addSteps(path, steps, "training:" + drill.id);
+      if (steps > 0 && tierBefore - drill.designTier < 3)
+        progressClass(this.player, this.content, this.s.clock, path.id, this.emit.bind(this));
     }
     const injured = hard && this.chance(HARD_INJURY_CHANCE);
     this.spendSlots(1);
@@ -625,6 +636,21 @@ class Turn {
     return { state: this.s, events: this.events };
   }
 
+  classWork(): TrainRefusal | undefined {
+    const progress = this.player.classPath;
+    const def = this.content.classPaths?.find(entry => entry.id === progress?.classId);
+    if (!def || !progress || (progress.rank === "adept" && progress.tier === 10))
+      return { reason: "You have no unfinished Class Path.", costsTime: false };
+    if (progress.lastPracticeDay === Math.floor(toSlotIndex(this.s.clock) / 3))
+      return { reason: "Your Class Path has already earned its steps today.", costsTime: false };
+    if (this.player.injuredSlots > 0 || this.player.effort < 1)
+      return { reason: "Rest before doing your Class duties.", costsTime: true };
+    this.player.effort--;
+    this.emit("class_duty", { classId: def.id, duty: def.duty });
+    progressClass(this.player, this.content, this.s.clock, undefined, this.emit.bind(this));
+    this.spendSlots(1);
+  }
+
   /** A batched season: the same per-slot transition as manual play, stopping at blocking events. */
   routine(week: RoutineSlot[], weeks: number): TurnResult {
     if (weeks < 1 || weeks > MAX_ROUTINE_WEEKS) return this.refuse(`A routine covers 1-${MAX_ROUTINE_WEEKS} weeks.`, false);
@@ -632,6 +658,7 @@ class Turn {
     const aligned = week.length === 21;
     const skipped: Record<string, number> = {};
     let trained = 0;
+    let classDuties = 0;
     let discovered = 0;
     let rested = 0;
     let used = 0;
@@ -646,8 +673,11 @@ class Turn {
       const entry = week[aligned ? this.s.clock.day * 3 + this.s.clock.slot : used % week.length]!;
       let rest = (this.content.world && !manualTally(this.s)) || entry === "rest" || this.player.effort < 1 || this.player.injuredSlots > 0;
       if (!rest && entry !== "rest") {
-        const why = this.train(entry.pathId, entry.drillId, false);
-        if (!why) trained++;
+        const why = entry === "class_work" ? this.classWork() : this.train(entry.pathId, entry.drillId, false);
+        if (!why) {
+          if (entry === "class_work") classDuties++;
+          else trained++;
+        }
         else if (why === "discovered") discovered++;
         else {
           skipped[why.reason] = (skipped[why.reason] ?? 0) + 1;
@@ -662,7 +692,7 @@ class Turn {
       }
       used++;
     }
-    this.emit("routine_end", { slotsUsed: used, trained, discovered, rested, skipped, stopReason });
+    this.emit("routine_end", { slotsUsed: used, trained, discovered, rested, skipped, stopReason, ...(classDuties ? { classDuties } : {}) });
     return { state: this.s, events: this.events };
   }
 }
@@ -712,6 +742,15 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     return t.refuse("The Tally is still hidden. Childhood practice happens on its own.", false);
 
   switch (intent.kind) {
+    case "choose_class": {
+      if (!chooseClass(c, content, s.clock, intent.classId, t.emit.bind(t)))
+        return t.refuse("That Class Path is unavailable.", false);
+      return { state: s, events: t.events };
+    }
+    case "class_work": {
+      const why = t.classWork();
+      return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+    }
     case "practice": {
       const pathId = activityId(intent.activity)!;
       const why = t.train(pathId, activityDrill(intent.activity)!, false, true);

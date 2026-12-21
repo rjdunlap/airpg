@@ -149,6 +149,7 @@ export interface Content {
   /** "name@version". Saves record it; resolve() refuses a save made with a different ruleset. */
   id: string;
   paths: Record<string, PathDef>;
+  classPaths?: import("./classPaths.js").ClassDef[];
   achievements: AchievementDef[];
   hybrids?: { id: string; name: string; parts: { pathId: string; drillId: string }[] }[];
   world?: import("./world.js").World;

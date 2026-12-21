@@ -358,6 +358,27 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     paths[id] = def;
   }
 
+  const classPaths: NonNullable<Content["classPaths"]> = [];
+  const classIds = new Set<string>();
+  if (raw.paths.classes !== undefined && !Array.isArray(raw.paths.classes)) err("classes must be a list");
+  for (const entry of arr(raw.paths.classes)) {
+    const id = str(entry?.id);
+    const name = str(entry?.name);
+    const duty = str(entry?.duty);
+    const qualifyingPaths = arr(entry?.qualifyingPaths).map(gate => ({
+      pathId: String(gate?.pathId), minTier: Number(gate?.minTier),
+    }));
+    if (!id || !/^class_[a-z_]+$/.test(id) || pathIds.has(id) || classIds.has(id) || !name || !duty?.trim() ||
+        !qualifyingPaths.length || new Set(qualifyingPaths.map(g => g.pathId)).size !== qualifyingPaths.length ||
+        qualifyingPaths.some(g => !Object.hasOwn(paths, g.pathId) || paths[g.pathId]!.category === "elite" ||
+          !isInt(g.minTier) || g.minTier < 1 || g.minTier > maxTier(paths[g.pathId]!))) {
+      err("Invalid Class Path " + id);
+      continue;
+    }
+    classIds.add(id);
+    classPaths.push({ id, name, duty, qualifyingPaths });
+  }
+
   const hybrids: NonNullable<Content["hybrids"]> = [];
   for (const h of arr(raw.paths.hybrids)) {
     const id = str(h.id);
@@ -651,7 +672,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     raw,
   };
   const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
-  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids }, errors };
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids, classPaths }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */

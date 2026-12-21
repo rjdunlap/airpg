@@ -69,7 +69,7 @@ Status header in childhood: `Age 4 · Firstbell morning, Week 1 of Seedtide, 118
 
 ## 5. Magic: how the world explains the engine
 
-Every soul keeps a **Tally**: a record of what it has truly practised. Practice etches **steps** along a **path**; enough steps carry you to a **threshold**. Most people only feel their Tally as instinct. Trained readers see someone's Tally through a **Tally glass**, by touch. Nobody can write to a Tally but the soul itself.
+Every soul keeps a **Tally**: a record of what it has truly practised. Practice etches **steps** along a **path**; enough steps carry you to a **threshold**. Children feel their Tally as instinct until they learn to read it at four. Every Tally is private. A **Tally glass** detects soul echoes by touch. Teachers and peers judge ability through observable performance or voluntary disclosure. Nobody can write to a Tally but the soul itself.
 
 Every engine rule has an in-world reason, so the narrator never has to explain a mechanic as a game rule:
 
@@ -111,6 +111,8 @@ Balance, Numeracy, Observation, Herbalism and Footwork have dedicated childhood 
 | **Wards** | rare, advanced (5 tiers) | Circles 5 and Spirit 25; III needs Ilse | Kept by the Order of the Lamp: boundary stones, bell-wards, shields |
 | **Hourglass** | legendary, elite (3 tiers) | Blade 8, Circles 8, *Dual Foundations*, age 15, and Master Dask's approval, which he gives only to someone who told him the truth about what they are | Time-working. Heresy without a Lampfaith licence. |
 
+At twelve, a soul can choose a Class shaped by its existing Paths. Marchguards, circlewrights, lampkeepers, clockwrights, heathscouts and clerks are the first available professions. Each Class has its own place in the Tally alongside the ten active Paths.
+
 **Marks** so far: *First Steps, Again*; *A Whole Sentence*; *The Count Holds*; *Dawn Habit*; *Keeper's Hands*; *First Light*; *Iron Routine*; *Dual Foundations*.
 
 ### The Unmoored
@@ -118,10 +120,10 @@ Balance, Numeracy, Observation, Herbalism and Footwork have dedicated childhood 
 A soul that died in another world and was born again here. The Unmoored:
 
 - keep fragments or all of a past life;
-- see their own Tally plainly, without a glass (the player's one real advantage is *information*, not power);
+- bring adult memories and understanding to their own Tally once it becomes readable at four;
 - lean toward the Hourglass, which can only open at Thornwall under Master Dask;
 - have a weak Anchor (low starting Spirit), which matters near the Hollow;
-- show a faint **second line** under their Tally when read through a glass, like an echo.
+- show a faint **second line** when a glass examines their soul resonance, like an echo.
 
 What people believe: to most, the Unmoored are a sermon and a folk tale. The **Lampfaith** says they slipped between the bells. The **Quiet Choir** says they caused the Sundering and must be kept silent. The **Last Court** says one of them is the key that would finish the working.
 
@@ -196,7 +198,7 @@ Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, w
 
 ### Lowbell
 
-- **Sister Ilse Varrow**, Lamp sister. Kind, exacting, curious, keeps her own counsel. Teaches letters on Lampday, renews the stones. At your first Census she will see the second line under your Tally. *Later a Wards instructor at Thornwall.* Witness for Letters and Wards; won't teach wards to a child who lied to her.
+- **Sister Ilse Varrow**, Lamp sister. Kind, exacting, curious, keeps her own counsel. Teaches letters on Lampday, renews the stones. At your first Census she will see a second line in your soul resonance. *Later a Wards instructor at Thornwall.* Witness for Letters and Wards; won't teach wards to a child who lied to her.
 - **Maud Tenney**, landlady of the Crossed Keys. The village rumour hub: anything Maud knows, Lowbell knows in two days.
 - **Sergeant Ada Pike** (Wardens' post) and **Steward Corwin** (Aubrecht's rent collector), minor.
 

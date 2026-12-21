@@ -375,3 +375,30 @@ hybrids:
   - id: guard_changes
     name: "Match a changing guard along the beam"
     parts: [{pathId: balance, drillId: application}, {pathId: footwork, drillId: application}]
+
+# Class Paths use a dedicated slot. Any earned qualifying tier can open an option.
+classes:
+  - id: class_marchguard
+    name: Marchguard
+    duty: Rehearse defensive formations and check the patrol equipment
+    qualifyingPaths: [{ pathId: blade, minTier: 3 }, { pathId: footwork, minTier: 5 }, { pathId: vanguard, minTier: 1 }]
+  - id: class_circlewright
+    name: Circlewright
+    duty: Draft and test a safe spell diagram
+    qualifyingPaths: [{ pathId: circles, minTier: 3 }, { pathId: breath, minTier: 5 }]
+  - id: class_lampkeeper
+    name: Lampkeeper
+    duty: Inspect and maintain the lamps and boundary wards
+    qualifyingPaths: [{ pathId: lamp, minTier: 4 }, { pathId: wards, minTier: 1 }]
+  - id: class_clockwright
+    name: Clockwright
+    duty: Clean, calibrate and log the bell mechanism
+    qualifyingPaths: [{ pathId: bellcraft, minTier: 4 }]
+  - id: class_heathscout
+    name: Heathscout
+    duty: Map a route and record changes in weather and terrain
+    qualifyingPaths: [{ pathId: observation, minTier: 5 }, { pathId: herbalism, minTier: 5 }, { pathId: fieldcraft, minTier: 1 }]
+  - id: class_clerk
+    name: Clerk
+    duty: Reconcile records, transcribe instructions and check the accounts
+    qualifyingPaths: [{ pathId: letters, minTier: 5 }, { pathId: numeracy, minTier: 5 }]

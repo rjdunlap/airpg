@@ -42,6 +42,8 @@ it("graduates independent specialists even when the player never trains", () => 
     expect(c.examsPassed).toContain(path + "_midterm");
     expect(c.paths[path]!.tier).toBeGreaterThanOrEqual(6);
     expect(activePathCount(c)).toBeLessThanOrEqual(10);
+    expect(c.classPath?.classId).toBe(path === "blade" ? "class_marchguard" : "class_circlewright");
+    expect(c.classPath!.steps).toBeGreaterThan(0);
   }
   for (const id of ["aveline_marsh", "rhodri_iskarsson"]) {
     const c = last[id]!.character;

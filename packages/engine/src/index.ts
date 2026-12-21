@@ -1,6 +1,7 @@
 export * from "./types.js";
 export * from "./rng.js";
 export * from "./progression.js";
+export { classOptions, CLASS_MIN_AGE, CLASS_DAILY_STEPS, type ClassDef, type ClassProgress } from "./classPaths.js";
 export * from "./calendar.js";
 export * from "./content.js";
 export * from "./engine.js";

@@ -77,7 +77,7 @@ The engine schedules these as story beats. Blocking beats stop a training montag
 
 | When | Beat | What's at stake |
 |---|---|---|
-| Seedtide wk 3 | **The Spring Census** | Sister Ilse reads every child's Tally with her glass. Yours shows a faint second line. What she does depends on how you've behaved for three weeks. |
+| Seedtide wk 3 | **The Spring Census** | Sister Ilse checks every child's soul for echoes with her glass. Yours shows a faint second line. What she does depends on how you've behaved for three weeks. |
 | Suntide wk 2 | **The Count's progress** | House Aubrecht's retinue stops in Lowbell. Corisande, four, gets stuck in the millpond. Tamsin laughs. First meeting with two companions and the family that owns your village. |
 | Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Blade instructor), comes to supper. He watches you fall off the fence and get up, and says nothing. |
 | Frosttide wk 12 | **The first Long Night** | Bells all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see it. The Dimming Stones front begins. |

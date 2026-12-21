@@ -7,7 +7,7 @@ npcs:
     station: clergy
     home: lowbell
     factions: [lampfaith]
-    hook: "A kind, sharp-eyed sister who read your Tally at your first Census, saw a second line under it, and hasn't decided what to do about it."
+    hook: "A kind, sharp-eyed sister who checked your soul with a glass at your first Census, saw a second line, and hasn't decided what to do about it."
     traits: [kind, exacting, devout, curious, keeps her own counsel]
     voice: "Gentle questions that corner you. Quotes scripture, then a joke about it. Never raises her voice."
     facets: { warmth: 70, candor: 25, guardedness: 75 }
@@ -33,7 +33,7 @@ npcs:
     mentor_for: [letters, lamp, wards]
     mentor_criteria: "Letters: when you can recite the Hours prayer (Letters tier III). Lamp: after a season of service. Wards: never for someone who has lied to her; otherwise at Respected."
     arc:
-      - { id: ilse_1, when: { event: spring_census_1188 }, beat: "Reads your Tally with the glass. Pauses. Writes something. Smiles too brightly." }
+      - { id: ilse_1, when: { event: spring_census_1188 }, beat: "Checks your soul with the glass. Pauses. Writes something. Smiles too brightly." }
       - { id: ilse_2, when: { stage: friendly }, beat: "Lets you hold the warding chalk while she renews a stone." }
       - { id: ilse_3, when: { stage: friend, front: dimming_stones }, beat: "Asks you, very quietly, whether you can see the stones' light when nobody else can." }
 

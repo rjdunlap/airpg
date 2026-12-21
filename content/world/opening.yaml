@@ -133,7 +133,7 @@ beats:
       text: "The night before you are counted four, you burn with fever while the bells ring. When it breaks, you remember everything." }
   - { id: spring_census_1188, choices: [protect_secret, tell_ilse], name: "The Spring Census", at: { year: 1, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: lamp_shrine,
       cast: [sister_ilse, hesper_fenwick, bryn_fenwick, tamsin_reed],
-      text: "Sister Ilse counts the village children and reads each Tally with her glass. Yours shows a faint second line. What she writes in the register is decided at this beat by how you've behaved so far; it is not canon until then." }
+      text: "Sister Ilse counts the village children and checks each child's soul for echoes with her glass. Yours shows a faint second line. What she writes in the register is decided at this beat by how you've behaved so far; it is not canon until then." }
   - { id: aubrecht_progress_1188, name: "The Count's progress", at: { year: 1, term: 2, week: 2, day: 4, slot: 1 }, blocking: true, location: green,
       cast: [corisande_aubrecht, tamsin_reed, bryn_fenwick, steward_corwin, count_aubrecht],
       text: "Count Aubrecht's retinue stops on its tour of the March. His daughter Corisande, four, wanders off and gets stuck in the millpond. Tamsin laughs." }

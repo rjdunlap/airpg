@@ -86,6 +86,8 @@ export interface Character {
   skillSeeds: number;
   seeds: { pathId: string; grade: "minor" | "lesser" | "greater" }[];
   paths: Record<string, PathProgress>;
+  /** A separate career Path, outside the ten ordinary slots. */
+  classPath?: import("./classPaths.js").ClassProgress;
   achievements: string[];
   examsPassed: string[];
   mentorApprovals: string[]; // "npcId:pathId"
@@ -153,7 +155,7 @@ export interface GameState {
 }
 
 /** One slot of a weekly routine: train a drill, or rest. */
-export type RoutineSlot = { pathId: string; drillId: string } | "rest";
+export type RoutineSlot = { pathId: string; drillId: string } | "rest" | "class_work";
 
 /**
  * What the player is trying to do, as parsed from free text by a small model.
@@ -171,6 +173,8 @@ export type Intent =
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend"; choice?: string }
+  | { kind: "choose_class"; classId: string }
+  | { kind: "class_work" }
   | { kind: "practice"; activity: string }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };

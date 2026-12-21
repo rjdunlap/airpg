@@ -3,7 +3,7 @@
 # and Lumencia Academy (academy of arms and arts, status header), with no names or text copied.
 id: bellreach
 name: The Bellreach
-canon_version: 3
+canon_version: 4
 tagline: "Every hour is rung. Some souls arrive between the bells."
 
 premise: >
@@ -57,7 +57,7 @@ calendar:
     - { name: evening,   bell: "Vesper bell" }
   festivals:
     - { id: ringing_day, name: Ringing Day, at: { term: 1, week: 1, day: 0 }, note: "New Year. Every bell rings at once; everyone turns a year older." }
-    - { id: spring_census, name: The Spring Census, at: { term: 1, week: 3, day: 3 }, note: "Lampfaith sisters count every child under twelve and read their Tally with a glass. Older children may serve as clerks." }
+    - { id: spring_census, name: The Spring Census, at: { term: 1, week: 3, day: 3 }, note: "Lampfaith sisters count every child under twelve and check for echoes with a glass. Older children may serve as clerks." }
     - { id: midsun_fair, name: Midsun Fair, at: { term: 2, week: 6, day: 4 }, note: "Fairs, contests, merit trials in county towns." }
     - { id: harvest_home, name: Harvest Home, at: { term: 3, week: 4, day: 5 }, note: "Feast; debts settled." }
     - { id: long_night, name: The Long Night, at: { term: 3, week: 12, day: 6 }, note: "Remembrance of the Sundering. Bells ring all night; nobody sleeps alone." }
@@ -67,12 +67,13 @@ magic:
   summary: >
     Every living soul keeps a Tally: a record of what it has truly practised. Practice etches
     steps along a path; enough steps carry you over a threshold into a new tier. Most people
-    only feel their Tally as instinct ("my hands know this now"). Trained readers can see
-    another's Tally through a Tally glass, by touch. Nobody can write to it but the soul itself.
+    only feel their Tally as instinct ("my hands know this now") before learning to read it at four.
+    A Tally is private to its owner. A Tally glass detects echoes in the soul by touch,
+    but reveals no Paths, stats, Marks, Skills or Class. Nobody can write to it but the soul itself.
   concepts:
     - { term: Wellspring, engine: "stat mana", text: "The soul's inner reserve of power. Grows with breathwork and Circles." }
     - { term: Anchor, engine: "stat spirit", text: "How firmly the soul is moored in its hour. Resists the Hollow; drives wards." }
-    - { term: Tally, engine: "character sheet", text: "The soul's record of paths, steps and Marks. Visible by glass, or to the Unmoored, by default." }
+    - { term: Tally, engine: "character sheet", text: "The soul's record of paths, steps and Marks. Private to the soul; Tally glasses detect echoes only." }
     - { term: Path, engine: "PathDef", text: "A discipline the soul can etch. Worn paths (common) are easy; narrow ways (rare, legendary) take far more steps." }
     - { term: Step, engine: "path level", text: "One etched increment of mastery." }
     - { term: Threshold, engine: "tier breakthrough", text: "A soul can't cross into a new tier on steps alone. It must be ready: body or mind grown enough, a recognised trial passed, a master's witness, or a Mark." }
@@ -84,7 +85,7 @@ magic:
     - "You can't declare a path. A path opens only when the soul already holds the steps it rests on."
     - "Talent quickens every path a little; it is opened by remarkable early growth, never by birth."
     - "Children's bodies set hard limits. Thresholds of bodily paths wait for age."
-    - "Anyone can read your Tally with a glass and your consent, or by force. Hiding what you are is a real problem."
+    - "A glass detects soul echoes, even under coercion. Other people can only judge competence by observation and voluntary disclosure."
   traditions:
     - { id: blade, name: "The Blade", note: "Arvennish knightly forms, refined in the Marches. Worn path." }
     - { id: circles, name: "The Circles", note: "Sarethi in origin: rings of intent etched into the Wellspring, one per tier. Scholars rebuilt them after the Sundering from fragments. Uncommon." }
@@ -93,10 +94,9 @@ magic:
   unmoored:
     text: >
       A soul that died in another world and was born again here. The Unmoored keep fragments
-      or all of a past life, see their own Tally plainly without a glass, and carry a natural
-      leaning toward the Hourglass. Read through a glass, their Tally shows a faint second line
-      beneath the first, like an echo. (The leaning is flavour for now: the engine gives the
-      Unmoored no extra speed on the Hourglass, only the information advantage of the clear Tally.) The Lampfaith teaches that Unmoored souls slipped
+      or all of a past life, bring unusual understanding to their own Tally, and carry a natural
+      leaning toward the Hourglass. A glass detects a faint second line beneath the soul's usual resonance, like an echo. (The leaning is flavour for now: the engine gives the
+      Unmoored no extra speed on the Hourglass.) The Lampfaith teaches that Unmoored souls slipped
       between the bells; the Quiet Choir teaches that they are the reason the Sundering happened
       and must be found and kept silent. The Last Court of Sareth believes an Unmoored soul
       is the key that would finish the old working.
