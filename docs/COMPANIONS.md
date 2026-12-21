@@ -232,6 +232,8 @@ volition = Σ influence rules (traits, values, stage, axes, mood, current needs,
 
 NPCs run the same volition the other way. In the weekly world tick (DESIGN §4), each L0/L1 NPC picks actions toward her wants: invite the player somewhere, ask a favour, confront them, drift toward a different friend, get into a fight with her sister. Some of these become scheduled events the player walks into. This is the "has a life without you" requirement.
 
+The follow-up Lumencia research supports unsolicited invitations and offscreen rivalries as ways to make this visible. A proposed invitation should have a reason, expiry and an accept or decline choice. It should respect the NPC's schedule and can expire during a time skip. Independent relationships and rivalries should also develop through NPC-to-NPC interactions. Any romance mechanics in those interactions must apply the same adult and staff–student gates.
+
 ### 3.6 Mood and needs (short-term state)
 
 DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) and a few needs (rest, social, purpose) that her schedule fills or drains. A failed exam, a quarrel with a rival, exam week: she's short with everyone. Mood adds to volition and colours the narrator's voice, but doesn't move long-term axes on its own. It's how a character has a bad day without that being the player's fault.
@@ -240,6 +242,7 @@ DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) 
 
 - **Knowledge system** (DESIGN §4) decides who knows what. Dating someone is a fact with witnesses; a gossip NPC spreads it fast.
 - **Relationship preferences** (adults only, §3.8). Each romanceable NPC has an authored `relationship_preference` of open, conditional or exclusive. Several courtships can develop when the companions involved agree to nonexclusivity. Recorded disclosures determine which other partners a companion knows about. A clandestine cheating or jealousy arc remains future work.
+- **Romantic friction** (future, eligible adults only). A companion may accept a nonexclusive arrangement and still feel tension about a rival, a missed promise or an imbalanced allocation of time. Reactions should be grounded in their values, ties and actual knowledge of events. Do not grant an NPC knowledge of a relationship merely because it exists in the engine.
 - **Ties propagate**: helping someone's rival lowers affection with her; defending a younger sister against her elder raises one and lowers the other.
 
 ### 3.8 Age gate: platonic until 18 (hard rule)

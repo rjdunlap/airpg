@@ -1,6 +1,6 @@
 # Gifted (Ellake): mechanics from the chapters
 
-Source: a Gemini summary of the Glossary, chapters 0–22 and chapters 123–124, 147–150, 155 and 157, which Robert ran through his Patreon access (2026-12-20). It replaces the review-based guesses in `gifted_paths.md`. Chapter numbers are given in brackets. These are summaries for design reference only; airpg uses its own numbers and names.
+Source: Gemini summaries of the Glossary and selected chapters through 157, supplied by Robert on December 20–21, 2026. They replace the review-based guesses in `gifted_paths.md`. Chapter numbers are given in brackets and come from the supplied summaries. These are summaries for design reference only; airpg uses its own numbers and names.
 
 ## Status screen
 - Header: Name, Class (Locked until age 12). Five Basic Attributes (Strength, Stamina, Coordination, Mental, Aether). They start at 100, meaning 100% of the body's natural baseline, so they work as percentage multipliers [1, 3, 10].
@@ -36,6 +36,18 @@ Source: a Gemini summary of the Glossary, chapters 0–22 and chapters 123–124
 - Achievements fire on unprecedented feats. They give lump-sum steps (which talent boosts) or unlock special paths, e.g. "Survive a Fatal Blow" gives 1000 steps to a stamina path [1–3].
 - A Skill Seed offers a choice of 3 themed skills. If you don't consume it, it can become a tradeable physical object [8, 11].
 - Skills level by relevant use. At step 100 a skill evolves to the next grade: Minor → Lesser → Greater → Superior [8, 124, 157].
+- Passive activation without useful participation does not advance a Skill. Sustained, deliberate use can improve Aether efficiency; additional facets can develop in response to the user's training emphasis [8, 10, 11, 15]. The rules for replacing or abandoning a Skill are unknown.
+- Class progression after Basic is reported as Adept → Advanced → Elite → Master. Focused Basic completion takes about five years, with eight to ten years being more typical [13, 40]. Class switching and treatment of prior progress are unknown.
+
+### Rare achievement examples
+
+The follow-up research distinguishes exceptional rewards from normal practice. Examples include surviving a lethal injury for 1,000 Basic steps [2–3], reaching a Potent affinity for a choice of 1,000 Basic, 100 Advanced or 10 Elite steps [50–51], reaching a Superior Skill before Class access for extra Skill slots and Path steps [127], and breaking a spirit curse for Aether-related steps and a new Path [140]. The reincarnation-specific feats in chapter 1 also open special Paths. These are milestone examples, not universal payout rates for airpg.
+
+## Combat
+
+- Learned Skills can activate much faster than drawn-out spell patterns. Sustaining a Skill consumes continuous channel capacity, while casting a spell can impose a short high-flow demand [151, 153, 156]. Exceeding channel tolerance can injure the caster; exhausting the core causes fatigue [10, 130, 133–135, 148, 151].
+- Equipment and physical technique influence matchups. The story describes Aether-resistant metals, protective enchantments, and the practical trade-offs between heavy armor and magical mobility [143, 148–151]. Sensing Aether can reveal a spell before it is released [156].
+- Superior timing, positioning and technique can overcome an advantage in physical attributes or core capacity. Large combined disadvantages in strength, speed, range and magical control still matter [131, 150–151, 154, 157].
 
 ## Limits
 - Trivial actions earn 0 steps. Steps drop sharply once the path matches your competence [1, 9].
@@ -45,8 +57,8 @@ Source: a Gemini summary of the Glossary, chapters 0–22 and chapters 123–124
 ## Academy (Songleaf, from ch 147)
 - An 8-year program. Years 1–2 are open to anyone who pays. After Classes unlock, two-thirds fail out by the end of Year 2 and only 1 in 6 graduates [147].
 - Five schools: Aether, Martial, Academia & Paths, Crafting, Naval. Week 1 is placement exams, and students are sorted into colored tiers [147–155].
-- The top two per year get titles. You can issue one challenge per week, reaching up by at most rank/5 places [147, 157].
-- A merits currency is earned from rank and service and spent on tutoring, study rooms, books and gear [147, 157].
+- The top two per year get titles and special rooms. Martial students can issue one challenge per week with a limited upward reach; the exact rounding rule needs confirmation because the follow-up's floor formula and examples disagree at rank six. The update frequency for the other departments after initial placement is unknown [147, 154, 157].
+- A merits currency is earned from rank and service and spent on tutoring, study rooms, books, equipment and rarer supplies. High-ranked martial students gain access to specialist teaching as well [148, 155, 157].
 - Year 4 tournament, Year 5 dungeon delve, Year 7 beast hunts [147–149].
 
 ## Implications for airpg

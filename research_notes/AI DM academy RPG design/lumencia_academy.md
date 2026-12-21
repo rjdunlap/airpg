@@ -88,6 +88,16 @@ Power comes from Mana along two paths. **Arms** turns Mana into internal Aura an
 - Full stat list (only Body and Mana confirmed), complete grade scale, and per-tier requirements beyond Beginner aren't confirmed.
 - No in-game currency, inventory, or affection numbers documented for the official title.
 
+### Follow-up supplied by Robert (December 21, 2026)
+
+Gemini's search summary describes player experiences with the AI-driven story. It provides no direct implementation evidence or verified fixed formula. Use these as design references and provisional observations.
+
+- NPCs can initiate letters, sparring invitations, faction meetings and conversations. Rivalries appear in scenes and offscreen developments. Independent NPC-to-NPC romances were described as uncommon without narrative prompting.
+- NPC knowledge can drift into omniscience during storytelling. An explicit distinction between facts witnessed, facts disclosed and rumors heard is important for an engine-led RPG.
+- Multiple relationships can produce tension between rivals, jealousy and negotiated acceptance. Some players use scenario notes to establish that nonexclusive relationships are socially possible. Airpg already requires each adult companion's agreement in engine state.
+- Reported relationship values range roughly from −100 to +100. Casual positive actions may earn 1–3, meaningful moments 4–8 and major turning points 10–20; losses from betrayals may be larger. These figures are estimates, not confirmed thresholds or official rules. The existing airpg axes, cooldowns and deed gates remain its source of truth.
+- Player reports describe scores drifting or resetting over long chats. Keeping the mechanical ledger across sessions and making the dream pass read-only avoids this failure mode.
+
 ## 4. Progression: training, lessons, tests, achievements
 
 ### Takeaway
