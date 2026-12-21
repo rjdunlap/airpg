@@ -15,3 +15,9 @@ it("starts a new life at the top of the story, not the bottom", () => {
   expect(html).toContain("await load(true)");
   expect(html).toMatch(/if\(fromStart\|\|!game\.history\.length\)window\.scrollTo\(0,0\)/);
 });
+
+it("scrolls to the top of the narrator's new reply, not the bottom of the page", () => {
+  const html = readFileSync(new URL("../src/web.html", import.meta.url), "utf8");
+  expect(html).toContain("const added=entry(text,reply.prose");
+  expect(html).toContain("window.scrollTo(0,added.getBoundingClientRect().top+window.scrollY-document.querySelector('header').offsetHeight-12)");
+});
