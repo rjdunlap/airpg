@@ -103,3 +103,32 @@ it("does not publish an in-flight report after rollback", async () => {
   expect(memory.recall(key, s, "Bryn").recap).toBeUndefined();
   memory.dispose();
 });
+
+it("consolidates early scenes outside the recent window and retrieves them in a later session", async () => {
+  const m = new Memory(":memory:");
+  let s = start();
+  for (let i = 1; i <= 11; i++) {
+    s = resolve(s, { kind: "rest" }, game.content).state;
+    m.archive(key, { revision: i, slot: i, player: "rest", prose: "morning", events: ["rest"] });
+  }
+  await m.closeSession(key, s, fake);
+  const next = { ...key, session: "next" };
+  s = resolve(s, { kind: "rest" }, game.content).state;
+  m.archive(next, { revision: 12, slot: 12, player: "rest", prose: "evening", events: ["rest"] });
+  await m.closeSession(next, s, fake);
+  expect(m.recall(next, s, "Bryn").snippets).toEqual(["Bryn visited"]);
+  m.dispose();
+});
+
+it("offers only the live decision options at the Census", async () => {
+  const s = resolve(start(), { kind: "routine", weeks: 3, week: ["rest"] }, game.content).state;
+  const reply = await play(game, s, { text: "rest", revision: s.revision }, async () => ({ intent: { kind: "rest" } }));
+  expect(reply.suggestions).toEqual([
+    { kind: "attend", choice: "protect_secret" },
+    { kind: "attend", choice: "tell_ilse" },
+  ]);
+  const chosen = await play(game, s, { text: "tell Ilse", revision: s.revision }, async (r) =>
+    r.tool.name === "parse" ? { intent: { kind: "attend", choice: "tell_ilse" } } : fake(r),
+  );
+  expect(chosen.result.state.player.flags).toContain("glass_smudged");
+});

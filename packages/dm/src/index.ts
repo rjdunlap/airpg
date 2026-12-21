@@ -48,7 +48,8 @@ export class Chat {
           prose: reply.prose,
           events: reply.result.events
             .map((e) => e.type)
-            .filter((t) => !["portent", "heard", "faction_turn"].includes(t)),
+            .filter((t) => !["portent", "heard", "faction_turn"].includes(t))
+            .filter((t, i, all) => all.indexOf(t) === i),
         });
         this.current = structuredClone(s);
       }
