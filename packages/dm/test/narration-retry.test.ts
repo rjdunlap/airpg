@@ -82,3 +82,26 @@ it("states the player's pronouns to the narrator and the check", async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Robert: a village child said "Pudding's up!"; the pet name is the household's.
+it("keeps the family's pet name to the family, in the narrator's rules and the check", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "airpg-pet-"));
+  const memory = new Memory(join(dir, "c.sqlite"));
+  try {
+    const seen: Request[] = [];
+    const model: Model = async (r) => {
+      seen.push(r);
+      if (r.tool.name === "parse") return { intent: { kind: "free", minutes: 5 }, observations: [] };
+      if (r.tool.name === "narrate") return { prose: "A girl stares at you.", continuity: [], ideas: [] };
+      if (r.tool.name === "check") return { consistent: true };
+      return { recap: "", facts: [] };
+    };
+    const chat = new Chat(game, newGameFromWorld(game, { seed: 7, name: "Robert" }), model, memory, { campaign: "c", branch: "b", session: "s" }, { durable: false });
+    await chat.turn("Walk out to the green", chat.state.revision);
+    expect(seen.find(r => r.tool.name === "narrate")!.system).toMatch(/everyone else \(other children, neighbours, strangers\) uses the player's first name/);
+    expect(seen.find(r => r.tool.name === "check")!.system).toMatch(/someone outside the household calls the player by a family pet name/);
+  } finally {
+    memory.dispose();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
