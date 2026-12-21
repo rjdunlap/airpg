@@ -30,8 +30,8 @@ it("enlistment splits the family and takes two days to reach Maud", () => {
   const s = scene("enlistment_1194");
   const backed = choose(s, "back_bryn");
   expect(backed.player.flags).toContain("greywatch_letters");
-  expect(backed.bonds.hesper_fenwick!.axes.trust).toBeLessThan(0);
-  expect(choose(s, "side_with_hesper").bonds.hesper_fenwick!.axes.trust).toBeGreaterThan(0);
+  expect(backed.bonds.hesper_fenwick!.axes.trust).toBeLessThan(s.bonds.hesper_fenwick!.axes.trust);
+  expect(choose(s, "side_with_hesper").bonds.hesper_fenwick!.axes.trust).toBeGreaterThan(s.bonds.hesper_fenwick!.axes.trust);
   expect(backed.offscreen!.knowledge.maud_tenney).toBeUndefined();
   const later = resolve(backed, { kind: "routine", week: ["rest"], weeks: 1 }, game.content).state;
   expect(later.offscreen!.knowledge.maud_tenney).toEqual(["back_bryn"]);

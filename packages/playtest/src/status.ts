@@ -10,6 +10,7 @@ import {
   relationshipWindow,
   type CompiledWorld,
   type GameState,
+  isFamily,
 } from "@airpg/engine";
 
 const label = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll("_", " ");
@@ -95,7 +96,9 @@ function people(world: CompiledWorld["world"], s: GameState) {
     const npc = world.npcs[id];
     if (!npc || !knows(s, id)) return [];
     const bond = bonds.get(id);
-    return [{ name: npc.name, attitude: bond?.attitude ?? "familiar", trust: bond?.axes.trust ?? 0, affection: bond?.axes.affection ?? 0 }];
+    // Family show who they are to you ("your mother"), not a friendship stage.
+    const kin = isFamily(npc) ? String((npc as { role?: unknown }).role).split(/[.,]/)[0]!.replace(/^Your/, "your") : undefined;
+    return [{ name: npc.name, attitude: kin ?? bond?.attitude ?? "familiar", trust: bond?.axes.trust ?? 0, affection: bond?.axes.affection ?? 0 }];
   });
 }
 

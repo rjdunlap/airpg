@@ -1,4 +1,5 @@
 import { compileRituals } from "./rituals.js";
+import { seedFamilyBonds } from "./relationships.js";
 import { compileEconomy } from "./economy.js";
 import { applyBirthProfile, type BirthProfile } from "./birth.js";
 import { ADVANCED_ATTRIBUTE_IDS } from "./attributes.js";
@@ -931,7 +932,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   const schedule: ScheduledEvent[] = world.events
     .filter((e) => e.id !== "first_scene" && compare(e.at, start.clock) > 0)
     .map(({ location: _l, text: _t, cast: _c, ...ev }) => ev);
-  return {
+  const state: GameState = {
     ruleset: content.id,
     revision: 0,
     seed: opts.seed,
@@ -948,6 +949,8 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     known: [...(world.events.find((e) => e.id === "first_scene" && compare(e.at, start.clock) === 0)?.cast ?? [])],
     log: [],
   };
+  seedFamilyBonds(state, world);
+  return state;
 }
 
 /** Age from the clock and birth year: the same New Year reckoning for the player and NPCs. */

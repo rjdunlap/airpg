@@ -1,7 +1,7 @@
 import { learners, type Learner } from "./students.js";
 import type { Content } from "./content.js";
 import { toSlotIndex } from "./calendar.js";
-import type { Emit } from "./relationships.js";
+import { isFamily, type Emit } from "./relationships.js";
 import type { GameState } from "./types.js";
 import type { World } from "./world.js";
 
@@ -62,7 +62,8 @@ function projectStanding(s: GameState, w: World, id: string) {
   const project=w.projects[id];
   const faction=o?.factions[id];
   if(!o || !project || !faction) return;
-  const affection=project.members.reduce((sum,member)=>sum+(s.bonds[member]?.axes.affection??0),0);
+  // Family love is not a faction's opinion of the player.
+  const affection=project.members.reduce((sum,member)=>sum+(isFamily(w.npcs[member])?0:s.bonds[member]?.axes.affection??0),0);
   const opinion=Math.round(affection/(Math.max(1,project.members.length)*5));
   const now=toSlotIndex(s.clock);
   const history=o.standingHistory?.[id]??[];

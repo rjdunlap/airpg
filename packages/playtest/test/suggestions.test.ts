@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "@airpg/engine/load";
 import { newGameFromWorld } from "@airpg/engine";
-import { describeSuggestion, ideasFor, needIdeas } from "../src/suggestions.js";
+import { asksWhatAWordMeans, describeSuggestion, ideasFor, needIdeas } from "../src/suggestions.js";
 
 it("describes legal suggestions using readable choices and character names", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
@@ -57,4 +57,10 @@ it("adds eat, nap, sleep or heal ideas from the engine's needs", () => {
   s.player.needs = { hunger: 70, fatigue: 0 };
   expect(ideasFor(["Follow Bryn down the ladder", "Ask what Ringing Day is"], [], game, s))
     .toEqual(["Find something to eat", "Follow Bryn down the ladder", "Ask what Ringing Day is"]);
+});
+
+// Robert: the reader knows what "die" or "noon" means.
+it("drops ideas that ask what an ordinary word means, but keeps world-specific questions", () => {
+  for (const idea of ["Ask what 'die' means", "Ask what noon is", "Ask Mam what “bell” means", "Ask what the word 'fever' means"]) expect(asksWhatAWordMeans(idea), idea).toBe(true);
+  for (const idea of ["Ask what Ringing Day is", "Ask who the Keeper is", "Ask Mam about the wash", "Follow Bryn to the green"]) expect(asksWhatAWordMeans(idea), idea).toBe(false);
 });

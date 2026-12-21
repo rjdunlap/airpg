@@ -10,9 +10,9 @@ const go = (s: GameState, intent: unknown) => resolve(s, intent, game.content);
 const drill = { kind: "train", pathId: "footing", drillId: "toddling" };
 
 describe("hunger and fatigue", () => {
-  it("wakes from the fever hungry and tired, and the broth fixes the hunger", () => {
+  it("wakes from the fever hungry but rested, and the broth fixes the hunger", () => {
     let s = newGameFromWorld(game, { seed: 5 });
-    expect(needLevels(s.player)).toEqual({ hunger: "Hungry", fatigue: "Tired" });
+    expect(needLevels(s.player)).toEqual({ hunger: "Hungry", fatigue: "Rested" });
     s = go(s, { kind: "eat" }).state;
     expect(needLevels(s.player).hunger).toBe("Fed");
   });

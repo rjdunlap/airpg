@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadWorld } from "@airpg/engine/load";
 import { newGameFromWorld } from "@airpg/engine";
-import { Chat, Memory, NARRATION_FAILED, type Model, type Request } from "../src/index.js";
+import { Chat, Memory, NARRATION_FAILED, cleanProse, type Model, type Request } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 
@@ -103,5 +103,34 @@ it("keeps the family's pet name to the family, in the narrator's rules and the c
   } finally {
     memory.dispose();
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// Robert saw \"That's the green,\" Mam says: the narrator escaped its quotes twice.
+it("shows dialogue with plain quotes when the narrator escapes them twice, streamed or not", async () => {
+  const doubled = String.raw`\"That's the green,\" Mam says.\n\n\"Chestnuts!\" Bryn calls.`;
+  const plain = `"That's the green," Mam says.\n\n"Chestnuts!" Bryn calls.`;
+  expect(cleanProse(doubled)).toBe(plain);
+  expect(cleanProse(plain)).toBe(plain);
+  for (const streaming of [false, true]) {
+    const dir = mkdtempSync(join(tmpdir(), "airpg-quotes-"));
+    const memory = new Memory(join(dir, "c.sqlite"));
+    try {
+      const streamed: string[] = [];
+      const model: Model = async (r) => {
+        if (r.tool.name === "parse") return { intent: { kind: "free", minutes: 5 }, observations: [] };
+        if (r.tool.name === "narrate") { r.onProse?.(doubled.slice(0, 30)); r.onProse?.(doubled); return { prose: doubled, continuity: [], ideas: [] }; }
+        if (r.tool.name === "check") return { consistent: true };
+        return { recap: "", facts: [] };
+      };
+      const chat = new Chat(game, newGameFromWorld(game, { seed: 7, name: "Robert" }), model, memory, { campaign: "c", branch: "b", session: "s" }, { durable: false });
+      const reply = await chat.turn("Walk to the green", chat.state.revision, streaming ? (e) => { if (e.type === "prose") streamed.push(e.text); } : undefined);
+      expect(reply.prose).toBe(plain);
+      if (streaming) expect(streamed.at(-1)).toBe(plain);
+      for (const text of streamed) expect(text).not.toContain("\\");
+    } finally {
+      memory.dispose();
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 });

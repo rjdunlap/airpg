@@ -19,6 +19,8 @@ export interface Bond {
   mode: "active" | "maintenance";
   axes: Scores;
   modifiers: { label: string; source: number; at: number; changes: Scores; halfLife: number }[];
+  /** Lives with the player: no neglect decay from going weeks without a formal visit. */
+  family?: true;
   week: number;
   visits: number;
   gains: Scores;
@@ -32,6 +34,27 @@ export interface Bond {
 const zero = (): Scores => ({ familiarity: 0, trust: 0, respect: 0, affection: 0 });
 const axes = Object.keys(zero()) as Axis[];
 const weekOf = (slot: number) => Math.floor(slot / 21);
+
+/** People who raised the player (role "Your mother", "Your older sister" ...) start as close family,
+ *  not strangers: they have known the child all its life. */
+export const isFamily = (npc: object | undefined) => {
+  const role = (npc as { role?: unknown } | undefined)?.role;
+  return typeof role === "string" && /^Your (mother|father|(older |younger )?(sister|brother)|grand)/i.test(role);
+};
+
+export function seedFamilyBonds(s: GameState, world: World) {
+  const now = toSlotIndex(s.clock);
+  for (const [id, npc] of Object.entries(world.npcs)) {
+    if (!isFamily(npc) || s.bonds[id]) continue;
+    const b = bond(s, id, now);
+    b.stage = "close_friend";
+    b.family = true;
+    // A lifetime together: a standing modifier that never fades (axes are always recomputed from modifiers).
+    b.modifiers.push({ label: "family", source: -1, at: now, changes: { familiarity: 90, trust: 60, affection: 75, respect: 40 }, halfLife: 1e9 });
+    project(b, now);
+    b.since = b.met = now - 4 * 21 * 12 * 4; // known since birth, for the stage clocks
+  }
+}
 
 function bond(s: GameState, id: string, now: number): Bond {
   const b = (s.bonds[id] ??= {
@@ -65,7 +88,7 @@ function project(b: Bond, now: number) {
     const weight = 0.2 + 0.8 * 2 ** (-age / m.halfLife);
     for (const axis of axes) totals[axis] += m.changes[axis] * weight;
   }
-  const neglect = Math.max(0, Math.floor((now - b.lastContact) / 21) - 2);
+  const neglect = b.family ? 0 : Math.max(0, Math.floor((now - b.lastContact) / 21) - 2);
   totals.affection -= neglect;
   totals.familiarity -= neglect;
   for (const axis of axes) {
