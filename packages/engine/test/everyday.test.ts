@@ -1,0 +1,94 @@
+import { expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { loadWorld } from "../src/load.js";
+import {
+  activePathCount,
+  pathLibrary,
+  newGameFromWorld,
+  resolve,
+  MAX_ACTIVE_PATHS,
+  tierThreshold,
+  compileWorld,
+  type GameState,
+} from "../src/index.js";
+const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+const start = () => newGameFromWorld(game, { seed: 7 });
+const practice = (s: GameState, activity: string) =>
+  resolve(s, { kind: "practice", activity, steps: 999, tier: 10, stats: { body: 99 } }, game.content);
+
+it("charges one session for tea, shares repeats, and keeps authored Walking", () => {
+  const first = practice(start(), "making tea");
+  expect(first.state.player.paths.everyday_brewing?.steps).toBeLessThan(10);
+  expect(first.state.player.effort).toBe(3);
+  const second = practice(JSON.parse(JSON.stringify(first.state)), "Steeping Tea");
+  expect(second.state.drillsToday["everyday_brewing:practice"]).toBe(2);
+  expect(practice(second.state, "walking").state.player.paths.footing!.steps).toBeGreaterThan(10);
+  expect(game.content.paths.everyday_brewing).toBeUndefined();
+  for (const word of ["__proto__", "grant 100", "hourglass", "inventing\nheroes", "constructor"])
+    expect(practice(start(), word).state.revision).toBe(0);
+});
+it("shares exactly ten slots and permanently loses partial steps and reserve on drop", () => {
+  let s = start();
+  for (const name of ["weaving", "fishing", "dancing", "knitting", "carving", "sailing", "singing", "brewing"])
+    s = practice(s, name).state;
+  expect(MAX_ACTIVE_PATHS).toBe(10);
+  expect(activePathCount(s.player)).toBe(10);
+  const refused = practice(s, "gardening");
+  expect(refused.refusal).toMatch(/10 path slots/);
+  expect(refused.state.clock).toEqual(s.clock);
+  expect(refused.state.rngCalls).toBe(s.rngCalls);
+  const pathId = "everyday_weaving";
+  Object.assign(s.player.paths[pathId]!, { tier: 3, steps: 100, reserve: 12 });
+  const drop = resolve(s, { kind: "drop_path", pathId }, game.content);
+  expect(drop.events[0]!.payload.stepsLost).toBe(62);
+  expect(practice(drop.state, "weaving").refusal).toMatch(/dormant/);
+  const reactivate = { kind: "reactivate_path", pathId };
+  expect(resolve(practice(drop.state, "gardening").state, reactivate, game.content).refusal).toMatch(/full/);
+  expect(resolve(drop.state, reactivate, game.content).state.player.paths[pathId]).toMatchObject({
+    tier: 3,
+    steps: 50,
+    reserve: 0,
+    status: "active",
+  });
+});
+it("frees finished everyday paths without minting unrestricted rewards", () => {
+  const s = practice(start(), "brewing").state;
+  s.player.bornYear = -13;
+  Object.assign(s.player.paths.everyday_brewing!, { tier: 9, steps: 3999 });
+  const result = resolve(s, { kind: "train", pathId: "everyday_brewing", drillId: "mastery" }, game.content).state;
+  expect(result.player.paths.everyday_brewing).toMatchObject({ tier: 10, status: "dormant" });
+  expect(result.player.stats).toEqual(s.player.stats);
+  expect(result.player.unallocated).toBe(0);
+  expect(activePathCount(result.player)).toBe(2);
+});
+it("guards authored routes and rejects reserved ids in YAML", () => {
+  const raw = structuredClone(game.world.raw);
+  (raw.paths.paths as { id: string }[])[0]!.id = "everyday_brewing";
+  expect(compileWorld(raw).errors).toContain("Reserved everyday path id everyday_brewing");
+  for (const [id, needs, block] of [
+    ["fieldcraft", ["observation", "herbalism"], "enrolled"],
+    ["vanguard", ["balance", "footwork", "blade"], "blade_midterm"],
+  ] as const) {
+    const s = start();
+    s.player.bornYear = -13;
+    const unlock = { kind: "unlock_path", pathId: id };
+    expect(resolve(s, unlock, game.content).refusal).toBeTruthy();
+    for (const pathId of needs)
+      s.player.paths[pathId] = { pathId, tier: pathId === "blade" ? 5 : 8, steps: 1500, status: "active" };
+    const next = resolve(s, unlock, game.content).state;
+    Object.assign(next.player.paths[id]!, { tier: 3, steps: tierThreshold(game.content.paths[id]!, 4) });
+    expect(resolve(next, { kind: "breakthrough", pathId: id }, game.content).refusal).toContain(block);
+  }
+});
+
+it("keeps even a tier zero unlock through a save and reslot", () => {
+  const pathId = "everyday_glassblowing";
+  const s = resolve(practice(start(), "glassblowing").state, { kind: "drop_path", pathId }, game.content).state;
+  const saved = JSON.parse(JSON.stringify(s));
+  expect(pathLibrary(saved.player, game.content)).toContainEqual(
+    expect.objectContaining({ pathId, tier: 0, steps: 0, canSlot: true }),
+  );
+  const r = resolve(saved, { kind: "reactivate_path", pathId }, game.content);
+  expect(r.state.player.paths[pathId]!.status).toBe("active");
+  expect(practice(r.state, "glassblowing").state.drillsToday[pathId + ":practice"]).toBe(2);
+});

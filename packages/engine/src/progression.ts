@@ -19,7 +19,7 @@ export const TIER_LADDERS: Record<PathCategory, readonly number[]> = {
   elite: [100, 600, 2400],
 };
 
-export const MAX_ACTIVE_PATHS = 8;
+export const MAX_ACTIVE_PATHS = 10;
 export const DAILY_EFFORT = 4;
 export const REPEAT_DECAY = 0.8;
 export const HARD_INJURY_CHANCE = 0.08;

@@ -1,5 +1,9 @@
 import {
   beatOptions,
+  everydayPath,
+  pathLibrary,
+  MAX_ACTIVE_PATHS,
+  tierThreshold,
   EVIDENCE_KINDS,
   formatWorldDate,
   reachable,
@@ -23,6 +27,7 @@ const parse = tool("parse", {
         "visit",
         "attend",
         "train",
+        "practice",
         "unlock_path",
         "drop_path",
         "reactivate_path",
@@ -39,6 +44,7 @@ const parse = tool("parse", {
     pathId: string,
     drillId: string,
     intensity: string,
+    activity: string,
     target: string,
     npcId: string,
     action: string,
@@ -93,9 +99,14 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   const pending = world.events.find((e) => e.id === state.pending);
   const local = Object.keys(world.npcs).filter((id) => reachable(world, state, id));
   const catalog = Object.values(content.paths).map((p) => [p.id, p.drills.map((d) => d.id)]);
+  const active = Object.values(state.player.paths).filter((p) => p.status === "active");
+  for (const p of active) {
+    const path = everydayPath(p.pathId);
+    if (path) catalog.push([path.id, path.drills.map((d) => d.id)]);
+  }
   const request = assemble(
     rules +
-      " Parse only an explicit action. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. Routine rest pathId is rest. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
+      " Parse only an explicit action. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Reuse an existing skill for equivalent actions. Use train for authored drills or explicit variations. Incidental movement and claims are free. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. Routine rest pathId is rest. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
     parse,
     {
       text: input.text,
@@ -103,13 +114,34 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       choices: pending ? beatOptions(state, pending) : [],
       local,
       catalog,
-      hybrids: content.hybrids?.map(h => ({ name: h.name, pathId: h.parts[0]!.pathId, drillId: h.id })),
+      active,
+      dormant: pathLibrary(state.player, content)
+        .filter(
+          (p) =>
+            p.status === "dormant" &&
+            !p.complete &&
+            input.text.toLowerCase().includes(p.name.replace(/^Path of (the )?/, "").toLowerCase()),
+        )
+        .slice(0, 10)
+        .map((p) => p.pathId),
+      maxActive: MAX_ACTIVE_PATHS,
+      hybrids: content.hybrids?.map((h) => ({ name: h.name, pathId: h.parts[0]!.pathId, drillId: h.id })),
       visits: VISITS,
       kinds: EVIDENCE_KINDS,
     },
   );
-  const parsed = record(await model(request));
+  const drop = /^\/drop ([a-z_]+)$/.exec(input.text.trim());
+  const parsed = drop ? { intent: { kind: "drop_path", pathId: drop[1] } } : record(await model(request));
   const intent = intentOf(parsed.intent, input.text);
+  if (intent.kind === "drop_path" && !drop) {
+    const path = active.find((p) => p.pathId === intent.pathId);
+    const def = everydayPath(intent.pathId) ?? content.paths[intent.pathId];
+    if (!path || !def) throw new Error("No such active path");
+    const lost = path.steps - tierThreshold(def, path.tier) + (path.reserve ?? 0);
+    throw new Error(
+      `Dropping ${def.name} keeps tier ${path.tier} and permanently loses ${lost} steps. Confirm with /drop ${path.pathId}`,
+    );
+  }
   const present =
     intent.kind === "visit" && local.includes(intent.npcId)
       ? [intent.npcId]
@@ -147,11 +179,12 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   );
   const core = {
     header,
+    maxActive: MAX_ACTIVE_PATHS,
     choices,
     action: intent.kind,
     playerText: input.text,
     stats: s.player.stats,
-    paths: s.player.paths,
+    paths: Object.values(s.player.paths).filter((p) => p.status === "active"),
     effort: s.player.effort,
     pending: s.pending,
     outcome: visible.slice(-12),
@@ -195,6 +228,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   }
   return {
     result,
+    library: pathLibrary(s.player, content),
     header,
     prose: prose ?? "The turn is recorded. Check the event log.",
     suggestions,

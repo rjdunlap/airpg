@@ -167,6 +167,7 @@ export type Intent =
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend"; choice?: string }
+  | { kind: "practice"; activity: string }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };
 

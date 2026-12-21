@@ -14,7 +14,7 @@
 paths:
   # ---------------- Childhood ----------------
   - id: footing
-    name: Path of Footing
+    name: Path of Walking
     era: childhood
     category: basic
     difficulty: common
@@ -101,6 +101,124 @@ paths:
       3: [{ kind: mentor, npcId: sister_ilse }]
       6: [{ kind: age, min: 12 }]
 
+  - id: balance
+    name: Path of Balance
+    era: childhood
+    category: basic
+    difficulty: common
+    tierStats: { body: 0.25 }
+    unlockGates: [{ kind: age, min: 5 }, { kind: path, pathId: footing, minTier: 2 }]
+    drills:
+      - { id: practice, name: "Walk the chalk line across the green", baseSteps: 4, designTier: 0, stat: body }
+      - { id: exercises, name: "Cross the mill yard on a low beam", baseSteps: 7, designTier: 3, stat: body }
+      - { id: application, name: "Carry two brimming pails round the mill race", baseSteps: 11, designTier: 6, stat: body }
+      - { id: mastery, name: "Cross a shifting plank with a full load", baseSteps: 14, designTier: 9, stat: body }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: numeracy
+    name: Path of Numeracy
+    era: childhood
+    category: basic
+    difficulty: common
+    tierStats: { mind: 0.25 }
+    unlockGates: [{ kind: age, min: 4 }, { kind: path, pathId: letters, minTier: 1 }]
+    drills:
+      - { id: practice, name: "Count the strokes of Old Tamar", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: exercises, name: "Make change with brass washers", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: application, name: "Reconcile the mill accounts", baseSteps: 11, designTier: 6, stat: mind }
+      - { id: mastery, name: "Audit a mixed ledger of grain, rents and coin", baseSteps: 14, designTier: 9, stat: mind }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: observation
+    name: Path of Observation
+    era: childhood
+    category: basic
+    difficulty: common
+    tierStats: { mind: 0.25 }
+    unlockGates: [{ kind: age, min: 4 }]
+    drills:
+      - { id: practice, name: "Spot the missing object on the kitchen table", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: exercises, name: "Map the green from memory", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: application, name: "Distinguish overlapping tracks on the heath", baseSteps: 11, designTier: 6, stat: mind }
+      - { id: mastery, name: "Reconstruct a night patrol from a morning trail", baseSteps: 14, designTier: 9, stat: mind }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: herbalism
+    name: Path of Herbalism
+    era: childhood
+    category: basic
+    difficulty: common
+    tierStats: { spirit: 0.25 }
+    unlockGates: [{ kind: age, min: 7 }, { kind: path, pathId: observation, minTier: 3 }]
+    drills:
+      - { id: practice, name: "Sort dried herbs by scent", baseSteps: 4, designTier: 0, stat: spirit }
+      - { id: exercises, name: "Keep a pressing book with Hesper", baseSteps: 7, designTier: 3, stat: spirit }
+      - { id: application, name: "Identify winter roots above the frost line", baseSteps: 11, designTier: 6, stat: spirit }
+      - { id: mastery, name: "Distinguish lookalike plants from damaged specimens", baseSteps: 14, designTier: 9, stat: spirit }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: footwork
+    name: Path of Footwork
+    era: childhood
+    category: basic
+    difficulty: common
+    tierStats: { body: 0.25 }
+    unlockGates: [{ kind: age, min: 10 }, { kind: path, pathId: footing, minTier: 5 }]
+    drills:
+      - { id: practice, name: "Hold a guard on the chalk grid", baseSteps: 4, designTier: 0, stat: body }
+      - { id: exercises, name: "Mirror a changing guard", baseSteps: 7, designTier: 3, stat: body }
+      - { id: application, name: "Retreat through the Wardens’ obstacle yard", baseSteps: 11, designTier: 6, stat: body }
+      - { id: mastery, name: "Control distance against two moving partners", baseSteps: 14, designTier: 9, stat: body }
+    tierGates:
+      4: [{ kind: age, min: 10 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: fieldcraft
+    name: Path of Fieldcraft
+    category: advanced
+    difficulty: rare
+    tierStats: { mind: 0.5, spirit: 0.5 }
+    unlockGates:
+      - { kind: age, min: 12 }
+      - { kind: path, pathId: observation, minTier: 8 }
+      - { kind: path, pathId: herbalism, minTier: 8 }
+    drills:
+      - { id: survey, name: "Plot a safe route through the heath", baseSteps: 6, designTier: 0, stat: mind }
+      - { id: lead, name: "Lead a search in fog", baseSteps: 9, designTier: 3, stat: spirit }
+    tierGates:
+      3: [{ kind: achievement, id: trail_book }]
+      4: [{ kind: flag, id: enrolled }]
+
+  - id: vanguard
+    name: Path of the Vanguard
+    category: advanced
+    difficulty: rare
+    tierStats: { body: 0.5, presence: 0.5 }
+    unlockGates:
+      - { kind: age, min: 13 }
+      - { kind: path, pathId: balance, minTier: 8 }
+      - { kind: path, pathId: footwork, minTier: 8 }
+      - { kind: path, pathId: blade, minTier: 5 }
+    drills:
+      - { id: escort, name: "Shield a partner on the causeway course", baseSteps: 6, designTier: 0, stat: body }
+      - { id: rally, name: "Re-form a broken shield line", baseSteps: 9, designTier: 3, stat: presence }
+    tierGates:
+      3: [{ kind: achievement, id: iron_routine }]
+      4: [{ kind: exam, id: blade_midterm }]
+
   # ---------------- Academy ----------------
   - id: blade
     name: Path of the Blade
@@ -175,6 +293,11 @@ exams:
 #   training_days {pathId, drill?, slot?, days, consecutive?}
 #   path_tiers {all: [{pathId, tier}]}   (must list at least one)
 marks:
+  - id: trail_book
+    name: "A Season in the Field"
+    text: "Twelve weeks of routes and weather, each checked against the ground."
+    condition: { kind: training_days, pathId: fieldcraft, drill: survey, days: 84 }
+    reward: { pathId: fieldcraft, steps: 60 }
   - id: steps_again
     name: "First Steps, Again"
     text: "You walked across the room without falling. Your soul notes it as if it had never walked before."
@@ -241,3 +364,13 @@ hybrids:
   - id: shrine_copy
     name: "Copy the Hours onto slates for the shrine"
     parts: [{pathId: letters, drillId: slate}, {pathId: lamp, drillId: shrine_service}]
+
+  - id: beam_run
+    name: "Run a marked line across the low beam"
+    parts: [{pathId: footing, drillId: heath_runs}, {pathId: balance, drillId: exercises}]
+  - id: plant_survey
+    name: "Trace the winter roots from a broken trail"
+    parts: [{pathId: observation, drillId: application}, {pathId: herbalism, drillId: application}]
+  - id: guard_changes
+    name: "Match a changing guard along the beam"
+    parts: [{pathId: balance, drillId: application}, {pathId: footwork, drillId: application}]

@@ -6,7 +6,7 @@ import { choices } from "./decisions.js";
 import { initialWorld, type Project, type Portent } from "./worldTick.js";
 import { toSlotIndex, compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
-import { DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
+import { MAX_ACTIVE_PATHS, DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
   DAY_SLOTS,
   STAT_IDS,
@@ -255,6 +255,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   const pathIds = new Set<string>();
   for (const p of rawPaths) {
     const id = String(p.id);
+    if (id.startsWith("everyday_")) err("Reserved everyday path id " + id);
     if (pathIds.has(id)) err(`paths: duplicate id ${id}`);
     pathIds.add(id);
   }
@@ -487,6 +488,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     const stats = (s.stats ?? {}) as Record<StatId, number>;
     for (const k of STAT_IDS) if (!isNum(stats[k], 0, 100)) err(`start ${id}: stat ${k} must be 0-100`);
     const startPaths = (s.paths ?? {}) as Record<string, number>;
+    if (Object.keys(startPaths).length > MAX_ACTIVE_PATHS) err("Too many starting paths for " + id);
     for (const [p, tier] of Object.entries(startPaths)) {
       const def = paths[p];
       if (!def) err(`start ${id}: unknown path ${p}`);

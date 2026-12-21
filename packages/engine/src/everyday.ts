@@ -1,0 +1,106 @@
+import { maxTier, MAX_ACTIVE_PATHS } from "./progression.js";
+import type { Content } from "./content.js";
+import type { PathDef } from "./types.js";
+
+// The parser supplies a verb, never a path definition. Only these aliases may
+// route an everyday action into the authored progression graph.
+const aliases: Record<string, string> = {
+  walk: "walking",
+  stroll: "walking",
+  strolling: "walking",
+  hiking: "walking",
+  marching: "walking",
+  brew: "brewing",
+  steep: "brewing",
+  steeping: "brewing",
+  infusing: "brewing",
+  "making tea": "brewing",
+  "tea making": "brewing",
+  "tea brewing": "brewing",
+  "brewing tea": "brewing",
+  "steeping tea": "brewing",
+  "making coffee": "brewing",
+  "brewing coffee": "brewing",
+};
+const authored: Record<string, [string, string]> = {
+  walking: ["footing", "toddling"],
+  climbing: ["footing", "climbing"],
+  running: ["footing", "heath_runs"],
+  reading: ["letters", "reading"],
+  writing: ["letters", "slate"],
+  counting: ["numeracy", "practice"],
+  observing: ["observation", "practice"],
+  balancing: ["balance", "practice"],
+  sparring: ["blade", "sparring"],
+  meditating: ["circles", "meditation"],
+  warding: ["wards", "warding"],
+};
+export function activityId(input: string) {
+  const word = input.toLowerCase().trim().replace(/[ -]+/g, " ");
+  const verb = Object.hasOwn(aliases, word) ? aliases[word]! : word;
+  if (Object.hasOwn(authored, verb)) return authored[verb]![0];
+  if (!/^(?:[a-z]{2,16} )?[a-z]{2,24}ing$/.test(verb)) return;
+  return "everyday_" + verb.replace(" ", "_");
+}
+
+export function everydayPath(id: string): PathDef | undefined {
+  if (!id.startsWith("everyday_")) return;
+  const verb = id.slice(9).replaceAll("_", " ");
+  if (activityId(verb) !== id) return;
+  const name = verb.replace(/\b[a-z]/g, (c) => c.toUpperCase());
+  const tasks =
+    verb === "brewing"
+      ? ["Steep a pot of tea", "Vary heat and steep time", "Balance a blend by taste", "Reproduce a blend blind"]
+      : ["Practice the basics", "Vary the technique", "Work under constraints", "Demonstrate mastery"];
+  return {
+    id,
+    name: "Path of " + name,
+    category: "basic",
+    difficulty: "common",
+    tierStats: {},
+    unlockGates: [],
+    tierGates: { 4: [{ kind: "age", min: 7 }], 7: [{ kind: "age", min: 10 }], 9: [{ kind: "age", min: 12 }] },
+    drills: tasks.map((name, i) => ({
+      name,
+      id: ["practice", "variation", "challenge", "mastery"][i]!,
+      baseSteps: [4, 7, 11, 14][i]!,
+      designTier: i * 3,
+      stat: "mind",
+    })),
+  };
+}
+
+export function activityDrill(activity: string) {
+  const id = activityId(activity);
+  if (!id) return;
+  const pair = Object.values(authored).find(([path]) => path === id);
+  if (pair) {
+    const verb = activity.toLowerCase().trim();
+    return Object.hasOwn(authored, verb) ? authored[verb]![1] : pair[1];
+  }
+  return "practice";
+}
+
+// Rebuild definitions from canonical save keys. Never mutate shared YAML.
+export function withEveryday(content: Content, ids: string[]): Content {
+  const extra: Record<string, PathDef> = {};
+  for (const id of ids) {
+    const path = everydayPath(id);
+    if (path) extra[id] = path;
+  }
+  return Object.keys(extra).length ? { ...content, paths: { ...extra, ...content.paths } } : content;
+}
+
+// This is the complete player-facing list, independent of the DM prompt budget.
+export function pathLibrary(player: import("./types.js").Character, content: Content) {
+  const room = Object.values(player.paths).filter((x) => x.status === "active").length < MAX_ACTIVE_PATHS;
+  return Object.values(player.paths).map((p) => {
+    const def = everydayPath(p.pathId) ?? content.paths[p.pathId]!;
+    return {
+      ...p,
+      name: def.name,
+      complete: p.tier === maxTier(def),
+      canSlot: p.status === "dormant" && p.tier < maxTier(def) && room,
+    };
+  });
+}

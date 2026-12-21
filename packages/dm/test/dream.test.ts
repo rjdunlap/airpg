@@ -132,3 +132,14 @@ it("offers only the live decision options at the Census", async () => {
   );
   expect(chosen.result.state.player.flags).toContain("glass_smudged");
 });
+
+it("never silently drops progress on a parser's say-so", async () => {
+  const model: Model = async (r) =>
+    r.tool.name === "parse" ? { intent: { kind: "drop_path", pathId: "letters" } } : fake(r);
+  const s = start();
+  s.player.paths.letters!.steps += 5;
+  await expect(play(game, s, { text: "I brew tea", revision: 0 }, model)).rejects.toThrow(/loses 5 steps/);
+  expect(
+    (await play(game, s, { text: "/drop letters", revision: 0 }, model)).result.state.player.paths.letters!.status,
+  ).toBe("dormant");
+});

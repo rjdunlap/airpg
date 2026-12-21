@@ -1,3 +1,4 @@
+import { activityId, activityDrill, withEveryday } from "./everyday.js";
 import { decide, options, finishRepairs } from "./decisions.js";
 import { tickWorld } from "./worldTick.js";
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
@@ -97,6 +98,9 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
   const o = raw as Record<string, unknown>;
   const kind = o.kind;
   switch (kind) {
+    case "practice":
+      if (!isStr(o.activity) || !activityId(o.activity)) return { error: "Expected a simple activity, such as brewing" };
+      return { intent: { kind, activity: o.activity } };
     case "train":
       if (!isStr(o.pathId) || !isStr(o.drillId)) return { error: "train needs pathId and drillId" };
       if (o.intensity !== undefined && o.intensity !== "normal" && o.intensity !== "hard") return { error: "bad intensity" };
@@ -167,7 +171,7 @@ class Turn {
     const e: GameEvent = { seq: this.s.log.length, at: { ...this.s.clock }, type, payload };
     this.s.log.push(e);
     this.events.push(e);
-    if (type === "training" || type === "tier_reached" || type === "path_completed") this.checkAchievements(e);
+    if (["training", "tier_reached", "path_completed"].includes(type) && !String(payload.pathId).startsWith("everyday_")) this.checkAchievements(e);
   }
 
   /** The one slot transition used by every action, manual or batched. */
@@ -297,7 +301,7 @@ class Turn {
     const top = maxTier(path);
     let points = 0;
     let seeds = 0;
-    if (path.category === "basic") points = tier === top ? 2 : tier === top - 1 ? 1 : 0;
+    if (path.category === "basic" && !path.id.startsWith("everyday_")) points = tier === top ? 2 : tier === top - 1 ? 1 : 0;
     if (path.category === "advanced") {
       points = 1;
       seeds = tier >= 3 ? 1 : 0;
@@ -317,6 +321,7 @@ class Turn {
     const p = this.player.paths[path.id]!;
     p.status = "dormant";
     this.emit("path_completed", { pathId: path.id });
+    if (path.id.startsWith("everyday_")) return;
     for (const meta of Object.values(this.content.paths)) {
       if (meta.stepsPerCompletion && meta.id !== path.id) this.addSteps(meta, meta.stepsPerCompletion, `completion:${path.id}`);
     }
@@ -543,7 +548,9 @@ export function resolve(input: GameState, rawIntent: Intent | unknown, content: 
     return { state: input, events: [], refusal: "Out-of-character requests cannot change the game." };
   }
 
-  const t = new Turn(structuredClone(input), content);
+  const ids = Object.keys(input.player.paths);
+  if (intent.kind === "practice") ids.push(activityId(intent.activity)!);
+  const t = new Turn(structuredClone(input), withEveryday(content, ids));
   const result = dispatch(t, intent, opts.proposals ?? []);
   result.state.revision++;
   // Hand back copies so callers can't mutate the committed log through the event list.
@@ -559,6 +566,12 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
   if (pending && intent.kind !== "attend") return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
 
   switch (intent.kind) {
+    case "practice": {
+      const pathId = activityId(intent.activity)!;
+      if (pathId.startsWith("everyday_") && (c.age ?? 0) < 4) return t.refuse("Wait until age four.", false);
+      const why = t.train(pathId, activityDrill(intent.activity)!, false);
+      return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+    }
     case "train": {
       const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard");
       return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
@@ -652,7 +665,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       const path = own(content.paths, intent.pathId);
       const p = own(c.paths, intent.pathId);
       if (!path || !p || p.status !== "active") return t.refuse(`${intent.pathId} is not an active path.`, false);
-      const lost = p.steps - tierThreshold(path, p.tier);
+      const lost = p.steps - tierThreshold(path, p.tier) + (p.reserve ?? 0);
       p.steps = tierThreshold(path, p.tier); // completed tiers are kept, partial progress is lost
       p.reserve = 0;
       p.status = "dormant";
