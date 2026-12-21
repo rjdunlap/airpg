@@ -1,4 +1,4 @@
-import {Chat, Memory, tool, string, type Model} from "@airpg/dm";
+import {Chat, Memory, NARRATION_FAILED, tool, string, type Model} from "@airpg/dm";
 import {beatOptions, encounterView, formatWorldDate, toSlotIndex, type CompiledWorld, type GameState} from "@airpg/engine";
 import {profiles, introduction, type Profile} from "./scenarios.js";
 
@@ -92,7 +92,7 @@ export async function run(game:CompiledWorld, initial:GameState, config:Config, 
         /(?:finding.{0,15}unsigned|still needs signed evidence|yet to sign a finding)/i.test(reply.prose))
         issues.push("possible invented signature requirement");
       if(reply.result.refusal) issues.push("refused");
-      if(reply.prose.startsWith("The turn is recorded.")) issues.push("narration fallback");
+      if(reply.prose === NARRATION_FAILED) issues.push("narration fallback");
       if(toSlotIndex(after.clock)<toSlotIndex(s.clock)) issues.push("time reversed");
       if(after.revision!==s.revision+1 && !reply.result.refusal) issues.push("revision mismatch");
       if(pending && after.pending===s.pending && toSlotIndex(after.clock)!==toSlotIndex(s.clock)) issues.push("pending decision skipped time");

@@ -27,3 +27,9 @@ it("puts the status card above the narration in a Tally reply", () => {
   const html = readFileSync(new URL("../src/web.html", import.meta.url), "utf8");
   expect(html).toContain("if(status)box.append(statusSheet(status));box.append(element('div',prose,'scene'));");
 });
+
+it("dims a rejected draft until the rewrite streams in, instead of deleting it", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("const onReset=()=>{if(draft)draft.classList.add('stale')};");
+  expect(page).toContain(".scene.stale{opacity:.4}");
+});
