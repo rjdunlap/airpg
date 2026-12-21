@@ -57,6 +57,9 @@ it("requires the key and saves a phone turn across server restarts", async (test
     expect(reply.suggestions.length).toBeGreaterThan(0);
     expect(reply.suggestions.every((suggestion: unknown) => typeof suggestion === "string")).toBe(true);
     expect(reply.suggestions.join(" ")).not.toMatch(/Fenwick|Maren|Oswin/);
+    const status = await (await fetch(url + "/api/status", { headers })).json();
+    expect(status.name).toBe("Wren Ashby");
+    expect(status.attributes).toHaveLength(5);
     await close();
     app = createGameServer(fake, dir, "test-key");
     url = await listen();
