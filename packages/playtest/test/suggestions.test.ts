@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "@airpg/engine/load";
 import { newGameFromWorld } from "@airpg/engine";
-import { describeSuggestion, ideasFor } from "../src/suggestions.js";
+import { describeSuggestion, ideasFor, needIdeas } from "../src/suggestions.js";
 
 it("describes legal suggestions using readable choices and character names", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
@@ -33,8 +33,28 @@ it("names people the way the child would", async () => {
 it("uses the narrator's ideas for the moment, drops unmet names, and falls back to the engine's", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  s.player.needs = { hunger: 0, fatigue: 0 };
   const engine = [{ kind: "rest" }, { kind: "visit", npcId: "bryn_fenwick", action: "talk" }] as never[];
   const narrated = ["Follow Bryn down the ladder", "Ask what Ringing Day is", "Ask Mam about the wash", "Ask Tamsin to play"];
   expect(ideasFor(narrated, engine, game, s)).toEqual(["Follow Bryn down the ladder", "Ask what Ringing Day is", "Ask Mam about the wash"]);
   expect(ideasFor([], engine, game, s)).toEqual(["Rest", "Talk to Bryn"]);
+});
+
+// Robert: when tired or hungry, suggest eating or resting, whatever the narrator offers.
+it("adds eat, nap, sleep or heal ideas from the engine's needs", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  s.player.needs = { hunger: 10, fatigue: 10 };
+  expect(needIdeas(s)).toEqual([]);
+  s.player.needs = { hunger: 70, fatigue: 50 };
+  expect(needIdeas(s)).toEqual(["Find something to eat", "Lie down for a nap"]);
+  s.player.needs = { hunger: 80, fatigue: 90 };
+  s.player.injuredSlots = 2;
+  expect(needIdeas(s)).toEqual(["Find something to eat", "Go to sleep"]);
+  s.player.needs = { hunger: 0, fatigue: 0 };
+  expect(needIdeas(s)).toEqual(["Rest and let it heal"]);
+  s.player.injuredSlots = 0;
+  s.player.needs = { hunger: 70, fatigue: 0 };
+  expect(ideasFor(["Follow Bryn down the ladder", "Ask what Ringing Day is"], [], game, s))
+    .toEqual(["Find something to eat", "Follow Bryn down the ladder", "Ask what Ringing Day is"]);
 });
