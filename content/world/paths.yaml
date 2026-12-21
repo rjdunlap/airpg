@@ -1,0 +1,187 @@
+# Paths, drills and Marks (achievements) for the engine. Same rules as packages/engine:
+# XP to next level = 10 x D x L^1.6; tiers hold XP at the cap until every breakthrough gate passes.
+# Gate kinds: stat, achievement, exam, mentor, path, age (new: the body waits for years).
+#
+# Childhood paths are worn paths with small numbers: a child's gains are real but tiny,
+# and bodily thresholds wait for birthdays. Academy paths open only on top of them.
+
+paths:
+  # ---------------- Childhood ----------------
+  - id: footing
+    name: Path of Footing
+    era: childhood
+    difficulty: common
+    lore: "Crawling, walking, climbing, running. The first path every soul walks, and the first one a body limits."
+    statGrowth: { body: 0.5 }
+    unlockGates: []
+    drills:
+      - { id: toddling, name: "Walking the house and the green", baseXp: 25, designLevel: 1, stat: body }
+      - { id: climbing, name: "Climbing walls, trees and the mill fence", baseXp: 35, designLevel: 6, stat: body }
+      - { id: heath_runs, name: "Running the heath to the stones", baseXp: 45, designLevel: 10, stat: body }
+    tiers:
+      - { name: Toddling, levelCap: 5, breakthroughGates: [{ kind: age, min: 5 }] }
+      - { name: Running, levelCap: 10, breakthroughGates: [{ kind: age, min: 8 }, { kind: stat, stat: body, min: 8 }] }
+      - { name: Scrambling, levelCap: 15, breakthroughGates: [{ kind: age, min: 12 }] }
+      - { name: Sure-footed, levelCap: 20, breakthroughGates: [] }
+
+  - id: letters
+    name: Path of Letters
+    era: childhood
+    difficulty: common
+    lore: >
+      Listening, speaking, then reading and writing. An Unmoored child knows what a language is,
+      but not this one: the words have to be earned like anyone else's.
+    statGrowth: { mind: 0.5, presence: 0.25 }
+    unlockGates: []
+    drills:
+      - { id: listening, name: "Listening to the grown-ups", baseXp: 30, designLevel: 1, stat: mind }
+      - { id: slate, name: "Slate letters at the shrine", baseXp: 40, designLevel: 6, stat: mind }
+      - { id: reading, name: "Reading whatever can be borrowed", baseXp: 50, designLevel: 11, stat: mind }
+    tiers:
+      - { name: Listening, levelCap: 5, breakthroughGates: [{ kind: achievement, id: first_sentence }] }
+      - { name: Speaking, levelCap: 10, breakthroughGates: [{ kind: mentor, npcId: sister_ilse }] }
+      - { name: Reading, levelCap: 18, breakthroughGates: [{ kind: age, min: 10 }] }
+      - { name: Scholar, levelCap: 25, breakthroughGates: [] }
+
+  - id: breath
+    name: Path of Breath
+    era: childhood
+    difficulty: uncommon
+    lore: >
+      Stillness and the first feel of the Wellspring. The Lampfaith teaches that a child's well
+      opens at seven; before that you can sit still, count, and listen for it.
+    statGrowth: { mana: 0.5, spirit: 0.25 }
+    unlockGates: []
+    drills:
+      - { id: counting_breaths, name: "Counting breaths at Vesper", baseXp: 25, designLevel: 1, stat: spirit }
+      - { id: feeling_the_well, name: "Feeling for the well", baseXp: 40, designLevel: 6, stat: mana }
+    tiers:
+      - { name: Stillness, levelCap: 5, breakthroughGates: [{ kind: age, min: 7 }] }
+      - { name: Flow, levelCap: 10, breakthroughGates: [{ kind: stat, stat: mana, min: 15 }, { kind: age, min: 10 }] }
+      - { name: Spring, levelCap: 15, breakthroughGates: [] }
+
+  - id: bellcraft
+    name: Path of the Bell
+    era: childhood
+    difficulty: common
+    lore: >
+      The Fenwick trade: oiling the clockwork, reading the sun-lines, ringing the hours true.
+      Bell-keepers say a good keeper can feel when an hour is wrong.
+    statGrowth: { mind: 0.25, spirit: 0.5 }
+    unlockGates: [{ kind: age, min: 5 }]
+    drills:
+      - { id: oiling, name: "Oiling and cleaning the works", baseXp: 30, designLevel: 1, stat: mind }
+      - { id: ringing, name: "Ringing the hour with your father", baseXp: 40, designLevel: 6, stat: spirit }
+    tiers:
+      - { name: Helper, levelCap: 5, breakthroughGates: [{ kind: mentor, npcId: oswin_fenwick }] }
+      - { name: Apprentice, levelCap: 12, breakthroughGates: [{ kind: age, min: 12 }] }
+      - { name: Keeper, levelCap: 20, breakthroughGates: [] }
+
+  # ---------------- Academy ----------------
+  - id: blade
+    name: Path of the Blade
+    era: academy
+    difficulty: common
+    lore: "Arvennish knightly forms, hardened in the March."
+    statGrowth: { body: 1 }
+    unlockGates: [{ kind: path, pathId: footing, minLevel: 10 }, { kind: age, min: 10 }]
+    drills:
+      - { id: forms, name: Sword forms, baseXp: 40, designLevel: 1, stat: body }
+      - { id: sparring, name: Sparring, baseXp: 55, designLevel: 8, stat: body }
+    tiers:
+      - { name: Novice, levelCap: 10, breakthroughGates: [{ kind: stat, stat: body, min: 30 }, { kind: exam, id: blade_midterm }] }
+      - { name: Adept, levelCap: 20, breakthroughGates: [{ kind: achievement, id: iron_routine }, { kind: mentor, npcId: instructor_varen }] }
+      - { name: Expert, levelCap: 30, breakthroughGates: [] }
+
+  - id: circles
+    name: Path of Circles
+    era: academy
+    difficulty: uncommon
+    lore: "Rings of intent etched into the Wellspring, one per tier. Rebuilt from Sarethi fragments."
+    statGrowth: { mana: 1, mind: 0.5 }
+    unlockGates: [{ kind: path, pathId: breath, minLevel: 10 }, { kind: path, pathId: letters, minLevel: 10 }]
+    drills:
+      - { id: meditation, name: Mana meditation, baseXp: 35, designLevel: 1, stat: mana }
+      - { id: glyphs, name: Glyph drafting, baseXp: 50, designLevel: 8, stat: mind }
+    tiers:
+      - { name: First Circle, levelCap: 10, breakthroughGates: [{ kind: stat, stat: mana, min: 30 }, { kind: exam, id: circles_midterm }] }
+      - { name: Second Circle, levelCap: 20, breakthroughGates: [{ kind: achievement, id: first_light }, { kind: stat, stat: mind, min: 40 }] }
+      - { name: Third Circle, levelCap: 30, breakthroughGates: [] }
+
+  - id: wards
+    name: Path of Wards
+    era: academy
+    difficulty: rare
+    lore: "Boundary, bell and shield. Kept by the Order of the Lamp."
+    statGrowth: { spirit: 1 }
+    unlockGates: [{ kind: path, pathId: circles, minLevel: 5 }, { kind: stat, stat: spirit, min: 25 }]
+    drills:
+      - { id: warding, name: Ward weaving, baseXp: 45, designLevel: 1, stat: spirit }
+    tiers:
+      - { name: Ward-Novice, levelCap: 10, breakthroughGates: [{ kind: mentor, npcId: sister_ilse }] }
+      - { name: Ward-Adept, levelCap: 20, breakthroughGates: [] }
+
+  - id: hourglass
+    name: Path of the Hourglass
+    era: academy
+    difficulty: legendary
+    lore: "Time-working. Heresy without a Lampfaith licence. The Unmoored lean toward it."
+    statGrowth: { mind: 1, spirit: 1 }
+    unlockGates:
+      - { kind: path, pathId: blade, minLevel: 10 }
+      - { kind: path, pathId: circles, minLevel: 10 }
+      - { kind: achievement, id: dual_foundations }
+    drills:
+      - { id: stillness, name: Moment stillness, baseXp: 40, designLevel: 1, stat: mind }
+    tiers:
+      - { name: Seer of Moments, levelCap: 10, breakthroughGates: [{ kind: mentor, npcId: oriel_dask }] }
+      - { name: Holder of Moments, levelCap: 20, breakthroughGates: [] }
+
+# Marks: one-time, 5-20x a session's XP, plus a small permanent % bonus on that path.
+# Condition kinds: quality {pathId, quality}, training_days {pathId, days}, path_levels [{pathId, level}].
+marks:
+  - id: steps_again
+    name: "First Steps, Again"
+    text: "You walked across the room without falling. Your soul notes it as if it had never walked before."
+    condition: { kind: path_levels, all: [{ pathId: footing, level: 3 }] }
+    reward: { pathId: footing, xp: 150 }
+  - id: first_sentence
+    name: "A Whole Sentence"
+    text: "You said something true, in this world's words, and were understood."
+    condition: { kind: path_levels, all: [{ pathId: letters, level: 5 }] }
+    reward: { pathId: letters, xp: 200 }
+    bonus: { pathId: letters, pct: 0.03 }
+  - id: counted_breath
+    name: "The Count Holds"
+    text: "A hundred breaths without a stray thought. Something under your ribs answered."
+    condition: { kind: quality, pathId: breath, quality: perfect }
+    reward: { pathId: breath, xp: 250 }
+    bonus: { pathId: breath, pct: 0.03 }
+  - id: dawn_habit
+    name: "Dawn Habit"
+    text: "Fourteen different days on your feet before anyone asked you to be."
+    condition: { kind: training_days, pathId: footing, days: 14 }
+    reward: { pathId: footing, xp: 300 }
+    bonus: { pathId: footing, pct: 0.05 }
+  - id: keepers_hands
+    name: "Keeper's Hands"
+    text: "Seven days in the bell tower. Your father stopped checking your work."
+    condition: { kind: training_days, pathId: bellcraft, days: 7 }
+    reward: { pathId: bellcraft, xp: 200 }
+    bonus: { pathId: bellcraft, pct: 0.03 }
+  - id: first_light
+    name: "First Light"
+    text: "Your first Circle glowed on the first try."
+    condition: { kind: quality, pathId: circles, quality: perfect }
+    reward: { pathId: circles, xp: 300 }
+    bonus: { pathId: circles, pct: 0.03 }
+  - id: iron_routine
+    name: "Iron Routine"
+    text: "Seven days of forms without a miss."
+    condition: { kind: training_days, pathId: blade, days: 7 }
+    reward: { pathId: blade, xp: 400 }
+    bonus: { pathId: blade, pct: 0.05 }
+  - id: dual_foundations
+    name: "Dual Foundations"
+    text: "Blade and Circle, both at the first threshold. Few souls carry two worn paths this far."
+    condition: { kind: path_levels, all: [{ pathId: blade, level: 10 }, { pathId: circles, level: 10 }] }

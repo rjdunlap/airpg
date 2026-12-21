@@ -1,0 +1,50 @@
+# Dungeon World fronts (DESIGN.md §4). Grim portents are engine clocks: they tick on the
+# weekly world turn unless the player's deeds stop them. Stakes questions are played to find out.
+fronts:
+  - id: unclosed_hour
+    name: The Unclosed Hour
+    kind: campaign
+    dangers:
+      - { id: last_court, faction: last_court, type: "Cabal", impulse: "to find the keystone soul and finish the working", doom: usurpation }
+      - { id: hollow_creep, type: "Spreading blight", impulse: "to swallow hours", doom: destruction }
+      - { id: quiet_choir, faction: quiet_choir, type: "Zealous order", impulse: "to silence what it fears", doom: tyranny }
+    portents:
+      - "Boundary stones flicker across the March (has begun)."
+      - "A Listener of the Choir is assigned to the March census."
+      - "The Last Court learns a bell stopped somewhere in the south in 1184."
+      - "A Thornwall scholar is bought: the Sarethi fragments in the lower stack go missing."
+      - "The Court finds the keystone."
+    stakes:
+      - "Will anyone learn what the player is before the player chooses to tell them?"
+      - "Can the Choir be turned from silencing to helping?"
+      - "Will the Hollow reach Lowbell again?"
+
+  - id: dimming_stones
+    name: The Dimming Stones
+    kind: adventure
+    era: childhood
+    dangers:
+      - { id: failing_wards, type: "Failing protection", impulse: "to go dark one stone at a time", doom: destruction }
+      - { id: moor_thing, type: "Hollowkin scout", impulse: "to test the fence", doom: pestilence }
+    portents:
+      - "Sheep go missing beyond the south stones."
+      - "The fifth stone stays dark one dusk."
+      - "Something with too many joints is seen on the moor at Vesper."
+      - "Two stones go dark during the Long Night."
+    stakes:
+      - "Does Sister Ilse find out why the stones are failing?"
+      - "Does the child's presence have anything to do with it?"
+
+  - id: writ_of_merit
+    name: The Writ of Merit
+    kind: campaign
+    dangers:
+      - { id: houses, faction: house_aubrecht, type: "Entrenched nobility", impulse: "to keep their privilege", doom: tyranny }
+      - { id: debt, faction: counting_houses, type: "Creditor", impulse: "to own what it lends to", doom: impoverishment }
+    portents:
+      - "The Harrowgate merit trial is 'postponed' one year."
+      - "The king falls ill."
+      - "The Council moves to charge fees for merit students."
+      - "The Writ is repealed."
+    stakes:
+      - "Will a commoner from Lowbell be allowed to sit the entrance trial at all?"

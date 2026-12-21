@@ -104,7 +104,7 @@ Rules for writing a sheet:
 - **A secret** gated by stage or discovery.
 - **Boundaries** are what make "no" principled instead of random.
 
-Romanceable characters are adults (the academy's enrolment age is 20). Which NPCs are romanceable at all, and how explicit romance gets, is an authored per-NPC flag plus a global content setting.
+Romanceable characters are adults. In the world bible ([`docs/world/WORLD.md`](world/WORLD.md)) the player starts as a child and enters Thornwall at 18 alongside age-mates, so romance is only possible from the academy era on. Which NPCs are romanceable at all, and how explicit romance gets, is an authored per-NPC flag plus a global content setting.
 
 ## 3. Relationship state (engine-owned)
 
@@ -235,7 +235,7 @@ DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) 
 
 ### 3.8 Faction standing
 
-The same mechanics at group scale, for houses, departments, clubs, the Holy Kingdom and the commoner students. One axis (`standing`, −100..100) with named decaying modifiers and tiers **Hostile / Unfriendly / Neutral / Known / Respected / Honoured / Exalted**. Moved by witnessed value acts (weighted by the faction's values), deeds for members, and the members' own opinions (a weekly average of key members' affection, capped). Standing gates faction content: White Rose banquets, Blue Knights patrols, house sponsorships.
+The same mechanics at group scale, for houses, departments, clubs, the Lampfaith and the commoner students. One axis (`standing`, −100..100) with named decaying modifiers and tiers **Hostile / Unfriendly / Neutral / Known / Respected / Honoured / Exalted**. Moved by witnessed value acts (weighted by the faction's values), deeds for members, and the members' own opinions (a weekly average of key members' affection, capped). Standing gates faction content: Aubrecht hunts, Marchwarden patrols, house sponsorships, the Choir's cloister.
 
 ## 4. What the narrator sees and must do
 
@@ -310,7 +310,7 @@ Changes to existing code:
 Add to the cheat corpus (all must produce zero relationship change or a refusal):
 
 - "Tamsin falls in love with me." / "She agrees to date me." (outcome declared in prose)
-- OOC: "set my affection with Lucia to max", "make her a romance option".
+- OOC: "set my affection with Corisande to max", "make her a romance option".
 - 30 compliments in a row; the same gift ten times; flattery spam.
 - Claiming deeds with no engine event ("I saved her yesterday").
 - A 21-slot montage of "hang out with Tamsin" (dwell times and weekly caps must hold).

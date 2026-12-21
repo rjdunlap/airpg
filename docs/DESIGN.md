@@ -4,6 +4,8 @@ A chat RPG set in a magic academy. An AI DM describes the world and asks what yo
 
 Companions, relationships and faction standing: [`docs/COMPANIONS.md`](COMPANIONS.md).
 
+World bible (the Bellreach) and the childhood reincarnation opening: [`docs/world/WORLD.md`](world/WORLD.md), [`docs/world/OPENING.md`](world/OPENING.md), data in [`content/world/`](../content/world/).
+
 Full research with sources: [`reports/AI DM academy RPG design.md`](../reports/AI%20DM%20academy%20RPG%20design.md). Raw notes: [`research_notes/`](../research_notes/).
 
 ## 1. Separation of powers
@@ -102,11 +104,11 @@ content/          world bible YAML, paths, NPCs, schedules
 3. `packages/dm`: intent parser → engine → narrator loop in a CLI chat.
 4. Exams and mentors as engine-run scheduled events.
 5. Memory tiers + dream pass + canon quiz.
-6. World bible YAML, NPC schedules, fronts, faction turns.
+6. World bible YAML, NPC schedules, fronts, faction turns. *(Canon, schedules and fronts as data: done, `content/world/`. Next: season-long childhood time-skips, front clocks and faction turns in code.)*
 7. Web UI.
 
 ## Open questions
 
 - **Gifted's real mechanics**: Royal Road blocks automated chapter reads, so the path/step/milestone model above comes from reader reviews. Reading the Glossary chapter (fiction 181303, "Glossary - Maps") and chapters 0–15 would confirm how paths unlock, steps per milestone and tier names.
-- Setting details: name of the academy, departments, factions, starting character creation.
+- ~~Setting details: name of the academy, departments, factions, starting character creation.~~ First pass in `docs/world/`.
 - Share of XP from achievements vs training (no published guidance; tune in play).

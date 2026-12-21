@@ -1,0 +1,157 @@
+# The reincarnation opening. Original; structurally inspired by Gifted's childhood start
+# (a reborn soul growing up in a remote frontier home), with its own names, people and plot.
+id: between_the_bells
+title: "Between the Bells"
+summary: >
+  You died somewhere else. You were born again in Lowbell, a bell-keeper's child on the
+  edge of the Hollow, on the Long Night of 1184 AR. For four years your old life sat under
+  a fog. On the Long Night you turned four, a fever burned the fog away. You wake on
+  Ringing Day 1188 knowing exactly who you were, in a body that can barely climb the stairs,
+  in a world whose words you only half know, with a clear view of your own soul's Tally
+  that nobody else is supposed to have.
+
+# Each start option builds a GameState (see packages/engine/src/world.ts: newGameFromWorld).
+# `clock` is the engine clock; clock year 1 = 1188 AR (calendar.epoch_year).
+default_start: awakening
+starts:
+  - id: awakening
+    name: "Awakening (age 4)"
+    pitch: "Recommended. Skip the cradle: your memories surface whole at four, after a fever."
+    born_year: 1184           # in-world; with New Year age reckoning you are 4 at the start
+    clock: { year: 1, term: 1, week: 1, day: 0, slot: 0 }
+    location: fenwick_house
+    stats: { body: 4, mana: 6, mind: 22, spirit: 10, presence: 4 }
+    aptitudes: { hourglass: 0.2 }
+    paths:
+      footing: 2              # weeks in a sickbed: the body walked, the soul relearns it
+      letters: 2              # a few words survived the fog
+      breath: 1
+  - id: cradle
+    name: "Cradle (age 0)"
+    pitch: "For the patient: wake as a newborn on the Long Night and live the fog years."
+    born_year: 1184
+    clock: { year: -3, term: 3, week: 12, day: 6, slot: 2 }
+    location: fenwick_house
+    stats: { body: 1, mana: 4, mind: 18, spirit: 10, presence: 1 }
+    aptitudes: { hourglass: 0.2 }
+    paths:
+      letters: 1
+      breath: 1
+
+# Character creation. Answers become canon facts about the player. Only `knack` is mechanical,
+# and it is small: +0.1 aptitude on one childhood path (the engine caps aptitude at 0.4).
+creation:
+  questions:
+    - { id: name, ask: "What do your parents call you?", note: "Given name. The family name is Fenwick unless the player changes it." }
+    - { id: past_life, ask: "Who were you before? Where, what did you do, who did you love?", mechanical: false }
+    - { id: death, ask: "How did that life end? (You can leave it blurry.)", mechanical: false }
+    - { id: keep, ask: "Name one thing from that life you'd give anything to see again.", mechanical: false, note: "A quiet hook the narrator may echo years later." }
+  knack:
+    ask: "What did your old life train you for?"
+    options:
+      - { id: athlete,   label: "Your body: sport, labour, dance",        aptitude: { footing: 0.1 } }
+      - { id: scholar,   label: "Words: study, teaching, languages",      aptitude: { letters: 0.1 } }
+      - { id: maker,     label: "Your hands: building, repair, machines", aptitude: { bellcraft: 0.1 } }
+      - { id: stillness, label: "Stillness: meditation, music, prayer",   aptitude: { breath: 0.1 } }
+
+prologue: |
+  There was a life, and then there wasn't.
+
+  Afterward there was water, and warmth, and a heartbeat that wasn't yours. Then cold, and
+  light, and a sound so huge it shook the bones you didn't know you had: a bell, ringing
+  somewhere above you, ringing and ringing. And then, for the space of one breath, not ringing.
+  A man's voice in the silence, very quiet: "Keeper keep us."
+
+  The bell went on. So did you.
+
+  The next years come back to you only in pieces. A woman's scarred hand cupping your head.
+  A girl with a gap in her teeth shouting a word at you over and over until you said it back.
+  Smoke and bread and brass. Stairs that went up forever into the clanging dark. Words that
+  almost made sense and then slid away, as if you were listening through a wall.
+
+  On the Long Night you turned four, you burned with fever. Your mother held you while the
+  bells rang until dawn, and somewhere in the heat the wall came down. When you woke, you
+  remembered everything. Who you had been. How it ended.
+
+  And when you looked inward, the way you might look for a word on the tip of your tongue,
+  something looked back: lines of quiet, certain text, as plain as print.
+
+first_scene:
+  id: ringing_day_morning
+  at: { year: 1, term: 1, week: 1, day: 0, slot: 0 }
+  location: fenwick_house
+  present: [hesper_fenwick, bryn_fenwick]
+  nearby: [oswin_fenwick]
+  weather: "Clear and very cold. Frost on the inside of the shutters."
+  text: |
+    You wake under three blankets in the loft, too hot and too small. Somewhere above the
+    roof Old Tamar is ringing in the new year with every other bell in the Bellreach, and
+    the whole house hums with it.
+
+    Your sister Bryn is sitting on your feet. "Mam! Pudding's awake! Pudding, you're four
+    now, everyone is a year older, I'm ten, that means I'm in charge of you." She says it
+    in the quick, sing-song speech of the March. You catch "awake", "four", "in charge".
+    The rest goes past like birds.
+
+    Your mother comes up the ladder favouring her bad leg, the way she always does, and puts a
+    hard, cool palm on your forehead. Her eyes are the grey of the heath in rain. She
+    looks at you a long moment, as if you are someone she half recognises.
+
+    Inside you, quiet as print, the Tally waits to be read.
+  narrator_notes:
+    - "Open with the status header and the Tally reveal: show the player their real sheet (paths, steps, stats as grades). Nobody else can see it."
+    - "Hesper senses something changed in the child after the fever. She won't say so."
+    - "Oswin is up in the tower ringing; he'll come down at the Noon bell with honey cake."
+  suggested_actions:
+    - "Read the Tally properly, line by line."
+    - "Try to say something to Bryn in this world's words."
+    - "Climb out of bed and try to get down the ladder on your own."
+
+# What a four-year-old can and can't do. The narrator must stay inside these limits;
+# the consistency check (DESIGN.md §2 step 7) rejects prose that breaks them.
+child_limits:
+  speech_by_letters_tier:
+    Listening: "Single words and gestures. Understands simple sentences if spoken slowly."
+    Speaking: "Short child's sentences. Strangers find the child oddly articulate; adults notice."
+    Reading: "Fluent speech, reads and writes. Precocity draws real attention: gossip, the Lamp sister, the Census."
+    Scholar: "Speaks and writes like an educated adult."
+  body: "Can't lift adult tools or weapons, can't outrun or overpower adults or older children until Footing and Body allow it."
+  freedom:
+    - { until_age: 6, rule: "Never out of an adult's or Bryn's sight beyond the house and the green." }
+    - { until_age: 10, rule: "May roam the village and the heath to the boundary stones. Never past them." }
+    - { until_age: 14, rule: "May travel to Harrowgate with an adult. May work for wages." }
+  adults: "Adults don't take a small child's claims seriously unless shown proof, and get worried, not impressed, by a child who acts too old."
+  secrecy: >
+    Acting like an adult, showing knowledge a child couldn't have, or describing the Tally
+    in detail is witnessed conduct (COMPANIONS.md §3.4). It spreads by rumour (Maud Tenney
+    hears everything) and ticks the Unclosed Hour front.
+
+# Scheduled story beats. Each becomes an engine ScheduledEvent; blocking beats stop montages.
+beats:
+  - { id: spring_census_1188, name: "The Spring Census", at: { year: 1, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: lamp_shrine,
+      text: "Sister Ilse counts the village children and reads each Tally with her glass. Yours shows a faint second line. What she does about it depends on how you've behaved so far." }
+  - { id: aubrecht_progress_1188, name: "The Count's progress", at: { year: 1, term: 2, week: 2, day: 4, slot: 1 }, blocking: true, location: green,
+      text: "Count Aubrecht's retinue stops on its tour of the March. His daughter Corisande, four, wanders off and gets stuck in the millpond. Tamsin laughs." }
+  - { id: varen_visit_1188, name: "An old comrade", at: { year: 1, term: 3, week: 2, day: 5, slot: 2 }, blocking: true, location: fenwick_house,
+      text: "Aldric Varen, your mother's old sergeant, visits for supper on his way to Greywatch." }
+  - { id: long_night_1188, name: "The first Long Night", at: { year: 1, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: boundary_stones,
+      text: "The bells ring all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see that they were dark." }
+  - { id: primer_school_1191, name: "Shrine school", at: { year: 4, term: 1, week: 1, day: 3, slot: 2 }, blocking: false, location: lamp_shrine,
+      text: "At seven you join Sister Ilse's Lampday lessons with Tamsin and the village children." }
+  - { id: midsun_fair_harrowgate, name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate,
+      text: "Your first journey off the March road. A merchant's girl named Imogen beats the card sharps and notices you counting." }
+  - { id: choir_census_1196, name: "The Choir comes to Harrowgate", at: { year: 9, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: harrowgate,
+      text: "A Listener of the Quiet Choir sits beside the census clerk, with a grey-robed girl beside her. The girl stops when you pass." }
+  - { id: merit_trial_1201, name: "The March merit trial", at: { year: 14, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
+      text: "Pass, and the Crown pays your way to Thornwall's entrance trial. If the Writ survives that long." }
+  - { id: thornwall_entrance_1202, name: "Thornwall entrance trial", at: { year: 15, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, location: thornwall_gate,
+      text: "The causeway, the thorned gate, three nations' children in one line. The academy era begins." }
+
+# The childhood arc at a glance, for the DM and for pacing time-skips.
+chapters:
+  - { ages: "4", title: "Wake", focus: "Learn the language, relearn walking, read the Tally, survive the Census without being noticed." }
+  - { ages: "5-6", title: "The Edge of the World", focus: "Bellcraft with your father, Bryn and Tamsin, the stones. First Marks." }
+  - { ages: "7-9", title: "Shrine School", focus: "Letters and Breath open properly. The Dimming Stones front comes to a head." }
+  - { ages: "10-13", title: "Roaming", focus: "The heath, the Wardens' drill yard, Blade opens. Bryn leaves for Greywatch. Rhodri. The Choir census." }
+  - { ages: "14-17", title: "Merit", focus: "Work, Harrowgate, the merit trial, the Writ fight. Circles opens if you've earned it." }
+  - { ages: "18", title: "The Causeway", focus: "Thornwall's entrance trial. Academy life begins." }

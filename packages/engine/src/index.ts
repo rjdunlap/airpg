@@ -5,3 +5,4 @@ export * from "./calendar.js";
 export * from "./content.js";
 export * from "./engine.js";
 export * from "./proposals.js";
+export * from "./world.js";

@@ -1,0 +1,113 @@
+# Factions run weekly off-screen turns (DESIGN.md §4): Force/Cunning/Wealth 1-8, one goal,
+# one action a turn, 1-2 lines of gossip. `values` (-3..+3) weight how the faction reacts to
+# what the player does (COMPANIONS.md §3.8). Standing starts at `start_standing`.
+factions:
+  - id: crown
+    name: The Crown of Arvenne
+    nation: arvenne
+    stats: { force: 6, cunning: 4, wealth: 5 }
+    goal: "Fill Thornwall and the Marchwardens with merit-trial commoners before the old king dies."
+    leaders: [halvard_thale]
+    values: { merit: 2, duty: 2, loyalty: 2, tradition: 0 }
+    start_standing: 0
+    public: "The king's party. Behind the Writ of Merit."
+
+  - id: house_aubrecht
+    name: House Aubrecht
+    nation: arvenne
+    stats: { force: 5, cunning: 3, wealth: 4 }
+    goal: "Win back the March's old rights from the Crown, and keep commoners out of the officer ranks."
+    leaders: [count_aubrecht]
+    members: [corisande_aubrecht]
+    values: { tradition: 3, rank: 3, courage: 2, merit: -2 }
+    start_standing: 0
+    public: "Counts of the Southern March, overlords of Lowbell. Silver hound on red. Brave and proud."
+    private: "Deep in debt to House Saltash since the Grey Winter. The count would sell a great deal to clear it."
+
+  - id: house_castellane
+    name: House Castellane
+    nation: arvenne
+    stats: { force: 3, cunning: 6, wealth: 6 }
+    goal: "Become the Crown's indispensable mages, and outshine House Aubrecht at court."
+    values: { learning: 2, ambition: 2, rank: 2 }
+    start_standing: 0
+    public: "An old mage house in Sollen. Several Thornwall faculty are Castellane cousins."
+
+  - id: lampfaith
+    name: The Lampfaith
+    nation: arvenne
+    stats: { force: 3, cunning: 5, wealth: 6 }
+    goal: "Keep every bell rung and every soul counted."
+    members: [sister_ilse]
+    values: { faith: 3, duty: 2, mercy: 2, deceit: -3 }
+    start_standing: 10
+    public: >
+      The church of the Keeper of the Hours. Its Order of the Lamp keeps shrines, teaches wards,
+      heals, trains bell-keepers and runs the Spring Census.
+
+  - id: quiet_choir
+    name: The Quiet Choir
+    nation: arvenne
+    parent: lampfaith
+    stats: { force: 4, cunning: 7, wealth: 3 }
+    goal: "Find every Unmoored soul and bring it into the cloister under Sollen, where it can do no harm."
+    members: [aveline_marsh, mother_orsolya]
+    values: { faith: 3, order: 3, secrecy: 3, mercy: -1 }
+    start_standing: 0
+    public: "A contemplative order of the Lampfaith that sings the night hours. Most people think that's all it does."
+    private: >
+      Its Listeners are trained to hear the 'echo' of an Unmoored soul. Those it finds are
+      taken to the cloister and never seen again. The Choir believes it is saving the world.
+      It may be right about the danger and wrong about the cure.
+
+  - id: marchwardens
+    name: The Marchwardens
+    nation: arvenne
+    stats: { force: 5, cunning: 3, wealth: 1 }
+    goal: "Hold the Hollow's edge with too few soldiers and too little coin."
+    leaders: [grandmaster_hale]
+    members: [instructor_varen, hesper_fenwick]
+    values: { courage: 3, duty: 3, merit: 2, rank: -1 }
+    start_standing: 15
+    public: "The frontier guard. Commoner-heavy, underpaid, beloved in the March."
+
+  - id: counting_houses
+    name: The Tessaline Counting Houses
+    nation: tessaline
+    stats: { force: 2, cunning: 6, wealth: 8 }
+    goal: "Open a licensed trade road along the Hollow's coast, whatever Arvenne says."
+    members: [imogen_saltash]
+    values: { wealth: 3, cleverness: 2, contracts: 3, faith: -1 }
+    start_standing: 0
+    public: "The banks of Varossa, led by House Saltash."
+
+  - id: holds_moot
+    name: The Moot of Kaer Vael
+    nation: kaer_vael
+    stats: { force: 5, cunning: 3, wealth: 3 }
+    goal: "Keep the Holds free of League debt and Arvennish priests."
+    members: [rhodri_iskarsson]
+    values: { honour: 3, kin: 2, courage: 2, deceit: -2 }
+    start_standing: 0
+
+  - id: thornwall_faculty
+    name: Thornwall Faculty
+    stats: { force: 4, cunning: 4, wealth: 4 }
+    goal: "Keep the academy neutral, solvent and open to all three nations."
+    leaders: [provost_kest]
+    members: [instructor_varen, oriel_dask]
+    values: { learning: 3, merit: 2, fairness: 2, cheating: -3 }
+    start_standing: 0
+
+  - id: last_court
+    name: The Last Court of Sareth
+    stats: { force: 3, cunning: 8, wealth: 4 }
+    goal: "Find an Unmoored soul and use it to finish the working that broke Sareth: to stop the hour, forever, with themselves on the throne."
+    leaders: [the_chamberlain]
+    values: { ambition: 3, secrecy: 3, mercy: -3 }
+    start_standing: -20
+    hidden: true
+    public: "Nobody has heard of it. Scholars think the Sarethi line died in the Sundering."
+    private: >
+      Descendants of the sorcerer-kings' household, scattered in the League and in Arvenne's
+      great houses, some of them respectable. They keep a stopped Sarethi bell as their relic.

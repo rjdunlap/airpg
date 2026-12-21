@@ -2,7 +2,7 @@
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
 import { advance, compare } from "./calendar.js";
-import { ACHIEVEMENTS, PATHS } from "./content.js";
+import { DEFAULT_CONTENT, type Content } from "./content.js";
 import {
   applyStatGrowth,
   checkGates,
@@ -51,7 +51,10 @@ export function newGame(seed: number, name = "Student"): GameState {
 
 class Turn {
   readonly events: GameEvent[] = [];
-  constructor(public s: GameState) {}
+  constructor(
+    public s: GameState,
+    readonly content: Content,
+  ) {}
 
   emit(type: string, payload: Record<string, unknown>) {
     const e: GameEvent = { seq: this.s.log.length, at: { ...this.s.clock }, type, payload };
@@ -64,6 +67,13 @@ class Turn {
     const { clock, newDays } = advance(this.s.clock, n);
     this.s.clock = clock;
     this.s.player.injuredSlots = Math.max(0, this.s.player.injuredSlots - n);
+    if (this.s.player.bornYear !== undefined) {
+      const age = this.s.clock.year - this.s.player.bornYear;
+      if (age !== this.s.player.age) {
+        this.s.player.age = age;
+        this.emit("birthday", { age });
+      }
+    }
     if (newDays > 0) {
       this.s.drillsToday = {};
       this.s.player.effort = DAILY_EFFORT;
@@ -106,13 +116,13 @@ class Turn {
   }
 
   checkAchievements(latest: GameEvent) {
-    for (const a of ACHIEVEMENTS) {
+    for (const a of this.content.achievements) {
       if (this.s.player.achievements.includes(a.id)) continue;
       if (!a.check(this.s, latest)) continue;
       this.s.player.achievements.push(a.id);
       this.emit("achievement", { id: a.id, name: a.name });
       if (a.reward) {
-        const path = PATHS[a.reward.pathId];
+        const path = this.content.paths[a.reward.pathId];
         if (path) this.addXp(path, a.reward.xp, `achievement:${a.id}`);
       }
     }
@@ -125,7 +135,7 @@ class Turn {
   }
 
   achievementBonus(pathId: string): number {
-    return ACHIEVEMENTS.filter((a) => a.bonus?.pathId === pathId && this.s.player.achievements.includes(a.id)).reduce(
+    return this.content.achievements.filter((a) => a.bonus?.pathId === pathId && this.s.player.achievements.includes(a.id)).reduce(
       (sum, a) => sum + a.bonus!.pct,
       0,
     );
@@ -133,7 +143,7 @@ class Turn {
 
   /** One training session. Returns a refusal reason instead of throwing. */
   train(pathId: string, drillId: string, hard: boolean): string | undefined {
-    const path = PATHS[pathId];
+    const path = this.content.paths[pathId];
     const progress = this.s.player.paths[pathId];
     if (!path || !progress) return `You have not unlocked ${pathId}.`;
     const drill = path.drills.find((d) => d.id === drillId);
@@ -174,13 +184,13 @@ class Turn {
   }
 }
 
-export function resolve(input: GameState, intent: Intent): TurnResult {
+export function resolve(input: GameState, intent: Intent, content: Content = DEFAULT_CONTENT): TurnResult {
   // Out-of-character requests never touch state and never cost time.
   if (intent.kind === "ooc") {
     return { state: input, events: [], refusal: "Out-of-character requests cannot change the game." };
   }
 
-  const t = new Turn(structuredClone(input));
+  const t = new Turn(structuredClone(input), content);
   const s = t.s;
 
   switch (intent.kind) {
@@ -203,7 +213,7 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
           break;
         }
         const p = s.player.paths[intent.pathId];
-        const path = PATHS[intent.pathId];
+        const path = content.paths[intent.pathId];
         if (p && path) {
           const tier = path.tiers[p.tierIndex]!;
           if (p.level >= tier.levelCap) {
@@ -235,7 +245,7 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
     }
 
     case "breakthrough": {
-      const path = PATHS[intent.pathId];
+      const path = content.paths[intent.pathId];
       const p = s.player.paths[intent.pathId];
       if (!path || !p) return t.refuse(`You have not unlocked ${intent.pathId}.`, true);
       const tier = path.tiers[p.tierIndex]!;
@@ -250,7 +260,7 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
     }
 
     case "unlock_path": {
-      const path = PATHS[intent.pathId];
+      const path = content.paths[intent.pathId];
       if (!path) return t.refuse(`There is no path called ${intent.pathId}.`, true);
       if (s.player.paths[path.id]) return t.refuse(`You already walk ${path.name}.`, false);
       const missing = checkGates(s.player, path.unlockGates, path.id);

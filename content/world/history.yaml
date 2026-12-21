@@ -1,0 +1,25 @@
+# Timeline (years AR). `known_by`: public = common knowledge; scholars; secret = engine-gated.
+timeline:
+  - { year: 0, id: long_dusk_ends, known_by: public, text: "The Long Dusk ends. The Great Bell of Sollen is hung and rung; the Lampfaith counts years from its first stroke." }
+  - { year: 312, id: sareth_rises, known_by: scholars, text: "The Sarethi kings etch the first Circles. Sareth becomes an empire of mages ruling the south and the lake country." }
+  - { year: 861, id: arvenne_free, known_by: public, text: "Arvenne breaks from Sarethi rule under the first King Aldemar." }
+  - { year: 880, id: the_sundering, known_by: public, text: "The Sundering. The sorcerer-kings attempt to hold the hour and rule forever. The working breaks. Sareth becomes the Hollow overnight; the bells of the north keep their lands in time." }
+  - { year: 880, id: sundering_truth, known_by: secret, text: "The working didn't fail on its own: it needed a soul from outside time as its keystone, and the one they bound slipped free. That is why the Last Court wants an Unmoored soul, and why the Quiet Choir hunts them." }
+  - { year: 902, id: quiet_choir_founded, known_by: scholars, text: "The Quiet Choir is founded within the Lampfaith 'to sing the night hours'." }
+  - { year: 954, id: league_charter, known_by: public, text: "Seven Tessaline harbour cities sign the League Charter." }
+  - { year: 1121, id: lakeside_war, known_by: public, text: "The Lakeside War: Arvenne, the League and the Holds fight over Lake Thorne and its trade. Eight years, three sieges of the island fortress of Thornwall." }
+  - { year: 1130, id: thornwall_concord, known_by: public, text: "The Thornwall Concord ends the war. Each nation must send heirs to live and study at Thornwall. Hostage-school at first; within a generation the most prestigious academy in the north." }
+  - { year: 1152, id: thornwall_opens, known_by: public, text: "Thornwall formally becomes an academy of arms and arts, open to any child of the three nations who passes its entrance trial and can pay." }
+  - { year: 1172, id: writ_of_merit, known_by: public, text: "King Aldemar III issues the Writ of Merit: any Arvennish child who passes a county merit trial may sit Thornwall's entrance with Crown funds." }
+  - { year: 1178, id: grey_winter, known_by: public, text: "The Grey Winter. A Hollow surge crosses the March; hollowkin reach Lowbell's boundary stones. Marchwardens hold at Greywatch; the Weeping Abbess seals the breach. Hesper Fenwick is wounded in the retreat." }
+  - { year: 1179, id: aubrecht_loan, known_by: secret, text: "House Aubrecht borrows heavily from House Saltash to rebuild the March." }
+  - { year: 1184, id: player_born, known_by: secret, text: "The player is born in Lowbell on the Long Night. At the moment of the birth, Old Tamar falls silent mid-stroke for the space of a breath. Only the bell-keeper noticed." }
+  - { year: 1185, id: aveline_taken, known_by: secret, text: "The Quiet Choir takes in Aveline Marsh, a foundling who hears 'echoes'." }
+  - { year: 1187, id: stones_flicker, known_by: public, text: "Lowbell's boundary stones flicker for the first time in living memory. Sister Ilse renews them; she doesn't say why they failed." }
+  - { year: 1188, id: opening, known_by: public, text: "The opening year. The player is four." }
+
+# Planned future the world moves toward unless the player intervenes (see fronts.yaml).
+future:
+  - { year: 1191, text: "King Aldemar falls ill; the Council of Houses moves against the Writ of Merit." }
+  - { year: 1196, text: "A Choir Listener tours the March census, with a girl in grey beside her." }
+  - { year: 1202, text: "The player turns eighteen: Thornwall entrance trials at Seedtide." }

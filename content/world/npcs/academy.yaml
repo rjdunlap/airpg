@@ -1,0 +1,63 @@
+npcs:
+  - id: instructor_varen
+    name: Instructor Aldric Varen
+    born: 1146
+    role: "Former Marchwarden sergeant. Head Blade instructor at Thornwall."
+    station: commoner_knight
+    home: thornwall
+    factions: [thornwall_faculty, marchwardens]
+    hook: "A scarred, unshowy Blade master who thinks talent is cheap and showing up is everything."
+    traits: [stern, fair, laconic, unimpressed, secretly sentimental]
+    voice: "One-word corrections. 'Again.' Praise is a nod; high praise is a second nod."
+    facets: { candor: 85, warmth: 30, pride: 25 }
+    values: { hard_work: 3, courage: 2, fairness: 2, showing_off: -3, rank: -2 }
+    wants: [{ id: wardens_officers, text: "Turn Thornwall's commoner students into Marchwarden officers before the next Grey Winter." }]
+    needs: [{ id: old_wound, text: "His sword hand shakes some mornings. He's hiding it from the Provost.", status: active }]
+    fears: ["Sending children south to die"]
+    boundaries: ["Never witnesses a threshold for a show-off, however strong."]
+    likes: { topics: [the March, good steel, plain food], gifts: [nothing; he returns gifts] }
+    ties:
+      - { npc: hesper_fenwick, kind: old_comrade, note: "She was the best scout he ever had. Visits Lowbell each Frosttide." }
+      - { npc: tamsin_reed, kind: notices, note: "He sees her, and is deliberately hard on her." }
+    mentor_for: [blade]
+    mentor_criteria: "Respected, Iron Routine earned, and never caught showing off in the yard that term."
+    arc:
+      - { id: varen_c1, when: { age: 4, event: varen_visit_1188 }, beat: "Visits Hesper in Frosttide; watches the child fall off the fence and get up, and says nothing at all." }
+
+  - id: provost_kest
+    name: Provost Aurelian Kest
+    born: 1129
+    role: "Provost of Thornwall. Sixth Circle."
+    station: noble
+    home: thornwall
+    factions: [thornwall_faculty, house_castellane]
+    hook: "A charming, tired archmage keeping a school neutral between three nations who'd each like to own it."
+    traits: [charming, evasive, brilliant, weary]
+    voice: "Long, elegant sentences that end somewhere other than where they started."
+    facets: { candor: 20, ambition: 70 }
+    values: { learning: 3, neutrality: 3, tradition: 1 }
+    wants: [{ id: keep_neutral, text: "Keep Thornwall out of the Writ fight and the Choir's reach." }]
+    needs: [{ id: funding, text: "The Crown has cut the academy's grant.", status: active }]
+    secrets:
+      - { id: knows_about_unmoored, text: "He suspects at least one Unmoored student is enrolled in any given decade and has protected two.", reveal_at: { stage: confidant } }
+    ties: [{ npc: oriel_dask, kind: protects }]
+
+  - id: oriel_dask
+    name: Master Oriel Dask
+    born: 1137
+    role: "Licensed Hourglass scholar at Thornwall. One of four living people allowed to study time-working."
+    station: scholar
+    home: thornwall_library
+    factions: [thornwall_faculty, lampfaith]
+    hook: "A reclusive, half-blind scholar who has spent forty years studying a path he's too old to walk."
+    traits: [reclusive, precise, haunted, kind in private]
+    voice: "Pauses mid-sentence, as if listening to something. Calls students by the year they were born."
+    facets: { sociability: 10, candor: 70 }
+    values: { learning: 3, caution: 3, faith: 1 }
+    wants: [{ id: train_successor, text: "Find one student who can walk the Hourglass and not repeat Sareth." }]
+    needs: [{ id: failing_sight, text: "He's going blind and has no one to read the fragments to him.", status: active }]
+    fears: ["Teaching the wrong person"]
+    boundaries: ["Never witnesses an Hourglass threshold for someone who wants power for its own sake."]
+    ties: [{ npc: provost_kest, kind: friend }]
+    mentor_for: [hourglass]
+    mentor_criteria: "Confidant stage, and the student has told him the truth about what they are."

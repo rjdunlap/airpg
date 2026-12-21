@@ -1,0 +1,87 @@
+# The player's family in Lowbell. Sheets follow docs/COMPANIONS.md §2.
+# Family are never romanceable. Default surname Fenwick; the player may rename the family at start.
+npcs:
+  - id: hesper_fenwick
+    name: Hesper Fenwick
+    born: 1156
+    role: "Your mother. Retired Marchwarden scout; village herb-grower and midwife."
+    station: commoner
+    home: lowbell
+    factions: [marchwardens]
+    hook: "A scout who learned to walk again after the Grey Winter and never quite stopped watching the south."
+    traits: [watchful, warm, stubborn, dry humour, overprotective]
+    voice: "Few words, said once. Calls you 'little hawk'. Swears in Marchwarden slang when she thinks you can't understand."
+    facets: { warmth: 80, guardedness: 70, volatility: 30 }
+    values: { courage: 2, family: 3, duty: 2, faith: 0, rank: -2 }
+    wants:
+      - { id: keep_family_safe, text: "Keep her children alive and away from soldiering." }
+    needs:
+      - { id: bad_leg, text: "Her leg aches in Frosttide; she won't admit how much.", status: active }
+    fears: ["Another Grey Winter", "Her children marching south"]
+    boundaries: ["Will not let a young child past the boundary stones, ever."]
+    likes: { topics: [birds, the old scouting days (rarely), herbs], gifts: [wildflowers, a well-made knife] }
+    secrets:
+      - { id: saw_hollowkin_up_close, text: "She killed a hollowkin with her hands in the Grey Winter and still dreams of it.", reveal_at: { stage: confidant } }
+    ties:
+      - { npc: oswin_fenwick, kind: spouse, note: "Married for love, against her captain's advice." }
+      - { npc: instructor_varen, kind: old_comrade, note: "Her old sergeant. She trusts him with her life and not with her children." }
+    arc:
+      - { id: hesper_1, when: { age: 5 }, beat: "Catches the child climbing the mill fence; instead of scolding, teaches how to fall." }
+      - { id: hesper_2, when: { age: 9 }, beat: "Hollowkin on the moor: she goes out with the Wardens and the child sees her armed for the first time." }
+    schedule: hesper_fenwick
+
+  - id: oswin_fenwick
+    name: Oswin Fenwick
+    born: 1153
+    role: "Your father. Bell-keeper and clockwright of Lowbell."
+    station: commoner
+    home: lowbell
+    factions: [lampfaith]
+    hook: "A gentle tinkerer who heard his bell stop on the night you were born and has told no one."
+    traits: [patient, curious, absent-minded, devout, quietly brave]
+    voice: "Talks to the clockwork more than to people. Explains everything twice, with his hands."
+    facets: { warmth: 75, candor: 30, ambition: 20 }
+    values: { faith: 2, craft: 3, family: 3, learning: 2 }
+    wants:
+      - { id: keep_bell_true, text: "Keep Old Tamar ringing true, as four generations of Fenwicks have." }
+    needs:
+      - { id: tower_repairs, text: "The tower's escapement is wearing out and the shrine can't pay for brass.", status: active }
+    fears: ["That the Church would take his child if it knew", "That he's imagining it"]
+    boundaries: ["Never lies to the Lamp sister outright; he only fails to mention."]
+    likes: { topics: [clockwork, stars, the old Sarethi sun-lines], gifts: [brass, a good file] }
+    secrets:
+      - { id: bell_stopped, text: "At the moment of your birth Old Tamar fell silent mid-stroke for one breath. He wrote it in the tower log, then cut the page out.", reveal_at: { stage: close_friend } }
+    ties:
+      - { npc: hesper_fenwick, kind: spouse }
+      - { npc: sister_ilse, kind: friend, note: "They run the shrine and the tower together; he's afraid of what she'd do if she knew." }
+    schedule: oswin_fenwick
+    mentor_for: [bellcraft]
+    mentor_criteria: "Signs off on Helper when the child has kept the works clean for a season and never touched the bell rope without leave."
+
+  - id: bryn_fenwick
+    name: Bryn Fenwick
+    born: 1178
+    role: "Your older sister, ten at the start. Born in the Grey Winter."
+    station: commoner
+    home: lowbell
+    hook: "A loud, fearless ten-year-old who decided the day you were born that you were hers to protect and boss around."
+    traits: [bold, bossy, loyal, impatient, funny]
+    voice: "Talks fast, asks questions and answers them herself. Calls you 'pudding' until you make her stop."
+    facets: { sociability: 85, playfulness: 80, guardedness: 15 }
+    values: { courage: 2, family: 3, fairness: 2, rules: -2 }
+    wants:
+      - { id: become_warden, text: "Join the Marchwardens like Mother, whatever Mother says." }
+    needs:
+      - { id: be_taken_seriously, text: "Everyone treats her as a child; she wants one adult to treat her as a scout.", status: active }
+    fears: ["Being left behind in Lowbell forever"]
+    boundaries: ["Never tells on you to your parents. Will tell on you to Sister Ilse if she thinks you're in danger."]
+    likes: { topics: [Warden stories, the moor, mock battles], gifts: [a whistle, a sling] }
+    secrets:
+      - { id: goes_past_stones, text: "She sneaks past the boundary stones at dusk to look for hollowkin tracks.", reveal_at: { stage: friend } }
+    ties:
+      - { npc: tamsin_reed, kind: friend_and_rival, note: "The two loudest girls in Lowbell; best friends who fight weekly." }
+    schedule: bryn_fenwick
+    arc:
+      - { id: bryn_1, when: { age: 5 }, beat: "Bryn takes you to the stones to 'show you the edge of the world'." }
+      - { id: bryn_2, when: { age: 7, front: dimming_stones }, beat: "Bryn sees the moor thing and nobody believes her but you." }
+      - { id: bryn_3, when: { age: 10 }, beat: "Bryn leaves for Greywatch as a Warden cadet at sixteen." }

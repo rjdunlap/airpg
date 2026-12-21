@@ -1,0 +1,9 @@
+# Named people referenced by factions, fronts and history who don't need full sheets yet.
+minor_npcs:
+  - { id: halvard_thale, name: "Lord Examiner Halvard Thale", role: "Crown official who runs the merit trials; the Writ's champion.", factions: [crown] }
+  - { id: count_aubrecht, name: "Count Edmund Aubrecht", role: "Count of the Southern March. Brave, proud, broke.", factions: [house_aubrecht] }
+  - { id: grandmaster_hale, name: "Grandmaster Brannoc Hale", role: "Lord Marshal of the Marchwardens, Blade Grandmaster.", factions: [marchwardens] }
+  - { id: mother_orsolya, name: "Mother Orsolya", role: "Precentor of the Quiet Choir. Gentle, certain, terrifying.", factions: [quiet_choir] }
+  - { id: the_chamberlain, name: "The Chamberlain", role: "Unknown leader of the Last Court. Known only by title.", factions: [last_court], hidden: true }
+  - { id: steward_corwin, name: "Steward Corwin", role: "House Aubrecht's rent collector for Lowbell. Not cruel, just tired.", factions: [house_aubrecht] }
+  - { id: warden_sergeant_pike, name: "Sergeant Ada Pike", role: "Commands Lowbell's six Marchwardens. Lets children watch drill if they're quiet.", factions: [marchwardens] }

@@ -23,7 +23,9 @@ export type Gate =
   | { kind: "achievement"; id: string }
   | { kind: "exam"; id: string }
   | { kind: "mentor"; npcId: string }
-  | { kind: "path"; pathId: string; minLevel: number };
+  | { kind: "path"; pathId: string; minLevel: number }
+  /** Bodies wait for birthdays: the character must be at least this many years old. */
+  | { kind: "age"; min: number };
 
 export interface TierDef {
   name: string;
@@ -74,6 +76,10 @@ export interface Character {
   mentorApprovals: string[]; // "npcId:pathId"
   effort: number; // daily training budget
   injuredSlots: number; // slots remaining before training is allowed again
+  /** Clock year in which the character was born (may be <= 0). Unset = adult with no age gates. */
+  bornYear?: number;
+  /** Age in years, recomputed by the engine as the clock moves (everyone ages at New Year). */
+  age?: number;
 }
 
 export interface ScheduledEvent {

@@ -1,6 +1,7 @@
-// Starter content: original academy paths inspired by (not copied from) Lumencia Academy's
-// tiered Arms/Magic ladders and Gifted's step/milestone progression.
-// This would move to versioned YAML canon once the world bible exists.
+// Built-in demo content: the four academy paths with no childhood prerequisites.
+// The engine tests use it as a fixture. The canonical world (childhood paths, Marks, NPCs,
+// the opening) lives in content/world/*.yaml and is compiled by world.ts into the same
+// Content shape, so resolve() runs either one.
 
 import type { GameEvent, GameState, PathDef } from "./types.js";
 
@@ -105,3 +106,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     check: (s) => (s.player.paths.blade?.level ?? 0) >= 10 && (s.player.paths.circles?.level ?? 0) >= 10,
   },
 ];
+
+/** Everything the resolver needs to know about a ruleset. */
+export interface Content {
+  paths: Record<string, PathDef>;
+  achievements: AchievementDef[];
+}
+
+export const DEFAULT_CONTENT: Content = { paths: PATHS, achievements: ACHIEVEMENTS };

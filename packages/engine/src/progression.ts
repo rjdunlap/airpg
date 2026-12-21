@@ -105,6 +105,8 @@ export function checkGate(c: Character, g: Gate, pathId: string): { ok: boolean;
         ? { ok: true }
         : { ok: false, why: `${g.pathId} must reach level ${g.minLevel}` };
     }
+    case "age":
+      return c.age === undefined || c.age >= g.min ? { ok: true } : { ok: false, why: `must be at least ${g.min} years old` };
   }
 }
 
