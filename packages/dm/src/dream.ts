@@ -15,6 +15,8 @@ export interface Scene {
   player: string;
   prose: string;
   events: string[];
+  /** The narrator's scene record after this turn (who is where, objects, things under way). */
+  continuity?: string[];
 }
 interface Job {
   id: string;
@@ -165,7 +167,8 @@ export class Memory {
     return {
       recap: reports.find((r) => r.recap)?.recap,
       snippets,
-      recent: scenes.slice(-8).map((t) => JSON.stringify(t)),
+      recent: scenes.slice(-8).map(({ continuity: _, ...t }) => JSON.stringify(t)),
+      continuity: [...scenes].reverse().find((t) => t.continuity?.length)?.continuity,
     };
   }
 

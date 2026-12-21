@@ -42,12 +42,12 @@ it("protects private cards, retains core state and budgets a crowded scene", () 
     tool("test", {}),
     { cast, commitments: ["promise"] },
     {
-      recap: "z".repeat(30000),
+      recap: "z".repeat(60000),
       recent: ["recent"],
       snippets: ["recent", ...Array.from({ length: 30 }, (_, i) => i + "雪".repeat(500))],
     },
   );
-  expect(Buffer.byteLength(JSON.stringify(r))).toBeLessThan(16000);
+  expect(Buffer.byteLength(JSON.stringify(r))).toBeLessThan(41000);
   expect(JSON.parse(r.data).core.commitments).toEqual(["promise"]);
   expect(JSON.parse(r.data).snippets).not.toContain("recent");
 });
