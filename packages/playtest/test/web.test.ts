@@ -41,13 +41,13 @@ it("requires the key and saves a phone turn across server restarts", async (test
     expect(asked.create.knacks.map((k: { id: string }) => k.id)).toContain("maker");
     expect((await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "I look around." }) })).status).toBe(409);
     expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "<b>", knack: "maker" }) })).status).toBe(400);
-    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Wren Ashby", knack: "maker" }) })).status).toBe(200);
+    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Wren Ashby", knack: "maker", pronouns: "she" }) })).status).toBe(200);
     expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Again", knack: "maker" }) })).status).toBe(409);
     const before = await (await fetch(url + "/api/game", { headers })).json();
     expect(before.history).toHaveLength(0);
     expect(before.name).toBe("Wren Ashby");
     expect(before.intro.guide).toMatch(/nothing about this one/);
-    expect(before.intro.scene).toContain("Wren Ashby");
+    expect(before.intro.scene).toContain("Wren");
     expect(before.intro.scene).not.toMatch(/Fenwick|\{name\}/);
     expect(before.intro.ideas.length).toBeGreaterThan(2);
     const turn = await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "I talk to Bryn." }) });

@@ -23,17 +23,20 @@ export function createGameServer(model: Model, dir: string, token: string) {
   const saved = memory.loadSave(session);
   if (saved && saved.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${saved.ruleset}; loaded ${game.content.id}.`);
   let chat: Chat | undefined = saved ? new Chat(game, saved, model, memory, session, { durable: true }) : undefined;
-  const begin = (name: unknown, knack: unknown) => {
+  const begin = (name: unknown, knack: unknown, pronouns: unknown) => {
+    if (pronouns !== undefined && !["he", "she", "they"].includes(String(pronouns))) throw new RangeError("Choose he, she or they.");
     if (typeof name !== "string" || !name.trim() || name.length > 60) throw new RangeError("Enter a name of up to 60 characters.");
     const knacks = creationQuestions(game).knacks.map(k => k.id);
     if (typeof knack !== "string" || !knacks.includes(knack)) throw new RangeError("Choose what your old life trained you for.");
     let state;
-    try { state = newGameFromWorld(game, { seed: 7, name, knack }); }
+    try { state = newGameFromWorld(game, { seed: 7, name, knack, ...(pronouns ? { pronouns: String(pronouns) } : {}) }); }
     catch (error) { throw new RangeError(error instanceof Error ? error.message : "That name can't be used."); }
     memory.createSave(session, state);
     return new Chat(game, state, model, memory, session, { durable: true });
   };
   let busy = false;
+  // Reading the text in your head (the Tally) plays the turn and shows the status card under it.
+  const readsTally = /\b(tally|the text|quiet text|text in my head|read it|shut (my|your) eyes|my stats|my status)\b/i;
   const page = readFileSync(fileURLToPath(new URL("./web.html", import.meta.url)), "utf8");
   const authorized = (req: IncomingMessage) => {
     const candidate = Buffer.from(req.headers.authorization?.replace(/^Bearer /, "") ?? "");
@@ -64,7 +67,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
       if (req.method === "POST" && req.url === "/api/start") {
         if (chat) { json(res, 409, { error: "This campaign has already begun." }); return; }
         let input: Record<string, unknown>;
-        try { input = await readBody(); chat = begin(input.name, input.knack); }
+        try { input = await readBody(); chat = begin(input.name, input.knack, input.pronouns); }
         catch (error) { json(res, 400, { error: error instanceof RangeError ? error.message : "Couldn't start the game." }); return; }
         json(res, 200, { ok: true }); return;
       }
@@ -82,7 +85,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
           const reply = await live.turn(input.text.trim(), live.state.revision);
           const now = live.state;
           const ideas = [...new Set(reply.suggestions.map(suggestion => describeSuggestion(suggestion, game, now)).filter((idea): idea is string => !!idea))];
-          json(res, 200, { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now) });
+          json(res, 200, { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally.test(input.text) ? { status: statusCard(game, now) } : {}) });
         } finally { busy = false; }
         return;
       }

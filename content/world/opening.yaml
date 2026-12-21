@@ -53,16 +53,16 @@ creation:
       - { id: stillness, label: "Stillness: meditation, music, prayer",   bonus: { pathId: breath, pct: 0.05 } }
 
 prologue: |
-  You remember dying, though not how. Mostly you remember being tired all the way down,
-  and then not having anything left to be tired with.
+  You died. You know it the way you know your own name: flatly, without needing to check.
 
-  After that came warmth, and a heartbeat that wasn't yours. Then cold air and too much light,
-  and a bell so loud it rattled in your new chest. It rang and rang. Once it stopped for the
-  space of a breath, and a man's voice in the gap said quietly, "Keeper keep us." Then it rang on.
+  Then a long dark that was warm, and a heartbeat that wasn't yours, and then cold and light
+  and a bell so close you felt it in your teeth. Under the ringing a man said "Keeper keep us,"
+  as if he was praying, or apologising.
 
-  The next three years are fog. A woman's hand with a burn scar across the knuckles. A girl with
-  a gap in her teeth, saying one word at you over and over until you said it back. Bread, smoke,
-  stairs. Then a fever, the night before you turned four, and when it broke you could think again.
+  After that, almost nothing for three years. A hand that smelled of rosemary. A girl shouting
+  a word in your face until you shouted it back. Then a fever, the night before your fourth
+  birthday, and when it broke you were yourself again, all of you, in a body that can't reach
+  the latch on the door.
 
 first_scene:
   id: ringing_day_morning
@@ -73,32 +73,34 @@ first_scene:
   weather: "Clear and very cold. Frost on the inside of the shutters."
   # Out-of-character orientation shown once, before the prologue. Plain words, no lore.
   guide: |
-    A quick note before you start. Your character remembers their old life, but nothing about
-    this one: not these people, not this place, and only a few words of the language. Ask
-    questions, poke at things, and let people explain.
+    Before you start: your character remembers their old life and nothing about this one.
+    Not the people, not the place, barely the language. So ask. Point at things. Get it wrong.
+    People will explain.
 
-    Type whatever you want to do or say, or tap one of the suggestions under a scene.
-    The game keeps track of time, stats and everything else.
+    Type what you want to do in your own words, or tap a suggestion. The game handles the numbers.
   text: |
-    Three blankets, a slanted ceiling close enough to touch, and the smell of woodsmoke. Your
-    hands are small and damp. Right above the roof a bell is going, big and slow, and further
-    off other bells answer it.
+    It's very early and very cold, and someone is sitting on your legs.
 
-    A girl of about ten is sitting on your feet. She has the gap in her teeth.
+    A girl, nine or ten, with a gap where a front tooth should be. She sees your eyes open and
+    shrieks down through the floor, "Mam! Pudding's up!" Then she turns back and talks at you,
+    fast and bright, in a language you only half have. You catch "fever". You catch "Mam" again.
+    You catch "{name}", said the way you'd praise a dog that has done something clever.
 
-    "Mam!" she yells down through the floorboards. "Pudding's awake!" Then to you, slower,
-    tapping her own chest: "Bryn." Tapping yours: "{name}. You. {name}." The rest comes out
-    quick and sing-song, and you pick out "fever", "Mam" and your name again.
+    She jabs her own chest. "Bryn." She waits. When you don't answer she jabs harder. "Bryn."
 
-    The ladder creaks. A woman climbs it favouring her left leg and lays her palm on your
-    forehead. It's rough and cool, and the burn scar is there across the knuckles.
+    Below you a ladder takes someone's weight, one uneven rung at a time. A woman's head comes up
+    through the hatch. She has flour on one cheek and a look you can't read yet. She puts the back
+    of her hand to your forehead, holds it there, and lets out a breath.
 
-    "Little hawk," she says, and points at herself. "Mam. Hesper." She points down at the
-    floor, then up at the noise. "Lowbell. Da's up there, ringing." She watches you a little
-    too carefully. "{name} {family}. Four today."
+    "There you are, little hawk," she says, slowly, for you. A finger to her own collarbone.
+    "Mam. Hesper."
 
-    When you shut your eyes there's something else in there with you: rows of plain text,
-    waiting to be read.
+    Overhead the bell starts up again and the whole loft hums. Bryn rolls her eyes at the ceiling.
+    "Da," she says, by way of explanation, and then something long that sounds like a complaint
+    about him.
+
+    There's something else, too. It has been there since you woke, sitting at the back of your
+    mind like a word on the tip of your tongue. If you shut your eyes, you think you could read it.
   narrator_notes:
     - "The player knows nothing of this world. The fever is the in-world reason: the family patiently answers 'who, where, what' questions and points at things as they name them. Teach a word or two at a time."
     - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake and introduces himself then."
@@ -107,7 +109,7 @@ first_scene:
     - "Acting too old still draws attention; asking a child's questions does not."
   suggested_actions:
     - "Ask Bryn where you are and who everyone is."
-    - "Shut your eyes and read the text."
+    - "Shut your eyes and try to read it."
     - "Ask your mam what happened while you were sick."
     - "Ask what the bell is."
     - "Try to climb down the ladder on your own."
