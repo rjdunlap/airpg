@@ -142,6 +142,7 @@ export interface GameState {
   /** A blocking event that has been reached and not yet attended. */
   pending?: string;
   practice: Record<string, PracticeStat>;
+  offscreen?: import("./worldTick.js").Offscreen;
   bonds: Record<string, import("./relationships.js").Bond>;
   log: GameEvent[];
 }

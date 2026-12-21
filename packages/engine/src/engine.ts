@@ -1,3 +1,4 @@
+import { tickWorld } from "./worldTick.js";
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
@@ -179,6 +180,7 @@ class Turn {
       }
       if (clock.year !== year) this.newYear();
       if (Object.keys(this.s.bonds).length) tickRelationships(this.s, this.emit.bind(this));
+      if (this.content.world && this.s.offscreen) tickWorld(this.s, this.content.world, this.emit.bind(this));
       this.fireEvents();
     }
   }

@@ -2,7 +2,8 @@
 // checks every reference and every number, and turns paths, Marks and maturation into the
 // engine's Content. Pure: no file system, no LLM. A world with any error can't start a game.
 
-import { compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
+import { initialWorld, type Project, type Portent } from "./worldTick.js";
+import { toSlotIndex, compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
 import { DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
@@ -105,6 +106,8 @@ export interface World {
   knacks: Record<string, string>; // knack id -> achievement id
   /** Opening beats plus every expanded recurring event, sorted by time. */
   events: Beat[];
+  projects: Record<string, Project>;
+  portents: Record<string, Portent[]>;
   raw: RawWorld;
 }
 
@@ -204,13 +207,22 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (n.capital && !places[String(n.capital)]) err(`nation ${String(n.id)}: unknown capital ${String(n.capital)}`);
   }
 
-  // ---- factions ----
+  const projects: Record<string, Project> = {};
   for (const f of Object.values(factions)) {
     const id = String(f.id);
     if (f.nation && !nations[String(f.nation)]) err(`faction ${id}: unknown nation ${String(f.nation)}`);
     if (f.parent && !factions[String(f.parent)]) err(`faction ${id}: unknown parent ${String(f.parent)}`);
     const st = (f.stats ?? {}) as Obj;
     for (const k of ["force", "cunning", "wealth"]) if (!isInt(st[k]) || (st[k] as number) < 1 || (st[k] as number) > 8) err(`faction ${id}: ${k} must be an integer 1-8`);
+    const project = (f.project ?? {}) as Obj;
+    const skill = String(project.skill);
+    if (!Object.hasOwn(places, String(project.target)) || !["force","cunning","wealth"].includes(skill) || !str(project.news))
+      err("Invalid faction project for " + id);
+    projects[id] = {
+      target: String(project.target), news: String(project.news), skill: Number(st[skill]),
+      wealth: Number(st.wealth), standing: Number(f.start_standing ?? 0), hidden: f.hidden === true,
+      members: [...new Set([...strs(f.members), ...strs(f.leaders), ...Object.values(npcs).filter(n=>strs(n.factions).includes(id)).map(n=>n.id)])],
+    };
     if (f.start_standing !== undefined && !isNum(f.start_standing, -100, 100)) err(`faction ${id}: start_standing must be -100..100`);
     for (const who of [...strs(f.leaders), ...strs(f.members)]) if (!isPerson(who)) err(`faction ${id}: unknown person ${who}`);
   }
@@ -427,8 +439,22 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     for (const fac of strs(f.factions)) if (!factions[fac]) err(`minor npc ${String(f.id)}: unknown faction ${fac}`);
   }
 
-  // ---- fronts ----
+  const portents: Record<string, Portent[]> = {};
   for (const f of arr(raw.fronts.fronts)) {
+    const id = String(f.id);
+    if (!str(f.id) || id in portents) { err("Invalid or duplicate front " + id); continue; }
+    const steps: Portent[] = [];
+    for (const p of arr(f.portents)) {
+      const year = p.year ?? p.not_before;
+      const at = isInt(year) && clockOf({ year: clockYearOfWorld(year), term: p.term ?? 1, week: p.week ?? 1, day: p.day ?? 0, slot: p.slot ?? 0 });
+      if (!at || !str(p.text) || toSlotIndex(at) <= (steps.at(-1)?.at ?? -Infinity) ||
+          ["requires","unless","flag"].some(k=>p[k] !== undefined && !str(p[k]))) {
+        err("Invalid or unordered portent in " + id);
+        continue;
+      }
+      steps.push({at: toSlotIndex(at), text: String(p.text), requires: str(p.requires), unless: str(p.unless), flag: str(p.flag)});
+    }
+    portents[id] = steps;
     for (const d of arr(f.dangers)) if (d.faction && !factions[String(d.faction)]) err(`front ${String(f.id)}: unknown faction ${String(d.faction)}`);
   }
 
@@ -581,6 +607,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     starts,
     defaultStart,
     knacks,
+    projects, portents,
     events,
     raw,
   };
@@ -693,6 +720,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     schedule,
     fired: [],
     practice: {},
+    offscreen: initialWorld(world),
     bonds: {},
     log: [],
   };

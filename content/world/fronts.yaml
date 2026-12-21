@@ -13,7 +13,7 @@ fronts:
     portents:
       - { year: 1187, text: "Boundary stones flicker across the March (has begun)." }
       - { year: 1196, text: "The Choir assigns a Listener to the March census (detection)." }
-      - { not_before: 1197, text: "The Court learns a bell stopped somewhere in the south in 1184 (research: it needs a tower log, and Oswin cut the page out unless the player told someone)." }
+      - { not_before: 1197, requires: bell_disclosed, text: "The Court learns a bell stopped somewhere in the south in 1184 (research: it needs a tower log, and Oswin cut the page out unless the player told someone)." }
       - { not_before: 1200, text: "A Thornwall scholar is bought: the Sarethi fragments in the lower stack go missing." }
       - { not_before: 1201, text: "The Court finds the keystone." }
     stakes:
@@ -29,10 +29,10 @@ fronts:
       - { id: failing_wards, type: "Failing protection", impulse: "to go dark one stone at a time", doom: destruction }
       - { id: moor_thing, type: "Hollowkin scout", impulse: "to test the fence", doom: pestilence }
     portents:
-      - { year: 1188, text: "Two stones go dark for an hour on the Long Night, then relight (temporary)." }
+      - { year: 1188, term: 3, week: 12, day: 6, slot: 2, text: "Two stones go dark for an hour on the Long Night, then relight (temporary)." }
       - { not_before: 1191, text: "Sheep go missing beyond the south stones." }
-      - { not_before: 1191, text: "Something with too many joints is seen on the moor at Vesper. Bryn sees it." }
-      - { not_before: 1192, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9)." }
+      - { not_before: 1191, term: 2, text: "Something with too many joints is seen on the moor at Vesper. Bryn sees it." }
+      - { not_before: 1192, unless: stones_repaired, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9)." }
     stakes:
       - "Does Sister Ilse find out why the stones are failing?"
       - "Does the child's presence have anything to do with it?"
@@ -48,7 +48,7 @@ fronts:
       - { year: 1191, text: "The king falls ill." }
       - { not_before: 1194, text: "The Council moves to charge fees for merit students." }
       - { not_before: 1197, text: "The Harrowgate merit trial is threatened with postponement." }
-      - { not_before: 1198, text: "The Writ is repealed (only if no one testifies about the fees)." }
+      - { not_before: 1198, unless: testified_fees, flag: writ_repealed, text: "The Writ is repealed (only if no one testifies about the fees)." }
     stakes:
       - "Will a commoner from Lowbell be allowed to sit the entrance trial at all?"
     fallback: "If the Writ falls, entry at 15 is still possible through a Marchwarden service bond (four years' service after graduation) or a house sponsorship (Aubrecht's or Saltash's, each with strings)."

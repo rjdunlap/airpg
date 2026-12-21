@@ -3,6 +3,7 @@
 # what the player does (COMPANIONS.md §3.8). Standing starts at `start_standing`.
 factions:
   - id: crown
+    project: { target: harrowgate, skill: wealth, news: "The Crown funds another trial place." }
     name: The Crown of Arvenne
     nation: arvenne
     stats: { force: 6, cunning: 4, wealth: 5 }
@@ -13,6 +14,7 @@ factions:
     public: "The king's party. Behind the Writ of Merit."
 
   - id: house_aubrecht
+    project: { target: harrowgate, skill: cunning, news: "Aubrecht stewards petition the clerk for higher fees." }
     name: House Aubrecht
     nation: arvenne
     stats: { force: 5, cunning: 3, wealth: 4 }
@@ -25,6 +27,7 @@ factions:
     private: "Deep in debt to House Saltash since the Grey Winter. The count would sell a great deal to clear it."
 
   - id: house_castellane
+    project: { target: thornwall_spire, skill: wealth, news: "Castellane offers a research stipend with strings attached." }
     name: House Castellane
     nation: arvenne
     stats: { force: 3, cunning: 6, wealth: 6 }
@@ -36,6 +39,7 @@ factions:
     offer: "Lady Ysolde Castellane sponsors promising commoner mages, then expects their votes, their research and their loyalty at court."
 
   - id: lampfaith
+    project: { target: boundary_stones, skill: cunning, news: "A sister renews a boundary ward." }
     name: The Lampfaith
     nation: arvenne
     stats: { force: 3, cunning: 5, wealth: 6 }
@@ -48,6 +52,7 @@ factions:
       heals, trains bell-keepers and runs the Spring Census.
 
   - id: quiet_choir
+    project: { target: cathedral_hours, skill: cunning, news: "The night choir takes on a new singer." }
     name: The Quiet Choir
     nation: arvenne
     parent: lampfaith
@@ -64,6 +69,7 @@ factions:
       It may be right about the danger and wrong about the cure.
 
   - id: marchwardens
+    project: { target: lowbell, skill: force, news: "A relief patrol arrives at the post." }
     name: The Marchwardens
     nation: arvenne
     stats: { force: 5, cunning: 3, wealth: 1 }
@@ -76,6 +82,7 @@ factions:
     public: "The frontier guard. Commoner-heavy, underpaid, beloved in the March."
 
   - id: counting_houses
+    project: { target: aubrecht_keep, skill: wealth, news: "Saltash surveyors request another Warden escort." }
     name: The Tessaline Counting Houses
     nation: tessaline
     stats: { force: 2, cunning: 6, wealth: 8 }
@@ -87,6 +94,7 @@ factions:
     public: "The banks of Varossa, led by House Saltash."
 
   - id: holds_moot
+    project: { target: kaer_dun, skill: force, news: "The Moot closes a grazing road to surveyors." }
     name: The Moot of Kaer Vael
     nation: kaer_vael
     stats: { force: 5, cunning: 3, wealth: 3 }
@@ -97,6 +105,7 @@ factions:
     start_standing: 0
 
   - id: thornwall_faculty
+    project: { target: thornwall, skill: cunning, news: "The faculty grants an exchange place to a treaty student." }
     name: Thornwall Faculty
     stats: { force: 4, cunning: 4, wealth: 4 }
     goal: "Keep the academy neutral, solvent and open to all three nations."
@@ -106,6 +115,7 @@ factions:
     start_standing: 0
 
   - id: last_court
+    project: { target: thornwall_library, skill: cunning, news: "A buyer seeks a copy of the bell registers." }
     name: The Last Court of Sareth
     stats: { force: 3, cunning: 8, wealth: 4 }
     goal: "Find an Unmoored soul and use it to finish the working that broke Sareth: to stop the hour, forever, with themselves on the throne."
