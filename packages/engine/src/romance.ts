@@ -18,8 +18,9 @@ export interface Romance {
   cooldownUntil?: number;
 }
 
-export function adultRomanceAllowed(w: World, s: GameState, id: string) {
-  return s.player.flags.includes("graduated") && romanceAllowed(w, s, id).ok;
+/** Courtship is allowed (from 15, between age-mates). Anything sexual is gated separately by sexualContentAllowed. */
+export function romanceEligible(w: World, s: GameState, id: string) {
+  return romanceAllowed(w, s, id).ok;
 }
 
 function activePartners(w: World, s: GameState, id: string): string[] {
@@ -27,7 +28,7 @@ function activePartners(w: World, s: GameState, id: string): string[] {
     .filter(
       ([otherId, bond]) =>
         otherId !== id &&
-        adultRomanceAllowed(w, s, otherId) &&
+        romanceEligible(w, s, otherId) &&
         ["courting", "dating", "partner"].includes(bond.romance?.stage ?? ""),
     )
     .map(([otherId]) => otherId)
@@ -37,7 +38,7 @@ function activePartners(w: World, s: GameState, id: string): string[] {
 function permitsNonexclusive(w: World, s: GameState, id: string): boolean {
   const preference = w.npcs[id]?.relationship_preference;
   return (
-    adultRomanceAllowed(w, s, id) &&
+    romanceEligible(w, s, id) &&
     (preference === "open" || preference === "conditional") &&
     !!s.bonds[id]?.romance?.nonexclusive
   );
@@ -73,7 +74,7 @@ function discussPartners(
 }
 
 export function romanceVisit(w: World, s: GameState, id: string, action: RomanceVisit, emit: Emit): string | undefined {
-  if (!adultRomanceAllowed(w, s, id)) return "This relationship remains platonic.";
+  if (!romanceEligible(w, s, id)) return "This relationship remains platonic.";
   const b = s.bonds[id];
   if (!b) return "You need to know each other first.";
   const openness = w.npcs[id]?.romantic_openness;

@@ -175,7 +175,7 @@ it("honors exclusive and conditional boundaries, and never creates an agreement 
   expect(visit(s, "discuss_partners", "instructor_varen").refusal).toBeTruthy();
   expect(visit(start(), "discuss_partners").refusal).toBeTruthy();
   const younger = adultFriends();
-  younger.clock.year = younger.player.bornYear! + 18;
+  younger.clock.year = younger.player.bornYear! + 14;
   expect(visit(younger, "discuss_partners", "imogen_saltash").refusal).toBeTruthy();
   expect(younger.bonds.imogen_saltash!.romance).toBeUndefined();
 });
