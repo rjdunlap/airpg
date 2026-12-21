@@ -46,7 +46,7 @@ it("requires the key and saves a phone turn across server restarts", async (test
     const before = await (await fetch(url + "/api/game", { headers })).json();
     expect(before.history).toHaveLength(0);
     expect(before.name).toBe("Wren Ashby");
-    expect(before.intro.guide).toMatch(/know nothing/);
+    expect(before.intro.guide).toMatch(/nothing about this one/);
     expect(before.intro.scene).toContain("Wren Ashby");
     expect(before.intro.scene).not.toMatch(/Fenwick|\{name\}/);
     expect(before.intro.ideas.length).toBeGreaterThan(2);
