@@ -184,3 +184,29 @@ it("recognizes a qualified Advanced discovery without sending the checklist", as
   expect(JSON.stringify(catalog)).not.toContain("unlockGates");
   expect(r.result.state.player.paths.wards!.status).toBe("active");
 });
+
+it("keeps NPC Tally records private and presents only eligible Class names to the player", async () => {
+  const state = start();
+  state.clock.year = state.player.bornYear! + 12;
+  state.player.paths.blade = { pathId: "blade", tier: 5, steps: 250, status: "dormant" };
+  const npc = state.offscreen!.learners.bryn_fenwick!.character;
+  npc.paths.blade = { pathId: "blade", tier: 9, steps: 5000, status: "active" };
+  npc.classPath = { classId: "class_marchguard", rank: "adept", tier: 7, steps: 5000 };
+  const visibleCard = JSON.stringify(card(game.world, state, "bryn_fenwick"));
+  expect(visibleCard).not.toMatch(/blade|marchguard|adept|5000|practice/i);
+  await expect(
+    play(game, state, { text: "Tell me about Marchguards", revision: state.revision }, async (req) => {
+      const core = JSON.parse(req.data).core;
+      expect(core.classTally.options.map((entry: { id: string }) => entry.id)).toEqual(["class_marchguard"]);
+      expect(JSON.stringify(core.classTally)).not.toContain("qualifyingPaths");
+      return { intent: { kind: "choose_class", classId: "class_marchguard" } };
+    }),
+  ).rejects.toThrow(/Choose a Class explicitly/);
+  const result = await play(game, state, { text: "Choose Marchguard", revision: state.revision }, async (req) => {
+    const core = JSON.parse(req.data).core;
+    expect(JSON.stringify(core.cast)).not.toMatch(/adept|5000/);
+    return fake(req);
+  });
+  expect(result.classTally?.current?.classId).toBe("class_marchguard");
+  expect(result.library.some((p) => p.pathId === "class_marchguard")).toBe(false);
+});

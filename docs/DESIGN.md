@@ -70,6 +70,14 @@ An explicit slot of ordinary practice can discover a Basic Path. Trivial motions
 
 The chat lists earned Paths. The parser can recognize eligible discoveries without receiving a checklist. The engine retains detailed eligibility failures for diagnostics. Render the DM's prose and library in player views, keeping raw engine events and saves private.
 
+### Class Paths and Tally privacy
+
+At twelve, earned Path tiers determine available Class Paths, including tiers retained in the dormant library. Six initial Classes cover Marchguard, Circlewright, Lampkeeper, Clockwright, Heathscout and Clerk. The player can defer the choice. A Class occupies its own single slot in addition to ten ordinary active Paths. The engine rejects a second selection. The chat accepts an explicit selection such as Choose Marchguard or the command `/class class_marchguard`. Changing Classes is an unresolved design question.
+
+A day of productive, appropriately challenging practice in a related Path, or a paid shift spent on the Class's authored duty, earns eight Class steps. The daily cap is shared between both activities. Career duties cost one effort and one slot, including in weekly routines. The Basic Class uses the ten-tier Basic thresholds and completes in 1,250 productive days, roughly five uninterrupted Bellreach years. Completion grants a Lesser Class Skill Seed and promotes the Class to Adept. Adept doubles the thresholds and grants a Greater Class Skill Seed at X. These payouts and thresholds are provisional until body features and Skill use are implemented. NPCs choose from their earned Class options according to their training priorities and gain Class steps from qualifying practice. Adult NPC career history before the campaign starts remains unmodelled.
+
+A Tally is private to its owner. The DM receives the player's own Tally as private information and never receives other characters' actual Path tiers, Classes, attributes or Skills from their NPC cards. Schools assess skill and potential through observable exams and performance. Voluntary disclosures may be discussed as claims. The Census glass detects echoes in a soul without displaying its Tally. An Unmoored child's unusual behavior and soul echo can expose their identity.
+
 ### Further design proposals
 
 The supplied research suggests the following directions. These are proposals for later work.
@@ -77,12 +85,12 @@ The supplied research suggests the following directions. These are proposals for
 - **Skills.** Offer three choices tied to a seed's Path and grade. Award practice only for relevant engine-resolved use, independently of Path advancement. Test evolution at 100 through Superior before extending the scale.
 - **Development.** Evaluate a separate age-dependent physical baseline against the existing 0–100 stats and birthday growth. A migration must preserve the meaning of gates, exams and starting profiles without counting growth twice.
 - **Teachers.** Model scheduled lessons as paid opportunities for discovery and technique instruction. Compare trained and self-taught students on the same calendar. The research supplies no universal tutor multiplier.
-- **Magic.** Separate capacity, flow and potency. Require witnessed first contact for a future sensing discipline and allow solo experimentation afterward. Existing Breath and Circles rules remain in force.
+- **Magic.** Separate capacity, flow and potency. Upgrade capacity and channels through authored rare rewards or resources. Exhausting reserves alone cannot raise capacity. Overloading channels can cause injury. Require witnessed first contact for a future sensing discipline and allow solo experimentation afterward. Existing Breath and Circles rules remain in force.
 - **Discovery.** For future alternate routes, use authored feats or qualifying sets of Paths. A player's description alone cannot satisfy either condition.
 
 **Not built yet**: skills from Skill Seeds (choose 1 of 3, level by use, evolve at 100 uses through Minor → Lesser → Greater → Superior), tradeable seeds, affinities, and tutors with a teaching bonus.
 
-**Academy layer ideas** (Gifted's Songleaf, adapted): placement exams in week 1 that sort students into tiers; a ranked ladder with one challenge per week that can only reach a few places up; a merits currency earned from rank and service and spent on tutoring, study rooms and gear; real attrition after the early years.
+**Academy layer ideas.** Placement exams should measure technique and adaptability as well as results, with separate practical magic and academic tests. Offer electives, limited weekly ranking challenges and merit rewards for placement and service. Merits buy instruction, study access and supplies. Exam standards govern promotion and attrition. Combat resolution should account for practiced technique, position, equipment, magical throughput and physical capabilities. Future Boons should apply only to qualifying engine events, with explicit conditions and one-time awards.
 
 ## 4. Time and world
 
