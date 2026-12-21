@@ -1,4 +1,4 @@
-import { encounterView, knows, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
+import { encounterView, knows, needLevels, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
 
 const words = (id: string) => id.replace(/^class_/, "").replaceAll("_", " ");
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -53,6 +53,17 @@ export function ideasFor(narrated: string[], intents: Intent[], game: CompiledWo
   const fromEngine = (keep: (i: Intent) => boolean) =>
     intents.filter(keep).map(i => describeSuggestion(i, game, state)).filter((idea): idea is string => !!idea);
   const told = narrated.filter(idea => !names.some(n => n.test(idea)));
-  const list = told.length >= 2 ? [...fromEngine(i => i.kind !== "rest" && i.kind !== "visit"), ...told] : fromEngine(() => true);
-  return [...new Set(list)].slice(0, 6);
+  const list = told.length >= 2 ? [...fromEngine(i => i.kind !== "rest" && i.kind !== "visit"), ...needIdeas(state), ...told] : [...needIdeas(state), ...fromEngine(() => true)];
+  return [...new Set(list)].slice(0, 7);
+}
+
+/** How the body feels comes from the engine, so these ideas never depend on the narrator. */
+export function needIdeas(state: GameState): string[] {
+  const { hunger, fatigue } = needLevels(state.player);
+  const ideas: string[] = [];
+  if (hunger === "Hungry" || hunger === "Starving") ideas.push("Find something to eat");
+  if (fatigue === "Exhausted") ideas.push("Go to sleep");
+  else if (fatigue === "Tired") ideas.push("Lie down for a nap");
+  if (state.player.injuredSlots > 0 && fatigue !== "Exhausted") ideas.push("Rest and let it heal");
+  return ideas;
 }
