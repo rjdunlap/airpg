@@ -55,7 +55,7 @@ Before the game starts the player answers two questions: their name (a first nam
 
 The scene text lives in `content/world/opening.yaml` (`first_scene.text`). It is written for a player with no knowledge of the world: Bryn and Hesper introduce themselves by name, the fever explains why the child knows nothing, and every place and person is named as it's pointed at. The child knows only Bryn and Hesper at the start; anyone else is introduced when met in a scene or spoken to (`GameState.known`), and the narrator and the Ideas line never name a stranger.
 
-Suggested actions: *Ask Bryn where you are and who everyone is.* · *Shut your eyes and try to read it.* · *Ask your mam what happened while you were sick.* · *Ask what the bell is.* · *Try to climb down the ladder on your own.*
+Suggested actions: *Ask Bryn where you are.* · *Shut your eyes and try to read it.* · *Ask your mam what happened while you were sick.* · *Ask what the bell is.* · *Try to climb down the ladder on your own.*
 
 Narrator notes: show the player their real sheet when they read the Tally (paths, steps, stats as letter grades). Hesper senses the child changed after the fever and won't say so. Oswin is up in the tower and comes down at the Noon bell with honey cake.
 

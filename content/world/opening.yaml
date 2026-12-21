@@ -82,33 +82,36 @@ first_scene:
     It's very early and very cold, and someone is sitting on your legs.
 
     A girl, nine or ten, with a gap where a front tooth should be. She sees your eyes open and
-    shrieks down through the floor, "Mam! Pudding's up!" Then she turns back and talks at you,
-    fast and bright, in a language you only half have. You catch "fever". You catch "Mam" again.
-    You catch "{name}", said the way you'd praise a dog that has done something clever.
-
-    She jabs her own chest. "Bryn." She waits. When you don't answer she jabs harder. "Bryn."
+    shrieks down through the floor, "Mam! Pudding's up!" Then she's back to you, talking fast and
+    bright in a language you only half have. You catch "fever". You catch "{name}". Before you can
+    work out a reply she has pushed a cold cup into your hands and is watching to make sure you drink.
 
     Below you a ladder takes someone's weight, one uneven rung at a time. A woman's head comes up
-    through the hatch. She has flour on one cheek and a look you can't read yet. She puts the back
-    of her hand to your forehead, holds it there, and lets out a breath.
+    through the hatch, flour on one cheek. "Bryn. Off. You'll squash the child." The girl doesn't
+    move. The woman climbs up anyway, kneels, and puts the back of her hand to your forehead. She
+    keeps it there a long moment, then lets out a breath that sounds like it has waited three days.
 
-    "There you are, Pudding," she says, slowly, for you. A finger to her own collarbone.
-    "Mam. Hesper."
+    "There you are, Pudding," she says, and smooths your hair down, and then does it again.
+    "Hungry? You'll eat. Bryn, the broth."
 
-    Overhead the bell starts up again and the whole loft hums. Bryn rolls her eyes at the ceiling.
-    "Da," she says, by way of explanation, and then something long that sounds like a complaint
-    about him.
+    "Why me, Mam?"
+
+    "Because I said."
+
+    Overhead the bell starts up and the whole loft hums. Between two strokes a man's voice calls
+    down from somewhere above the ceiling, "Hes? They awake?" The woman shouts back, "Ring your
+    bell, Oswin," but she's smiling when she says it.
 
     There's something else, too. It has been there since you woke, sitting at the back of your
     mind like a word on the tip of your tongue. If you shut your eyes, you think you could read it.
   narrator_notes:
-    - "The player knows nothing of this world. The fever is the in-world reason: the family patiently answers 'who, where, what' questions and points at things as they name them. Teach a word or two at a time."
-    - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake and introduces himself then."
+    - "The player knows nothing of this world. The family knows the child and never introduces themselves; the player learns names from what people call each other. The fever is the in-world reason for odd questions: if the child asks who someone is, they laugh or worry, then answer. Teach a word or two at a time."
+    - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake, glad to see the child up, and acts like the father he is."
     - "If the player reads the Tally, show their real sheet (paths, steps, stats as grades) as their private reading, and explain in a line what each part means. Nobody else can see it."
     - "Hesper senses something changed in the child after the fever. She won't say so."
     - "Acting too old still draws attention; asking a child's questions does not."
   suggested_actions:
-    - "Ask Bryn where you are and who everyone is."
+    - "Ask Bryn where you are."
     - "Shut your eyes and try to read it."
     - "Ask your mam what happened while you were sick."
     - "Ask what the bell is."
