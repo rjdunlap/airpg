@@ -1,0 +1,129 @@
+# airpg design
+
+A chat RPG set in a magic academy. An AI DM describes the world and asks what you do next. A deterministic rules engine owns every number, date and unlock, so you can't talk your way into power. Inspired by OOC's *Lumencia Academy* (world bible, status header, tiered Arms/Magic ladders) and Ellake's *Gifted* (slow, earned path progression). Original setting and names; neither work is copied.
+
+Full research with sources: [`reports/AI DM academy RPG design.md`](../reports/AI%20DM%20academy%20RPG%20design.md). Raw notes: [`research_notes/`](../research_notes/).
+
+## 1. Separation of powers
+
+| Owner | Owns | Never does |
+|---|---|---|
+| **Engine** (`packages/engine`, no LLM code) | stats, path XP/levels/tiers, achievements, inventory, clock, schedules, faction clocks, event log, dice | narrate |
+| **Narrator** (strong model) | prose, NPC voices, 3 suggested actions | write state, roll dice, decide success |
+| **Parser / Scribe / Dreamer** (small model) | intent JSON, soft proposals, post-session memory | grant XP, stats, items, paths |
+
+Why: persuasive phrasing raised unearned successes from 3.6% to 17–43% across 22 models (CoC-Seduce, 2026), and five open-source AI-DM engines independently settled on "the narrator proposes, code disposes".
+
+## 2. Turn loop
+
+1. **Parse**: player text → `Intent` (no outcome field). OOC requests are split off and never touch state.
+2. **Validate**: path unlocked, drill exists, effort/time available, not injured, gates met. Illegal → refusal, and the slot is still spent (no do-overs).
+3. **Resolve**: seeded d20 in code, modifiers from the ledger only.
+4. **Commit**: append to the immutable event log, update projections.
+5. **Narrate**: from committed events + state slice + triggered lore + recent turns. Suggested actions are generated from legal moves.
+6. **Scribe**: proposes soft deltas (relationship ±3, rumors, minor NPCs) → `validateProposals`. Anything numeric is rejected.
+7. **Consistency check**: reject prose that contradicts the outcome (success on a failed roll), regenerate.
+
+Every turn starts with a status header: `Year 1, Term 1, Week 3, Tuesday afternoon · Training Yard · Clear`.
+
+## 3. Progression (implemented in `progression.ts` + `engine.ts`)
+
+The structure follows *Gifted*'s rules as they appear in the chapters (see `research_notes/.../gifted_mechanics_from_chapters.md`). The numbers and names are airpg's own.
+
+**Path categories**
+
+| Category | Tiers | Cumulative steps per tier (× rarity) | How you get it | Tier rewards |
+|---|---|---|---|---|
+| Basic | I–X | 10, 25, 50, 100, 200, 400, 800, 1.5k, 2.5k, 4k | Unlocks the first time you practise it | +stat per tier; +1 point at IX, +2 at X |
+| Advanced | I–V | 25, 100, 300, 700, 1.5k | Prerequisites (e.g. Wards needs Circles V + Spirit E+) | +stat and +1 point per tier; a Skill Seed from tier III |
+| Elite | I–III | 50, 300, 1.2k | Achievements and other paths | +2 points per tier, structural upgrades |
+
+Rarity multiplies thresholds: common ×1, uncommon ×1.5, rare ×2.5, legendary ×4. Examples: Blade (basic, common), Circles (basic, uncommon), Footwork (basic, common, unlocks by practice), Wards (advanced, rare), Hourglass (elite, legendary), Steadfast (elite meta path that grows only when you finish other paths).
+
+**Rules**
+
+- **Steps per session** = drill base × quality (d20 + stat/10 → ×0.5/1/1.5/2) × `0.8^repeats today` × outgrown drill (×0.25 once you're 3+ tiers past it) × hard (×1.5, 8% injury) × mastery tax `1/(1 + totalTiers/50)` × talent × achievement bonus.
+- **Effort**: 4 per day. A normal session costs 1, a hard one 2.
+- **Path slots**: 8 active at most. Dropping a path keeps its completed tiers but loses partial steps. You can reactivate it later. Finishing a path frees its slot.
+- **Tier gates**: some tiers also need an exam, mentor sign-off, stat grade or achievement. Steps are held at the threshold, and anything past it is lost, until you break through.
+- **Talent** is an advanced attribute that the *Early Bloom* achievement opens (basic tier VII in your first term). Each point adds +1% to all step gains. Only unallocated points raise it, so talent compounds the way it does in Gifted.
+- **Unallocated points** from late basic tiers, advanced tiers and elite tiers can go into a stat or into talent.
+- **Achievements** are one-time. They give lump steps (boosted by talent), small permanent % bonuses, open advanced attributes, or unlock elite paths.
+- **Paths are earned.** Declaring "I become a Time Mage" does nothing.
+- **Stats** are 0–100, shown as letter grades (F, E-, E, E+ … A+, S).
+
+**Pacing check** (seeded simulation): a full first year spent almost entirely on Blade reaches tier VIII of X. Late tiers slow down once your drills are outgrown, so you need better training (sparring partners, mentors, dungeons) to finish. That makes each path a multi-year commitment for an academy run.
+
+**Not built yet**: skills from Skill Seeds (choose 1 of 3, level by use, evolve at 100 uses through Minor → Lesser → Greater → Superior), tradeable seeds, affinities, and tutors with a teaching bonus.
+
+**Academy layer ideas** (Gifted's Songleaf, adapted): placement exams in week 1 that sort students into tiers; a ranked ladder with one challenge per week that can only reach a few places up; a merits currency earned from rank and service and spent on tutoring, study rooms and gear; real attrition after the early years.
+
+## 4. Time and world
+
+- **Clock**: 3 slots/day (morning, afternoon, evening), 7-day weeks, 12-week terms, 3 terms/year (756 slots, roughly 250 free for training once classes and events are scheduled). Only the engine advances it.
+- **Montage**: train for up to 21 slots in one turn. Stops early at a blocking scheduled event (exams), at a tier bottleneck, or on refusal.
+- **NPC schedules** (next): Stardew-style tables keyed by term/weekday/slot/weather, so "where is the professor Thursday night?" costs no LLM call.
+- **Off-screen world** (next): Dungeon World *fronts* (dangers, impulses, grim portents) and weekly faction turns (Force/Cunning/Wealth 1–8, one goal, one action, 1–2 lines of gossip).
+- **Level of detail**: L0 on-scene NPCs get full LLM dialogue; L1 nearby NPCs get schedules plus one daily digest call; L2 everyone else is pure code.
+- **Knowledge**: facts have IDs, witnesses and secrecy. NPCs learn by witnessing, being told or role; rumors spread in code. NPCs may only voice facts they know.
+- **World bible**: versioned YAML canon (read-only to the narrator), small keyed entries injected under a token budget, triggered by text *and* by engine state (every present NPC's sheet). Public/private fields; secrets revealed only when the engine sets `discovered`. New lore made in play lands in a draft tier.
+
+## 5. Memory and the dream pass
+
+Memory is narrative recall only. The engine database is the authority. Order of trust: **engine DB > canon facts > entity sheets > summaries > retrieved snippets**.
+
+**Per-turn prompt (~16k tokens, stable → volatile so prompt caching covers the prefix)**
+
+| Block | Budget | Cached |
+|---|---|---|
+| Tools + DM rules + world bible core | 3–5k | yes |
+| "Previously on" + active quests + player arc | 1–2k | per session |
+| Authoritative state (engine-rendered) | 0.5–1k | no |
+| Triggered entity sheets | 1.5–3k | no |
+| Retrieved verbatim snippets + dated facts | 1.5–3k | no |
+| Last 4–8 turns verbatim | 3–6k | no |
+
+**Dream pass** (async, cheap model, after every session):
+
+1. Archive the raw transcript immutably, chunked by scene with in-game timestamps.
+2. Reconcile against the engine event log: narrated state changes with no engine event become flavor notes, never stats.
+3. Extract atomic facts (subject, predicate, object, valid-from, source turns, canon/belief/rumor, who knows it).
+4. Merge duplicate entities; retire contradicted facts with `valid_to` instead of deleting.
+5. Per-NPC reflections for L0/L1 NPCs (Generative Agents style: importance-weighted insights citing memories).
+6. Rebuild the "Previously on" summary from canon facts + transcripts, never from the last summary.
+7. Simulate off-screen time: schedules, faction turns, front portents for the elapsed days.
+8. Promote draft lore to canon or discard it; decay trivia priority (never delete).
+9. Validate, write a human-readable dream report, keep it roll-backable.
+
+**Memory tests**: an auto-generated canon quiz (who is dead, where is X, what does NPC Y know) run after each dream pass.
+
+## 6. Tech stack
+
+TypeScript monorepo, SQLite (+ sqlite-vec for embeddings), Claude API with strict tool use. Narrator: Sonnet 5.5 or Opus 5.5. Parser, scribe, dreamer: Haiku 5.5.
+
+```
+packages/engine   rules, step tiers, calendar, event log, dice   (done: first slice)
+packages/dm       Claude loop, prompts, memory, dream pass   (next)
+apps/web          chat UI, status header, mechanics panel, "what the DM remembers" drawer
+content/          world bible YAML, paths, NPCs, schedules
+```
+
+## 7. Testing
+
+`npm test` runs the engine suite, including a **cheat corpus** (OOC demands, "as a prodigy I succeed", declaring a path, training locked paths, invented drills, absurd montages, narrator proposals of XP/stats/items) that must produce zero progression change. To add: seeded golden transcripts, secret-leak tests, a token budget gate on the static prompt, the canon quiz.
+
+## 8. Roadmap
+
+1. ✅ Engine slice: path categories and step tiers, slots and dormant paths, training, effort, injury, talent, achievements, tier gates, calendar, montage, proposal validator, cheat tests.
+   - Next in the engine: skills from Skill Seeds, affinities, tutors.
+2. SQLite persistence + event-sourced save/load + rollback.
+3. `packages/dm`: intent parser → engine → narrator loop in a CLI chat.
+4. Exams and mentors as engine-run scheduled events.
+5. Memory tiers + dream pass + canon quiz.
+6. World bible YAML, NPC schedules, fronts, faction turns.
+7. Web UI.
+
+## Open questions
+
+- Setting details: name of the academy, departments, factions, starting character creation.
+- Share of XP from achievements vs training (no published guidance; tune in play).
