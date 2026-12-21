@@ -43,13 +43,45 @@ export class Memory {
         id TEXT PRIMARY KEY, branch TEXT, revision INTEGER, scenes TEXT, report TEXT
       );
       CREATE TABLE IF NOT EXISTS epochs (branch TEXT PRIMARY KEY, generation INTEGER);
+      CREATE TABLE IF NOT EXISTS saves (branch TEXT PRIMARY KEY, revision INTEGER NOT NULL, state TEXT NOT NULL);
     `);
   }
 
-  archive(session: Session, scene: Scene) {
-    this.db
-      .prepare("INSERT INTO scenes VALUES(?,?,?,?,?)")
-      .run(key(session), sessionKey(session), scene.revision, scene.slot, JSON.stringify(scene));
+  loadSave(session: Session): GameState | undefined {
+    const row = this.db.prepare("SELECT state FROM saves WHERE branch=?").get(key(session));
+    return row ? JSON.parse(String(row.state)) as GameState : undefined;
+  }
+
+  /** Resume the latest archived session if it was interrupted before consolidation. */
+  unfinishedSession(session: Session): string | undefined {
+    const row = this.db.prepare("SELECT session FROM scenes WHERE branch=? ORDER BY revision DESC LIMIT 1").get(key(session));
+    if (!row) return undefined;
+    const archived = String(row.session);
+    const jobs = this.db.prepare("SELECT id FROM dreams WHERE branch=?").all(key(session));
+    if (jobs.some(job => JSON.parse(String(job.id))[0] === archived)) return undefined;
+    const [campaign, branch, id] = JSON.parse(archived) as [string, string, string];
+    return campaign === session.campaign && branch === session.branch && typeof id === "string" ? id : undefined;
+  }
+
+  createSave(session: Session, state: GameState) {
+    this.db.prepare("INSERT INTO saves VALUES(?,?,?)").run(key(session), state.revision, JSON.stringify(state));
+  }
+
+  archive(session: Session, scene: Scene, state?: GameState) {
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      if (state) {
+        const result = this.db.prepare("UPDATE saves SET revision=?, state=? WHERE branch=? AND revision=?")
+          .run(state.revision, JSON.stringify(state), key(session), scene.revision - 1);
+        if (Number(result.changes) !== 1) throw new Error("Save changed or is missing; reload the campaign");
+      }
+      this.db.prepare("INSERT INTO scenes VALUES(?,?,?,?,?)")
+        .run(key(session), sessionKey(session), scene.revision, scene.slot, JSON.stringify(scene));
+      this.db.exec("COMMIT");
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   private scenes(session: Session, s: GameState): Scene[] {
@@ -57,6 +89,10 @@ export class Memory {
       .prepare("SELECT body FROM scenes WHERE branch=? AND revision<=? AND slot<=? ORDER BY revision")
       .all(key(session), s.revision, toSlotIndex(s.clock));
     return rows.map((r) => JSON.parse(String(r.body)));
+  }
+
+  history(session: Session, state: GameState): Scene[] {
+    return this.scenes(session, state);
   }
 
   async closeSession(session: Session, state: GameState, model: Model) {

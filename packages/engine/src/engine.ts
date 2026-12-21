@@ -690,6 +690,12 @@ class Turn {
     return undefined;
   }
 
+  /** People in an attended scene or spoken to are introduced: the player can name them from now on. */
+  meet(ids: string[]) {
+    if (!this.s.known) return;
+    for (const id of ids) if (!this.s.known.includes(id)) this.s.known.push(id);
+  }
+
   pendingEvent() {
     return this.s.pending ? this.s.schedule.find((e) => e.id === this.s.pending) : undefined;
   }
@@ -704,6 +710,7 @@ class Turn {
       return { state: this.s, events: this.events };
     this.s.pending = undefined;
     this.emit("attended", { id: ev.id, name: ev.name });
+    this.meet(this.content.world?.events.find((e) => e.id === ev.id)?.cast ?? []);
     const c = this.player;
     decide(this.s, ev, choice ?? available[0], this.emit.bind(this), this.content.world);
     this.assess(ev);
@@ -993,6 +1000,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       if (!content.world) return t.refuse("No world loaded.", false);
       const why = visit(s, content.world, intent.npcId, intent.action, proposals, t.emit.bind(t));
       if (why) return t.refuse(why, false);
+      t.meet([intent.npcId]);
       // A paid conversation provides at most one incidental language step a day.
       const letters = content.paths.letters;
       const speech = c.paths.letters;

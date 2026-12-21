@@ -49,15 +49,11 @@ The answers become canon facts about you with **no mechanical effect**. The one 
 
 `Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR · Fenwick house · Clear and very cold`
 
-> You wake under three blankets in the loft, too hot and too small. Somewhere above the roof Old Tamar is ringing in the new year with every other bell in the Bellreach, and the whole house hums with it.
->
-> Your sister Bryn is sitting on your feet. "Mam! Pudding's awake! Pudding, you're four now, everyone is a year older, I'm ten, that means I'm in charge of you." She says it in the quick, sing-song speech of the March. You catch "awake", "four", "in charge". The rest goes past like birds.
->
-> Your mother comes up the ladder favouring her bad leg, the way she always does, and puts a hard, cool palm on your forehead. Her eyes are the grey of the heath in rain. She looks at you a long moment, as if you are someone she half recognises.
->
-> Inside you, quiet as print, the Tally waits to be read.
+Before the game starts the player answers two questions: their name (a first name, or a first and family name) and what their old life trained them for. A family name replaces Fenwick for the whole family in every name and scene (`personalizeWorld`); a first name alone keeps Fenwick. A short out-of-character guide then explains that the character knows nothing of this world and how to play.
 
-Suggested actions: *Read the Tally properly, line by line.* · *Try to say something to Bryn in this world's words.* · *Climb out of bed and try to get down the ladder on your own.*
+The scene text lives in `content/world/opening.yaml` (`first_scene.text`). It is written for a player with no knowledge of the world: Bryn and Hesper introduce themselves by name, the fever explains why the child knows nothing, and every place and person is named as it's pointed at. The child knows only Bryn and Hesper at the start; anyone else is introduced when met in a scene or spoken to (`GameState.known`), and the narrator and the Ideas line never name a stranger.
+
+Suggested actions: *Ask Bryn where you are and who everyone is.* · *Look inward and read the quiet text.* · *Ask your mam what happened while you were sick.* · *Ask what the bell is.* · *Try to climb down the ladder on your own.*
 
 Narrator notes: show the player their real sheet when they read the Tally (paths, steps, stats as letter grades). Hesper senses the child changed after the fever and won't say so. Oswin is up in the tower and comes down at the Noon bell with honey cake.
 

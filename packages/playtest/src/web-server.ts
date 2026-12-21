@@ -1,0 +1,124 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { mkdirSync, readFileSync } from "node:fs";
+import { networkInterfaces } from "node:os";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Chat, Memory, type Model, type Session } from "@airpg/dm";
+import { newGameFromWorld } from "@airpg/engine";
+import { loadWorld } from "@airpg/engine/load";
+import { gameModel } from "./providers.js";
+import { creationQuestions, opening } from "./scenarios.js";
+import { publicView } from "./runner.js";
+import { describeSuggestion } from "./suggestions.js";
+
+export function createGameServer(model: Model, dir: string, token: string) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const memory = new Memory(resolve(dir, "campaign.sqlite"));
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  let session: Session = { campaign: "campaign", branch: "main", session: randomUUID() };
+  session.session = memory.unfinishedSession(session) ?? session.session;
+  // A new campaign waits for the player to answer the creation questions (name, knack).
+  const saved = memory.loadSave(session);
+  if (saved && saved.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${saved.ruleset}; loaded ${game.content.id}.`);
+  let chat: Chat | undefined = saved ? new Chat(game, saved, model, memory, session, { durable: true }) : undefined;
+  const begin = (name: unknown, knack: unknown) => {
+    if (typeof name !== "string" || !name.trim() || name.length > 60) throw new RangeError("Enter a name of up to 60 characters.");
+    const knacks = creationQuestions(game).knacks.map(k => k.id);
+    if (typeof knack !== "string" || !knacks.includes(knack)) throw new RangeError("Choose what your old life trained you for.");
+    let state;
+    try { state = newGameFromWorld(game, { seed: 7, name, knack }); }
+    catch (error) { throw new RangeError(error instanceof Error ? error.message : "That name can't be used."); }
+    memory.createSave(session, state);
+    return new Chat(game, state, model, memory, session, { durable: true });
+  };
+  let busy = false;
+  const page = readFileSync(fileURLToPath(new URL("./web.html", import.meta.url)), "utf8");
+  const authorized = (req: IncomingMessage) => {
+    const candidate = Buffer.from(req.headers.authorization?.replace(/^Bearer /, "") ?? "");
+    const expected = Buffer.from(token);
+    return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+  };
+  const json = (res: ServerResponse, status: number, data: unknown) => {
+    res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+    res.end(JSON.stringify(data));
+  };
+  const server = createServer(async (req, res) => {
+    try {
+      if (req.method === "GET" && req.url === "/") {
+        res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff" });
+        res.end(page); return;
+      }
+      if (!authorized(req)) { json(res, 401, { error: "Invalid access key." }); return; }
+      const readBody = async () => {
+        let body = "";
+        for await (const chunk of req) { body += chunk; if (body.length > 4096) throw new RangeError("Request is too long."); }
+        return JSON.parse(body) as Record<string, unknown>;
+      };
+      if (req.method === "GET" && req.url === "/api/game") {
+        if (!chat) { json(res, 200, { create: creationQuestions(game) }); return; }
+        const current = chat.state;
+        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), busy }); return;
+      }
+      if (req.method === "POST" && req.url === "/api/start") {
+        if (chat) { json(res, 409, { error: "This campaign has already begun." }); return; }
+        let input: Record<string, unknown>;
+        try { input = await readBody(); chat = begin(input.name, input.knack); }
+        catch (error) { json(res, 400, { error: error instanceof RangeError ? error.message : "Couldn't start the game." }); return; }
+        json(res, 200, { ok: true }); return;
+      }
+      if (!chat) { json(res, 409, { error: "Choose your name first." }); return; }
+      const live = chat;
+      if (req.method === "POST" && req.url === "/api/turn") {
+        if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
+        let input: { text?: unknown };
+        try { input = await readBody(); } catch { json(res, 413, { error: "Action is too long." }); return; }
+        if (typeof input.text !== "string" || !input.text.trim() || input.text.length > 500) { json(res, 400, { error: "Enter an action of up to 500 characters." }); return; }
+        if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
+        busy = true;
+        try {
+          const reply = await live.turn(input.text.trim(), live.state.revision);
+          const now = live.state;
+          const ideas = [...new Set(reply.suggestions.map(suggestion => describeSuggestion(suggestion, game, now)).filter((idea): idea is string => !!idea))];
+          json(res, 200, { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now) });
+        } finally { busy = false; }
+        return;
+      }
+      if (req.method === "POST" && req.url === "/api/end") {
+        if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
+        busy = true;
+        try {
+          const current = live.state;
+          try { await live.close(); } finally {
+            session = { ...session, session: randomUUID() };
+            chat = new Chat(game, current, model, memory, session, { durable: true });
+          }
+          json(res, 200, { message: "Session saved and memories consolidated." });
+        } finally { busy = false; }
+        return;
+      }
+      json(res, 404, { error: "Not found." });
+    } catch (error) { json(res, 500, { error: error instanceof Error ? error.message : "Request failed." }); }
+  });
+  return { server, recover: () => memory.recover(model), dispose: () => memory.dispose() };
+}
+
+export async function startGameServer() {
+  const provider = process.env.AIRPG_PROVIDER ?? "codex";
+  const { model, narrator } = gameModel(provider, process.env.AIRPG_MODEL, process.env.AIRPG_SMALL_MODEL);
+  const token = randomBytes(24).toString("base64url");
+  const app = createGameServer(model, resolve(process.env.AIRPG_DIR ?? ".airpg"), token);
+  await app.recover();
+  const port = Number(process.env.AIRPG_PORT ?? 8787);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("Invalid AIRPG_PORT");
+  app.server.listen(port, "0.0.0.0", () => {
+    console.log(`Model: ${narrator} (${provider}); campaign: ${resolve(process.env.AIRPG_DIR ?? ".airpg", "campaign.sqlite")}`);
+    console.log("Open one of these links on your phone (same Wi-Fi):");
+    for (const entries of Object.values(networkInterfaces())) for (const entry of entries ?? []) {
+      if (entry.family === "IPv4" && !entry.internal) console.log(`http://${entry.address}:${port}/#${token}`);
+    }
+    console.log(`On this Mac: http://localhost:${port}/#${token}`);
+    console.log("Keep this terminal open. Stop with Ctrl+C.");
+  });
+  return app;
+}

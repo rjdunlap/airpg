@@ -1,4 +1,4 @@
-import { newGameFromWorld, resolve, type CompiledWorld, type GameState } from "@airpg/engine";
+import { newGameFromWorld, personalizeWorld, resolve, type CompiledWorld, type GameState } from "@airpg/engine";
 
 export const profiles = {
   inventor: "You were a mechanical engineer. Experiment with local materials, invent useful devices and care for your family.",
@@ -49,7 +49,36 @@ export function checkpoint(game: CompiledWorld, scenario: Scenario, seed: number
   throw new Error("Checkpoint unreachable: " + target);
 }
 
+type FirstScene = { text: string; guide?: string; suggested_actions?: string[] };
+type Creation = { questions?: { id: string; ask: string }[]; knack?: { ask: string; options: { id: string; label: string }[] } };
+
 export function introduction(game:CompiledWorld,s:GameState) {
-  return s.pending ? game.world.events.find(e => e.id === s.pending)!.text
-    : String((game.world.raw.opening.first_scene as {text:string}).text);
+  const { world } = personalizeWorld(game, s.player);
+  return s.pending ? world.events.find(e => e.id === s.pending)!.text
+    : String((world.raw.opening.first_scene as FirstScene).text);
+}
+
+/** What a brand-new player sees before their first turn: how to play, the prologue, the scene and ideas. */
+export function opening(game: CompiledWorld, s: GameState) {
+  const { world } = personalizeWorld(game, s.player);
+  const op = world.raw.opening as { prologue?: string; first_scene: FirstScene };
+  const first = !s.pending;
+  // YAML block text wraps at fixed width; keep paragraphs, unwrap the lines inside them.
+  const unwrap = (text = "") => text.trim().replace(/(?<!\n)\n(?!\n)/g, " ");
+  return {
+    guide: first ? unwrap(op.first_scene.guide) : "",
+    prologue: first ? unwrap(op.prologue) : "",
+    scene: unwrap(introduction(game, s)),
+    ideas: first ? op.first_scene.suggested_actions ?? [] : [],
+  };
+}
+
+/** The character-creation questions the host asks before a new campaign: the name and the knack. */
+export function creationQuestions(game: CompiledWorld) {
+  const creation = (game.world.raw.opening.creation ?? {}) as Creation;
+  return {
+    name: creation.questions?.find(q => q.id === "name")?.ask ?? "What's your name?",
+    knack: creation.knack?.ask ?? "What did your old life train you for?",
+    knacks: (creation.knack?.options ?? []).map(({ id, label }) => ({ id, label })),
+  };
 }

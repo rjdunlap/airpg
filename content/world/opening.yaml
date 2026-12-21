@@ -40,7 +40,7 @@ starts:
 # Mark-style +5% step bonus on a childhood path.
 creation:
   questions:
-    - { id: name, ask: "What do your parents call you?", note: "Given name. The family name is Fenwick unless the player changes it." }
+    - { id: name, ask: "What's your name in this life? A first name, or a first and family name.", note: "Asked before the game starts. A family name given here replaces Fenwick for the whole family (personalizeWorld); a first name alone keeps Fenwick. The opening scene uses {name} and {family}." }
     - { id: past_life, ask: "Who were you before? Where, what did you do, who did you love?", mechanical: false }
     - { id: death, ask: "How did that life end? (You can leave it blurry.)", mechanical: false }
     - { id: keep, ask: "Name one thing from that life you'd give anything to see again.", mechanical: false, note: "A quiet hook the narrator may echo years later." }
@@ -81,29 +81,47 @@ first_scene:
   present: [hesper_fenwick, bryn_fenwick]
   nearby: [oswin_fenwick]
   weather: "Clear and very cold. Frost on the inside of the shutters."
+  # Out-of-character orientation shown once, before the prologue. Plain words, no lore.
+  guide: |
+    You remember your old life clearly. You know nothing about this one: not the people, not the
+    place, not the language beyond a few words. That's fine. The people around you will explain
+    things as you go, and nobody expects a four-year-old who's been ill to know much.
+
+    Type what you want to do or say in plain words, or tap one of the ideas under each scene.
+    Ask questions. Look around. The game keeps the numbers; you just play.
   text: |
-    You wake under three blankets in the loft, too hot and too small. Somewhere above the
-    roof Old Tamar is ringing in the new year with every other bell in the Bellreach, and
-    the whole house hums with it.
+    You wake under three blankets in a low loft, too hot and too small, with no idea where you are.
 
-    Your sister Bryn is sitting on your feet. "Mam! Pudding's awake! Pudding, you're four
-    now, everyone is a year older, I'm ten, that means I'm in charge of you." She says it
-    in the quick, sing-song speech of the March. You catch "awake", "four", "in charge".
-    The rest goes past like birds.
+    Bells. One enormous bell somewhere right above the roof, and others answering from far off,
+    so that the whole house hums with it.
 
-    Your mother comes up the ladder favouring her bad leg, the way she always does, and puts a
-    hard, cool palm on your forehead. Her eyes are the grey of the heath in rain. She
-    looks at you a long moment, as if you are someone she half recognises.
+    A girl of about ten is sitting on your feet. "Mam! Pudding's awake!" She leans in close,
+    and when she sees your face she slows right down, the way you'd talk to someone very small.
+    "It's me. Bryn. Your sister." She taps her own chest, then yours. "You. {name}. You had the
+    fever and didn't know anybody. Mam said you might not, after." The words come in a quick,
+    sing-song accent, and you only catch some of them: sister, fever, Mam. The rest goes past like birds.
 
-    Inside you, quiet as print, the Tally waits to be read.
+    A woman climbs the ladder, favouring a stiff leg, and lays a hard, cool palm on your forehead.
+    Her eyes are the grey of rain on heather. "Easy, little hawk," she says, slow and plain.
+    "I'm your mam. Hesper. You're home. Lowbell." She points down through the floor, then up
+    toward the bell. "That's your da up there, ringing in the new year. You're four today.
+    {name} {family}." She looks at you a long moment, as if you are someone she half recognises.
+
+    And inside you, when you reach for it the way you'd reach for a word on the tip of your
+    tongue, lines of quiet, certain text are waiting to be read. Somehow you're sure no one else
+    can see them.
   narrator_notes:
-    - "Open with the status header and the Tally reveal: show the player their real sheet (paths, steps, stats as grades). Nobody else can see it."
+    - "The player knows nothing of this world. The fever is the in-world reason: the family patiently answers 'who, where, what' questions and points at things as they name them. Teach a word or two at a time."
+    - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake and introduces himself then."
+    - "If the player reads the Tally, show their real sheet (paths, steps, stats as grades) as their private reading, and explain in a line what each part means. Nobody else can see it."
     - "Hesper senses something changed in the child after the fever. She won't say so."
-    - "Oswin is up in the tower ringing; he'll come down at the Noon bell with honey cake."
+    - "Acting too old still draws attention; asking a child's questions does not."
   suggested_actions:
-    - "Read the Tally properly, line by line."
-    - "Try to say something to Bryn in this world's words."
-    - "Climb out of bed and try to get down the ladder on your own."
+    - "Ask Bryn where you are and who everyone is."
+    - "Look inward and read the quiet text."
+    - "Ask your mam what happened while you were sick."
+    - "Ask what the bell is."
+    - "Try to climb down the ladder on your own."
 
 # What a four-year-old can and can't do. The narrator must stay inside these limits;
 # the consistency check (DESIGN.md §2 step 7) rejects prose that breaks them.

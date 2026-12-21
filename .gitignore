@@ -5,3 +5,6 @@ dist/
 
 # Raw playtest data includes campaign secrets and model transcripts.
 reports/playtests/
+
+# Local interactive campaign and narrative memory.
+.airpg/

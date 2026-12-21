@@ -2,6 +2,7 @@ import {
   factionWindow,
   relationshipWindow,
   formatWorldDate,
+  personalizeWorld,
   toSlotIndex,
   type CompiledWorld,
   type GameState,
@@ -28,7 +29,10 @@ export class Chat {
     private model: Model,
     private memory: Memory,
     private session: Session,
+    private options: { durable?: boolean } = {},
   ) {
+    // The family's surname and the player's name are woven into every display string.
+    this.game = personalizeWorld(game, current.player);
     this.startingRelationships = new Map(
       relationshipWindow(game.world, current).map((row) => [row.npcId, row.axes.affection]),
     );
@@ -81,7 +85,7 @@ export class Chat {
             .map((e) => e.type)
             .filter((t) => !["portent", "heard", "faction_turn", "npc.social_time", "npc.romance_changed"].includes(t))
             .filter((t, i, all) => all.indexOf(t) === i),
-        });
+        }, this.options.durable ? s : undefined);
         this.current = structuredClone(s);
       }
       return reply;
