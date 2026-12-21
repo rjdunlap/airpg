@@ -4,6 +4,14 @@ How airpg makes the academy's students, professors and rivals feel like real peo
 
 Research behind this doc, with sources: [`research_notes/companions/relationship_research.md`](../research_notes/companions/relationship_research.md).
 
+## Current implementation
+
+The DM exposes a private player-facing relationship window with earned stage, familiarity, trust, respect, affection and named causes. Turn and session projections show the change since the previous turn or session opening respectively. Commitments and dated deeds are sourced from the engine. A character card includes up to three significant remembered deeds or promise outcomes so the narrator can refer to them even after the recent dialogue window has rolled forward.
+
+Post-graduation courtship requires both actors to be adults, an eligible authored character, Friend or better, trust and affection of at least 30 and a completed deed. Attraction starts at zero and is hidden until Interested. An explicit adult courtship or date can earn progress at most once per week according to openness. Committing requires the existing friendship and attraction thresholds plus elapsed courtship, with at least four weeks dating before a partnership. The initial implementation permits one active courtship or partnership at a time. Eligibility and exclusivity checks precede any gain. Ending a courtship or losing trust clears it and introduces a four-week cooling-off interval. This preserves the existing age gate and leaves multi-partner design open.
+
+Public faction standing combines base standing, a bounded member-opinion contribution and named witnessed decisions that decay over one Bellreach year. Verifiable testimony and sponsorships affect specific houses. The relationship and faction windows include the dated reasons, while hidden factions are omitted from public views. At standing -15 an antagonistic supplier doubles coin prices and at -25 refuses access. Gemini's Lumencia examples inform presentation and pacing. The exact official affection scale and internal implementation remain unverified.
+
 ## 0. What we're aiming for
 
 The player's ask: characters (especially the heroines) with depth, personality and goals, who you have to actually befriend, and who act closer to real people. In practice that means five properties, each one a design requirement below:
@@ -353,6 +361,6 @@ Slot in after DESIGN.md roadmap step 3 (the CLI chat loop), alongside step 4 (me
 
 - **Lumencia's exact numbers.** The public guide page shows traits, voice, notes and ties but not the in-play relationship scale. A screenshot of the in-game `Relationships:` line or a character's status window after some play would let us match its scale and tier names.
 - **How much to show.** This doc recommends coarse bars plus labelled reasons, with exact numbers behind a toggle. Lumencia shows values directly; is that what you want by default?
-- **Decided:** relationships are platonic; romance is hard-locked until both characters are 18+ (§3.8).
+- **Decided:** childhood and academy relationships are platonic. The adult track opens only after graduation and when both are 18+ (§3.8).
 - **Decided (PR 3 timeline):** memories at 4 (or cradle start at 0), entrance trial at 15, three years, graduation on New Year's Day of the year the class turns 18. Romance can only appear after graduation.
-- **Post-graduation romance scope**, if the game continues past graduation: which NPCs are romanceable, whether multi-partner outcomes are in scope (allowed only if every NPC involved accepts it from her own values), and how explicit scenes get (suggested default: fade to black).
+- **Post-graduation romance scope.** The first implementation uses one active courtship or partnership and restrained adult emotional scenes. Multi-partner consent and longer post-graduation story arcs remain open decisions.

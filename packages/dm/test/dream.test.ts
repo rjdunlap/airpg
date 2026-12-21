@@ -236,3 +236,23 @@ it("exposes available spell study and private attribute offers without an NPC's 
   const accepted = await play(game, s, { text: "Accept Enduring Step", revision: 0 }, fake);
   expect(accepted.attributeTally?.current.endurance).toBe(10);
 });
+
+it("shows per-turn and session relationship progress, public standing, and never leaks a private faction", async () => {
+  const mem = new Memory(":memory:");
+  const initial = start();
+  const chat = new Chat(game, initial, fake, mem, key);
+  const reply = await chat.turn(text, 0);
+  const row = reply.relationships.find((r) => r.npcId === "bryn_fenwick")!;
+  expect(row.affectionChange).toBeGreaterThan(0);
+  expect(chat.sessionStatus.relationships.find((r) => r.npcId === "bryn_fenwick")?.affectionChange).toBe(
+    row.affectionChange,
+  );
+  expect(reply.factions.some((f) => f.id === "last_court")).toBe(false);
+  expect(reply.relationships[0]).not.toHaveProperty("romance");
+  expect(reply.economyTally?.merits).toBe(0);
+  expect(reply.magicTally?.affinitySlots).toBe(1);
+  const before = chat.state;
+  await chat.close();
+  expect(chat.state).toEqual(before);
+  mem.dispose();
+});

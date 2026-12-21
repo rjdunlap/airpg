@@ -92,7 +92,17 @@ Advanced Attributes occupy two dedicated slots, expanded by one for Adept Class 
 
 Birth profiles are authored in the world and copied into character state at creation. The default core holds 12 units with channel flow 4. Noble birth does not automatically grant a lineage. Corisande inherits Aubrecht Lineage and Enduring Step. Imogen inherits Saltash Lineage with a 20-unit core and flow 5. Tamsin has a 10-unit core and flow 3, and Rhodri has a slightly larger ordinary core. An innate Advanced Attribute uses one of the two ordinary Advanced Attribute slots. These are original sample profiles for tuning the differences between characters.
 
-An inherited Path begins at Tier I, occupies one ordinary active Path slot, and stays in the library if unslotted. Its starting benefit is recorded in the birth profile and cannot be earned again. The private Tally reveals birth features when it becomes readable. No ordinary drill, explicit unlock, or Mark reward advances a lineage. Higher thresholds await verified rare preparations and an engine-owned inventory and ritual system. Affinity slots and species-specific biology remain proposals. Players cannot select or alter a birth profile through narration.
+An inherited Path begins at Tier I, occupies one ordinary active Path slot, and stays in the library if unslotted. Its starting benefit is recorded in the birth profile and cannot be earned again. The private Tally reveals birth features when it becomes readable. No ordinary drill, explicit unlock, or Mark reward advances a lineage. Only a successful verified lineage ritual advances the higher thresholds. Rare ingredients have engine-owned prices and inventory counts. Species-specific biology remains a proposal. Players cannot select or alter a birth profile through narration.
+
+### Affinities, preparations and Merits
+
+An ordinary character starts with one affinity slot, usually empty. Aveline has a private Weak Glow affinity at birth. Saltash Lineage II and completed Adept Spellwright each open one additional slot. The grade ladder is Weak, Moderate, Strong and Potent. Affinities belong to the character independently of Path slots and spell knowledge.
+
+Authored recipes in `content/world/paths.yaml` consume specific ingredients through a paid brewing shift and produce one stored elixir. Affinity recipes require age twelve and Letters V or Herbalism III. Lineage recipes are known to their inheritors from twelve. The engine checks access to the recipe, an evening slot, available effort and the relevant affinity or inherited Path before consuming that elixir and rolling against the ritual difficulty. A failed attempt consumes it and causes three future recovery slots. Acquisition opens a Weak affinity if room exists. Tempering requires increasingly expensive amber preparations, and raises exactly one grade per successful ritual. A Tempest union replaces Gale and Tide with a hybrid at the lower constituent grade. Related spell costs fall by one or two units, with weaker benefits for constituent affinity magic. The ritual conditions and numerical tuning are original. Weather-dependent alignment and additional ingredient sources need future work.
+
+Lineage II and III require separate progressively expensive elixirs and the current inherited Path to be active. Aubrecht preparations strengthen Enduring Step. Saltash's second awakening adds an affinity slot and its final awakening raises core capacity. NPC inheritors use their own weekly evening opportunities to shop, brew and attempt the next eligible rite with independent rolls.
+
+The economy has separate coin and Merit balances. A paid village job grants two coins per day at most, starting from eight. Enrolled students earn eight Merits for a qualified service shift per week and twelve for each first passed examination. Retakes, claims, and coin payments cannot generate repeat Merit rewards. The academy shop uses Merits for rare reagents. Silverleaf is bought with coins from a house supplier, including at the weekly market during enrollment. A hostile supplier closes access or doubles prices at the documented standing thresholds. No currency conversion exists. These prices are provisional. Class rankings, tuition payments, wider equipment, inventory sale and tutoring remain future work.
 
 ### Further design proposals
 
@@ -101,10 +111,10 @@ The supplied research suggests the following directions. These are proposals for
 - **Skills.** Offer three choices tied to a seed's Path and grade. Award practice only for relevant engine-resolved use, independently of Path advancement. Test evolution at 100 through Superior before extending the scale.
 - **Development.** Evaluate a separate age-dependent physical baseline against the existing 0–100 stats and birthday growth. A migration must preserve the meaning of gates, exams and starting profiles without counting growth twice.
 - **Teachers.** Model scheduled lessons as paid opportunities for discovery and technique instruction. Compare trained and self-taught students on the same calendar. The research supplies no universal tutor multiplier.
-- **Magic expansion.** Affinities, first-contact instruction, risky overcasting and spell invention require further rules. Add rare core-growth resources only through engine-priced rewards.
+- **Magic expansion.** First-contact instruction, risky overcasting, more hybrid spells and spell invention require further rules.
 - **Discovery.** For future alternate routes, use authored feats or qualifying sets of Paths. A player's description alone cannot satisfy either condition.
 
-**Not built yet.** Three initial Skill slots, consuming a Seed for one of three choices, skill progress through relevant uses and evolution at 100, retention and trading of unused Seeds, affinities, and tutors with a teaching bonus. Skill replacement remains an open design decision. Everyday Marks in Bellreach are distinct from rare, major Boons. Social Paths should gain steps from actual interactions without granting control over another person’s relationships. Tutoring, gear and rare resource prices need an authored economy.
+**Not built yet.** Three initial Skill slots, consuming a Seed for one of three choices, skill progress through relevant uses and evolution at 100, retention and trading of unused Seeds, and tutors with a teaching bonus. Skill replacement remains an open design decision. Everyday Marks in Bellreach are distinct from rare, major Boons. Social Paths should gain steps from actual interactions without granting control over another person’s relationships. Tutor pricing, gear and broader trade still need authored rules.
 
 **Academy layer ideas.** Placement exams should measure technique and adaptability as well as results, with separate practical magic and academic tests. Offer electives, limited weekly ranking challenges and merit rewards for placement and service. Merits buy instruction, study access and supplies. Exam standards govern promotion and attrition. Combat resolution should account for practiced technique, position, equipment, magical throughput and physical capabilities. Future Boons should apply only to qualifying engine events, with explicit conditions and one-time awards.
 
@@ -178,7 +188,7 @@ content/          world bible YAML, paths, NPCs, schedules
 ## 8. Roadmap
 
 1. ✅ Engine slice: path categories and step tiers, slots and dormant paths, training, effort, injury, talent, achievements, tier gates, calendar, montage, proposal validator, cheat tests.
-   - Next in the engine: skills from Skill Seeds, affinities, tutors.
+   - Next in the engine: skills from Skill Seeds, tutors, electives and combat.
 2. SQLite persistence + event-sourced save/load + rollback.
 3. `packages/dm`: intent parser → engine → narrator library implemented. CLI pending.
 4. Exams and mentors as engine-run scheduled events.

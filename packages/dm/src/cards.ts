@@ -1,4 +1,11 @@
-import { romanceAllowed, type World, type GameState } from "@airpg/engine";
+import {
+  adultRomanceAllowed,
+  bondCallbacks,
+  formatWorldDate,
+  toSlotIndex,
+  type World,
+  type GameState,
+} from "@airpg/engine";
 import type { Request, Tool } from "./claude.js";
 
 export function card(world: World, s: GameState, id: string) {
@@ -11,7 +18,15 @@ export function card(world: World, s: GameState, id: string) {
     voice,
     stage: bond?.stage ?? "stranger",
     reasons: bond?.modifiers.slice(-3).map((m) => m.label),
-    restriction: romanceAllowed(world, s, id).ok ? undefined : "Relationship type: platonic only.",
+    callbacks: bondCallbacks(s, id).map((callback) => ({
+      ...callback,
+      daysAgo: Math.floor(Math.max(0, toSlotIndex(s.clock) - callback.at) / 3),
+      date: s.log[callback.source] ? formatWorldDate(world, s.log[callback.source]!.at) : undefined,
+    })),
+    restriction: !adultRomanceAllowed(world, s, id) ? "Relationship type: platonic only." : undefined,
+    ...(adultRomanceAllowed(world, s, id) && bond?.romance && bond.romance.stage !== "none"
+      ? { romanceStage: bond.romance.stage }
+      : {}),
   };
 }
 

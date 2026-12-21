@@ -210,6 +210,17 @@ All born 1183–1185, so they enter Thornwall around the same time as you. **Rel
 | **Rhodri Iskarsson** (b. 1184) | Son of a Kaer Vael hold-chief, fostered with the Marchwardens | A cheerful mountain giant who laughs at everything except oaths, and who is, under the treaty, a hostage | Age nine, through Bryn at Greywatch. |
 | **Aveline Marsh** (b. 1183) | Foundling raised by the Quiet Choir, a Listener in training | Trained since infancy to hear souls like yours, and sent to find them | Age twelve, the Choir's census at Harrowgate. She stops dead beside you, then walks on. *She doesn't report you, and doesn't know why.* |
 
+Additional classmates represent the wider curriculum.
+
+| Classmate | Focus | Independent goal |
+|---|---|---|
+| Maren Wick | Craft and clockwork | Affordable public works for villages |
+| Elsbeth Renn | Scholarship and translation | Publish an accurate border-treaty history |
+| Finn Torran | Spearwork and surveying | Protect grazing routes from dangerous roads |
+| Vera Mallin | Herbs and wards | Establish a fair-priced frontier dispensary |
+
+Master Iria Holt teaches practical craft and champions safe workshops. Crown Auditor Cassian Mere investigates admissions and sponsorship irregularities. These six bring the canonical roster to 19 fully tracked characters and eight named supporting figures. All have original goals and ties, and the tracked characters gain Paths and develop independently.
+
 The cast is built around conflicts that exist before you arrive (COMPANIONS.md §1): Tamsin's family owes Aubrecht rent; Aubrecht owes Saltash; Imogen knows, and Corisande knows she knows; Rhodri is collateral for his father's debt; Aveline's whole life is the hunt you're the target of.
 
 ### Thornwall
