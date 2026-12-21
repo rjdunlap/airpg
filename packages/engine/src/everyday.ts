@@ -38,6 +38,8 @@ const authored: Record<string, [string, string]> = {
 export function activityId(input: string) {
   const word = input.toLowerCase().trim().replace(/[ -]+/g, " ");
   const verb = Object.hasOwn(aliases, word) ? aliases[word]! : word;
+  // A twitch or an involuntary motion is not practice.
+  if (/(^| )(wiggling|twitching|flailing|blinking|breathing|yawning|fidgeting)$/.test(verb)) return;
   // Changing the blend, walking surface or adjective is not a new discipline.
   if (verb.endsWith(" brewing")) return "everyday_brewing";
   if (verb.endsWith(" walking")) return "footing";

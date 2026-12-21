@@ -135,7 +135,8 @@ describe("paths", () => {
     const s = newGame(3);
     s.player.paths.blade = { pathId: "blade", steps: 9999, tier: 9, status: "active" };
     s.player.examsPassed.push("blade_midterm");
-    const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
+    expect(resolve(s, { kind: "train", pathId: "blade", drillId: "forms" }).refusal).toMatch(/mastered/);
+    const r = resolve(s, { kind: "train", pathId: "blade", drillId: "sparring" });
     const p = r.state.player;
     expect(p.paths.blade).toMatchObject({ tier: 10, status: "dormant" });
     expect(p.achievements).toContain("first_completion");

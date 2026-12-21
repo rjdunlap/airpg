@@ -3,6 +3,7 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 import { loadWorld, readWorldDir } from "../src/load.js";
 import {
+  checkGates,
   compileWorld,
   formatWorldDate,
   newGameFromWorld,
@@ -203,7 +204,8 @@ describe("the awakening opening", () => {
     s.player.bornYear = undefined;
     s.player.age = undefined;
     s.clock = { year: 3, term: 1, week: 1, day: 0, slot: 0 };
-    expect(go(s, { kind: "unlock_path", pathId: "bellcraft" }).refusal).toMatch(/at least 5 years old/);
+    expect(checkGates(s.player, content.paths.bellcraft!.unlockGates, "bellcraft")).toContain("must be at least 5 years old");
+    expect(go(s, { kind: "unlock_path", pathId: "bellcraft" }).refusal).toMatch(/hidden/);
   });
 
   it("supports the cradle start, whose memories clear at the fever", () => {

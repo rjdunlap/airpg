@@ -380,10 +380,13 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     const b = m.bonus as Obj | undefined;
     if (r && (!pathIds.has(String(r.pathId)) || !isNum(r.steps, 1, LIMITS.markSteps))) err(`mark ${id}: reward needs a known path and 1-${LIMITS.markSteps} steps`);
     if (b && (!pathIds.has(String(b.pathId)) || !isNum(b.pct, 0, LIMITS.markPct))) err(`mark ${id}: bonus needs a known path and pct 0-${LIMITS.markPct}`);
-    const check = compileCondition((m.condition ?? {}) as Obj, pathIds, paths, (e) => err(`mark ${id}: ${e}`));
+    const condition = (m.condition ?? {}) as Obj;
+    const check = compileCondition(condition, pathIds, paths, (e) => err(`mark ${id}: ${e}`));
     achievements.push({
       id,
       name: String(m.name),
+      practiceDrill: condition.kind === "training_days" && str(condition.drill)
+        ? practiceKey(String(condition.pathId), String(condition.drill)) : undefined,
       reward: r ? { pathId: String(r.pathId), steps: Number(r.steps) } : undefined,
       bonus: b ? { pathId: String(b.pathId), pct: Number(b.pct) } : undefined,
       check,

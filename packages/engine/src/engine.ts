@@ -81,6 +81,11 @@ export function newGame(seed: number, name = "Student"): GameState {
   };
 }
 
+export function manualTally(s: GameState): boolean {
+  const born = s.player.bornYear;
+  return born !== undefined && Number.isInteger(born) && s.clock.year - born >= 4;
+}
+
 export function activePathCount(c: Character): number {
   return Object.values(c.paths).filter((p) => p.status === "active").length;
 }
@@ -178,10 +183,29 @@ class Turn {
     if (["training", "tier_reached", "path_completed"].includes(type) && !String(payload.pathId).startsWith("everyday_")) this.checkAchievements(e);
   }
 
+  // The fogged years use the same unlocks, stat rewards and slots, without
+  // accepting a player-selected build. These gains consume no extra time.
+  earlyPractice() {
+    const { age } = this.player;
+    const { day, slot } = this.s.clock;
+    if (age === undefined || age < 1 || age >= 4 || day !== 0 || slot !== 0) return;
+    for (const id of age < 2 ? ["letters"] : ["letters", "footing"]) {
+      const path = this.content.paths[id];
+      if (!path || path.category !== "basic" || path.unlockGates.length) continue;
+      const progress = this.player.paths[id];
+      if (progress && (progress.tier >= 1 || progress.status !== "active")) continue;
+      if (!progress) this.unlock(path);
+      this.addSteps(path, 1, "childhood");
+    }
+  }
+
   /** The one slot transition used by every action, manual or batched. */
   spendSlots(n: number) {
     for (let i = 0; i < n; i++) {
-      if (this.s.offscreen && this.content.world) this.studyOffscreen();
+      if (this.s.offscreen && this.content.world) {
+        this.earlyPractice();
+        this.studyOffscreen();
+      }
       const year = this.s.clock.year;
       const { clock, newDays } = advance(this.s.clock, 1);
       this.s.clock = clock;
@@ -238,7 +262,10 @@ class Turn {
         local.newYear();
         continue;
       }
-      if (c.age! < 4) continue;
+      if (c.age! < 4) {
+        local.earlyPractice();
+        continue;
+      }
       const studentHere = npc.moves?.some(m => m.home === "thornwall_halls" && m.year <= world.epochYear + clock.year - 1);
       if (studentHere && event?.setFlags?.includes("enrolled") && !c.flags.includes("enrolled")) c.flags.push("enrolled");
       const assessment = event && ((event.mentor && plan.includes(event.mentor.pathId) && event.mentor.npcId !== c.id) ||
@@ -468,7 +495,7 @@ class Turn {
    * One training session. Known-state problems (no such path, drill not yet within reach,
    * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
    */
-  train(pathId: string, drillId: string, hard: boolean): TrainRefusal | "discovered" | undefined {
+  train(pathId: string, drillId: string, hard: boolean, incidental = false): TrainRefusal | "discovered" | undefined {
     const hybrid = this.content.hybrids?.find(h => h.id === drillId && h.parts[0]?.pathId === pathId);
     const parts = hybrid?.parts ?? [{ pathId, drillId }];
     const ready = [];
@@ -493,11 +520,31 @@ class Turn {
       if (tier < drill.designTier) {
         return { reason: `${drill.name} is beyond you for now (needs ${path.name} tier ${roman(drill.designTier)}).`, costsTime: false };
       }
+      // Repeating the foundation is not a substitute for a harder technique.
+      const outgrown = (drill.designTier === 0 || path.id.startsWith("everyday_")) &&
+        tier >= drill.designTier + 3 && path.drills.some(d => d.designTier > drill.designTier && d.designTier <= tier);
+      // A prescribed discipline can still earn its one-time Mark, even
+      // when the drill is outgrown and the next tier requires that Mark.
+      if (outgrown && !hybrid && !hard && this.content.achievements.some(a =>
+          a.practiceDrill === practiceKey(pathId, drillId) && !this.player.achievements.includes(a.id))) {
+        if (this.player.injuredSlots || this.player.effort < 1) return { reason: "Rest before practising.", costsTime: true };
+        this.player.effort--;
+        this.recordPractice(pathId, drillId);
+        this.emit("training", { pathId, drillId, steps: 0, slot: DAY_SLOTS[this.s.clock.slot], discipline: true });
+        this.spendSlots(1);
+        return;
+      }
       if (progress && this.isHeld(path, progress)) {
         const missing = checkGates(this.player, path.tierGates?.[progress.tier + 1], path.id);
         return { reason: `${path.name} is held at its threshold: ${missing.join("; ")}.`, costsTime: false };
       }
-      ready.push({ path, drill, tier });
+      ready.push({ path, drill, tier, outgrown });
+    }
+    if (ready.every(r => r.outgrown)) {
+      if (!incidental) return { reason: "You have mastered this exercise. Try a more challenging variation.", costsTime: false };
+      this.emit("familiar_activity", { pathId, drillId });
+      this.spendSlots(1);
+      return;
     }
     if (this.player.injuredSlots > 0) return { reason: "You are injured and need to recover first.", costsTime: true };
     const cost = hard ? 2 : 1;
@@ -510,7 +557,7 @@ class Turn {
     }
     const roll = this.roll(20);
     // Both awards see the pre-session stats and mastery tax, even when the first earns a Mark.
-    const awards = ready.map(({ path, drill, tier }) => {
+    const awards = ready.filter(r => !r.outgrown).map(({ path, drill, tier }) => {
       const key = path.id + ":" + drill.id;
       const repeats = this.s.drillsToday[key] ?? 0;
       const earned = sessionSteps({
@@ -597,7 +644,7 @@ class Turn {
         break;
       }
       const entry = week[aligned ? this.s.clock.day * 3 + this.s.clock.slot : used % week.length]!;
-      let rest = entry === "rest" || this.player.effort < 1 || this.player.injuredSlots > 0;
+      let rest = (this.content.world && !manualTally(this.s)) || entry === "rest" || this.player.effort < 1 || this.player.injuredSlots > 0;
       if (!rest && entry !== "rest") {
         const why = this.train(entry.pathId, entry.drillId, false);
         if (!why) trained++;
@@ -660,11 +707,14 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
   const pending = t.pendingEvent();
   if (pending && intent.kind !== "attend") return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
 
+  const automatic = content.world && !manualTally(s);
+  if (automatic && !["free", "rest", "attend", "routine"].includes(intent.kind))
+    return t.refuse("The Tally is still hidden. Childhood practice happens on its own.", false);
+
   switch (intent.kind) {
     case "practice": {
       const pathId = activityId(intent.activity)!;
-      if (pathId.startsWith("everyday_") && (c.age ?? 0) < 4) return t.refuse("Wait until age four.", false);
-      const why = t.train(pathId, activityDrill(intent.activity)!, false);
+      const why = t.train(pathId, activityDrill(intent.activity)!, false, true);
       return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
     case "train": {
@@ -720,6 +770,14 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       if (!content.world) return t.refuse("No world loaded.", false);
       const why = visit(s, content.world, intent.npcId, intent.action, proposals, t.emit.bind(t));
       if (why) return t.refuse(why, false);
+      // A paid conversation provides at most one incidental language step a day.
+      const letters = content.paths.letters;
+      const speech = c.paths.letters;
+      if (intent.action === "talk" && letters && speech?.status === "active" && speech.tier < 2 &&
+          s.practice[practiceKey("letters", "conversation")]?.lastDay !== dayIndex(s.clock)) {
+        t.recordPractice("letters", "conversation");
+        t.addSteps(letters, 1, "conversation");
+      }
       t.spendSlots(1);
       return { state: s, events: t.events };
     }
