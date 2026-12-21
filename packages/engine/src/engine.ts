@@ -4,18 +4,19 @@
 import { advance, compare } from "./calendar.js";
 import { ACHIEVEMENTS, PATHS } from "./content.js";
 import {
-  applyStatGrowth,
   checkGates,
-  cumulativeXp,
   DAILY_EFFORT,
-  effectiveDifficulty,
   HARD_INJURY_CHANCE,
   INJURY_SLOTS,
-  levelForXp,
-  trainingXp,
+  MAX_ACTIVE_PATHS,
+  maxTier,
+  roman,
+  sessionSteps,
+  talentMultiplier,
+  tierThreshold,
 } from "./progression.js";
 import { draw, rollDie } from "./rng.js";
-import type { Character, Clock, GameEvent, GameState, Intent, PathDef, TurnResult } from "./types.js";
+import { STAT_IDS, type Character, type Clock, type GameEvent, type GameState, type Intent, type PathDef, type StatId, type TurnResult } from "./types.js";
 
 export const MAX_MONTAGE_SLOTS = 21; // one week
 
@@ -24,10 +25,12 @@ export function newGame(seed: number, name = "Student"): GameState {
     id: "player",
     name,
     stats: { body: 20, mana: 20, mind: 20, spirit: 15, presence: 15 },
-    aptitudes: {},
+    advanced: {},
+    unallocated: 0,
+    skillSeeds: 0,
     paths: {
-      blade: { pathId: "blade", xp: 0, level: 1, tierIndex: 0 },
-      circles: { pathId: "circles", xp: 0, level: 1, tierIndex: 0 },
+      blade: { pathId: "blade", steps: 0, tier: 0, status: "active" },
+      circles: { pathId: "circles", steps: 0, tier: 0, status: "active" },
     },
     achievements: [],
     examsPassed: [],
@@ -49,9 +52,17 @@ export function newGame(seed: number, name = "Student"): GameState {
   };
 }
 
+export function activePathCount(c: Character): number {
+  return Object.values(c.paths).filter((p) => p.status === "active").length;
+}
+
 class Turn {
   readonly events: GameEvent[] = [];
   constructor(public s: GameState) {}
+
+  get player() {
+    return this.s.player;
+  }
 
   emit(type: string, payload: Record<string, unknown>) {
     const e: GameEvent = { seq: this.s.log.length, at: { ...this.s.clock }, type, payload };
@@ -63,10 +74,10 @@ class Turn {
   spendSlots(n: number) {
     const { clock, newDays } = advance(this.s.clock, n);
     this.s.clock = clock;
-    this.s.player.injuredSlots = Math.max(0, this.s.player.injuredSlots - n);
+    this.player.injuredSlots = Math.max(0, this.player.injuredSlots - n);
     if (newDays > 0) {
       this.s.drillsToday = {};
-      this.s.player.effort = DAILY_EFFORT;
+      this.player.effort = DAILY_EFFORT;
     }
   }
 
@@ -82,38 +93,91 @@ class Turn {
     return r.value < p;
   }
 
-  /** Bank XP on a path, holding it at the current tier's cap (the bottleneck). */
-  addXp(path: PathDef, amount: number, source: string) {
-    const p = this.s.player.paths[path.id];
-    if (!p) return;
-    const d = effectiveDifficulty(path.difficulty, this.s.player.aptitudes[path.id]);
-    const tier = path.tiers[p.tierIndex]!;
-    const capXp = cumulativeXp(tier.levelCap, d);
-    const before = p.level;
-    const banked = Math.max(0, Math.min(amount, capXp - p.xp));
-    p.xp += banked;
-    p.level = levelForXp(p.xp, d, tier.levelCap);
-    const gained = p.level - before;
-    const stats = gained > 0 ? applyStatGrowth(this.s.player, path, gained) : {};
-    this.emit("xp", { pathId: path.id, source, offered: amount, banked, level: p.level, levelsGained: gained, stats });
-    if (p.level === tier.levelCap && p.xp >= capXp && p.tierIndex < path.tiers.length - 1) {
-      this.emit("bottleneck", {
-        pathId: path.id,
-        tier: tier.name,
-        missing: checkGates(this.s.player, tier.breakthroughGates, path.id),
-      });
+  unlock(path: PathDef) {
+    this.player.paths[path.id] = { pathId: path.id, steps: 0, tier: 0, status: "active" };
+    this.emit("path_unlocked", { pathId: path.id, name: path.name });
+  }
+
+  /** Bank steps, then climb as many tiers as the steps and gates allow. */
+  addSteps(path: PathDef, amount: number, source: string) {
+    const p = this.player.paths[path.id];
+    if (!p || p.status !== "active" || amount <= 0) return;
+    p.steps += amount;
+    this.emit("steps", { pathId: path.id, source, steps: amount, total: p.steps });
+    this.climb(path);
+  }
+
+  /** Advance tiers while thresholds are met. A failing tier gate holds steps at the threshold. */
+  climb(path: PathDef): boolean {
+    const p = this.player.paths[path.id]!;
+    const top = maxTier(path);
+    while (p.tier < top && p.steps >= tierThreshold(path, p.tier + 1)) {
+      const next = p.tier + 1;
+      const missing = checkGates(this.player, path.tierGates?.[next], path.id);
+      if (missing.length) {
+        p.steps = tierThreshold(path, next); // excess steps are lost while bottlenecked
+        this.emit("bottleneck", { pathId: path.id, tier: next, missing });
+        return false;
+      }
+      p.tier = next;
+      this.rewardTier(path, next);
+    }
+    return true;
+  }
+
+  rewardTier(path: PathDef, tier: number) {
+    const c = this.player;
+    const stats: Partial<Record<StatId, number>> = {};
+    for (const [stat, per] of Object.entries(path.tierStats) as [StatId, number][]) {
+      const before = c.stats[stat];
+      c.stats[stat] = Math.min(100, before + per);
+      stats[stat] = c.stats[stat] - before;
+    }
+    const top = maxTier(path);
+    let points = 0;
+    let seeds = 0;
+    if (path.category === "basic") points = tier === top ? 2 : tier === top - 1 ? 1 : 0;
+    if (path.category === "advanced") {
+      points = 1;
+      seeds = tier >= 3 ? 1 : 0;
+    }
+    if (path.category === "elite") points = 2;
+    c.unallocated += points;
+    c.skillSeeds += seeds;
+    this.emit("tier_reached", { pathId: path.id, tier, label: roman(tier), stats, unallocated: points, skillSeeds: seeds });
+    if (tier === top) this.complete(path);
+  }
+
+  complete(path: PathDef) {
+    const p = this.player.paths[path.id]!;
+    p.status = "dormant"; // completed paths free their slot
+    this.emit("path_completed", { pathId: path.id });
+    for (const meta of Object.values(PATHS)) {
+      if (meta.stepsPerCompletion && meta.id !== path.id) this.addSteps(meta, meta.stepsPerCompletion, `completion:${path.id}`);
     }
   }
 
   checkAchievements(latest: GameEvent) {
     for (const a of ACHIEVEMENTS) {
-      if (this.s.player.achievements.includes(a.id)) continue;
+      if (this.player.achievements.includes(a.id)) continue;
       if (!a.check(this.s, latest)) continue;
-      this.s.player.achievements.push(a.id);
+      this.player.achievements.push(a.id);
       this.emit("achievement", { id: a.id, name: a.name });
+      if (a.grantsAdvanced && this.player.advanced[a.grantsAdvanced.attribute] === undefined) {
+        this.player.advanced[a.grantsAdvanced.attribute] = a.grantsAdvanced.value;
+        this.emit("advanced_attribute", { attribute: a.grantsAdvanced.attribute, value: a.grantsAdvanced.value });
+      }
       if (a.reward) {
         const path = PATHS[a.reward.pathId];
-        if (path) this.addXp(path, a.reward.xp, `achievement:${a.id}`);
+        if (path) this.addSteps(path, Math.round(a.reward.steps * talentMultiplier(this.player)), `achievement:${a.id}`);
+      }
+      // Meta paths unlocked by achievements open automatically if a slot is free.
+      for (const path of Object.values(PATHS)) {
+        if (this.player.paths[path.id] || path.drills.length) continue;
+        if (!path.unlockGates.some((g) => g.kind === "achievement" && g.id === a.id)) continue;
+        if (checkGates(this.player, path.unlockGates, path.id).length === 0 && activePathCount(this.player) < MAX_ACTIVE_PATHS) {
+          this.unlock(path);
+        }
       }
     }
   }
@@ -125,7 +189,7 @@ class Turn {
   }
 
   achievementBonus(pathId: string): number {
-    return ACHIEVEMENTS.filter((a) => a.bonus?.pathId === pathId && this.s.player.achievements.includes(a.id)).reduce(
+    return ACHIEVEMENTS.filter((a) => a.bonus?.pathId === pathId && this.player.achievements.includes(a.id)).reduce(
       (sum, a) => sum + a.bonus!.pct,
       0,
     );
@@ -134,33 +198,45 @@ class Turn {
   /** One training session. Returns a refusal reason instead of throwing. */
   train(pathId: string, drillId: string, hard: boolean): string | undefined {
     const path = PATHS[pathId];
-    const progress = this.s.player.paths[pathId];
-    if (!path || !progress) return `You have not unlocked ${pathId}.`;
+    if (!path) return `There is no path called ${pathId}.`;
     const drill = path.drills.find((d) => d.id === drillId);
     if (!drill) return `${path.name} has no drill called ${drillId}.`;
-    if (this.s.player.injuredSlots > 0) return "You are injured and need to recover first.";
+    let progress = this.player.paths[pathId];
+    if (!progress) {
+      // Basic paths with no prerequisites unlock by doing the activity.
+      const autoUnlock = path.category === "basic" && path.unlockGates.length === 0;
+      if (!autoUnlock) return `You have not unlocked ${path.name}.`;
+      if (activePathCount(this.player) >= MAX_ACTIVE_PATHS) return `All ${MAX_ACTIVE_PATHS} path slots are full. Drop one first.`;
+    } else if (progress.status === "dormant") {
+      return progress.tier >= maxTier(path) ? `${path.name} is already complete.` : `${path.name} is dormant. Reactivate it first.`;
+    }
+    if (this.player.injuredSlots > 0) return "You are injured and need to recover first.";
     const cost = hard ? 2 : 1;
-    if (this.s.player.effort < cost) return "You are out of effort for today. Rest until tomorrow.";
+    if (this.player.effort < cost) return "You are out of effort for today. Rest until tomorrow.";
 
+    if (!progress) {
+      this.unlock(path);
+      progress = this.player.paths[pathId]!;
+    }
     const key = `${pathId}:${drillId}`;
     const repeats = this.s.drillsToday[key] ?? 0;
     const roll = this.roll(20);
-    const { xp, quality } = trainingXp({
+    const { steps, quality } = sessionSteps({
       drill,
-      level: progress.level,
+      tier: progress.tier,
       repeatsToday: repeats,
       roll,
-      stat: this.s.player.stats[drill.stat],
+      stat: this.player.stats[drill.stat],
       hard,
-      character: this.s.player,
+      character: this.player,
       achievementBonus: this.achievementBonus(pathId),
     });
-    this.s.player.effort -= cost;
+    this.player.effort -= cost;
     this.s.drillsToday[key] = repeats + 1;
-    this.emit("training", { pathId, drillId, roll, quality, repeatsToday: repeats, hard, xp });
-    this.addXp(path, xp, `training:${drillId}`);
+    this.emit("training", { pathId, drillId, roll, quality, repeatsToday: repeats, hard, steps });
+    this.addSteps(path, steps, `training:${drillId}`);
     if (hard && this.chance(HARD_INJURY_CHANCE)) {
-      this.s.player.injuredSlots = INJURY_SLOTS;
+      this.player.injuredSlots = INJURY_SLOTS;
       this.emit("injury", { pathId, slots: INJURY_SLOTS });
     }
     this.spendSlots(1);
@@ -182,6 +258,7 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
 
   const t = new Turn(structuredClone(input));
   const s = t.s;
+  const c = s.player;
 
   switch (intent.kind) {
     case "train": {
@@ -193,6 +270,8 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
       if (!Number.isInteger(intent.slots) || intent.slots < 1 || intent.slots > MAX_MONTAGE_SLOTS) {
         return t.refuse(`A montage covers 1-${MAX_MONTAGE_SLOTS} slots.`, false);
       }
+      const now = t.nextBlockingEvent(s.clock);
+      if (now && compare(now.at, s.clock) === 0) return t.refuse(`${now.name} is happening now.`, false);
       t.emit("montage_start", { pathId: intent.pathId, drillId: intent.drillId, slots: intent.slots });
       let done = 0;
       let stopReason = "completed";
@@ -202,33 +281,30 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
           stopReason = `interrupted by ${blocker.name}`;
           break;
         }
-        const p = s.player.paths[intent.pathId];
-        const path = PATHS[intent.pathId];
-        if (p && path) {
-          const tier = path.tiers[p.tierIndex]!;
-          if (p.level >= tier.levelCap) {
-            stopReason = `bottlenecked at ${tier.name} cap`;
-            break;
-          }
-        }
-        if (s.player.effort < 1 || s.player.injuredSlots > 0) {
+        if (c.effort < 1 || c.injuredSlots > 0) {
           t.spendSlots(1); // rest through the slot
           done++;
           continue;
         }
+        const before = t.events.length;
         const why = t.train(intent.pathId, intent.drillId, false);
         if (why) {
           stopReason = why;
           break;
         }
         done++;
+        const stop = t.events.slice(before).find((e) => (e.type === "bottleneck" || e.type === "path_completed") && e.payload.pathId === intent.pathId);
+        if (stop) {
+          stopReason = stop.type === "bottleneck" ? `bottlenecked before tier ${roman(stop.payload.tier as number)}` : "path completed";
+          break;
+        }
       }
       t.emit("montage_end", { slotsUsed: done, stopReason });
       return { state: s, events: t.events };
     }
 
     case "rest": {
-      s.player.effort = Math.min(DAILY_EFFORT, s.player.effort + 1);
+      c.effort = Math.min(DAILY_EFFORT, c.effort + 1);
       t.emit("rest", {});
       t.spendSlots(1);
       return { state: s, events: t.events };
@@ -236,15 +312,16 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
 
     case "breakthrough": {
       const path = PATHS[intent.pathId];
-      const p = s.player.paths[intent.pathId];
+      const p = c.paths[intent.pathId];
       if (!path || !p) return t.refuse(`You have not unlocked ${intent.pathId}.`, true);
-      const tier = path.tiers[p.tierIndex]!;
-      if (p.tierIndex >= path.tiers.length - 1) return t.refuse(`${tier.name} is the highest tier available.`, true);
-      if (p.level < tier.levelCap) return t.refuse(`Reach level ${tier.levelCap} in ${tier.name} first.`, true);
-      const missing = checkGates(s.player, tier.breakthroughGates, path.id);
+      if (p.status !== "active") return t.refuse(`${path.name} is not active.`, true);
+      const next = p.tier + 1;
+      if (next > maxTier(path) || p.steps < tierThreshold(path, next)) {
+        return t.refuse(`You are not at a breakthrough point on ${path.name}.`, true);
+      }
+      const missing = checkGates(c, path.tierGates?.[next], path.id);
       if (missing.length) return t.refuse(`Breakthrough blocked: ${missing.join("; ")}.`, true);
-      p.tierIndex++;
-      t.emit("breakthrough", { pathId: path.id, from: tier.name, to: path.tiers[p.tierIndex]!.name });
+      t.climb(path);
       t.spendSlots(1);
       return { state: s, events: t.events };
     }
@@ -252,12 +329,52 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
     case "unlock_path": {
       const path = PATHS[intent.pathId];
       if (!path) return t.refuse(`There is no path called ${intent.pathId}.`, true);
-      if (s.player.paths[path.id]) return t.refuse(`You already walk ${path.name}.`, false);
-      const missing = checkGates(s.player, path.unlockGates, path.id);
+      if (c.paths[path.id]) return t.refuse(`You already have ${path.name}.`, false);
+      const missing = checkGates(c, path.unlockGates, path.id);
       if (missing.length) return t.refuse(`${path.name} is not open to you: ${missing.join("; ")}.`, true);
-      s.player.paths[path.id] = { pathId: path.id, xp: 0, level: 1, tierIndex: 0 };
-      t.emit("path_unlocked", { pathId: path.id });
+      if (activePathCount(c) >= MAX_ACTIVE_PATHS) return t.refuse(`All ${MAX_ACTIVE_PATHS} path slots are full.`, false);
+      t.unlock(path);
       t.spendSlots(1);
+      return { state: s, events: t.events };
+    }
+
+    case "drop_path": {
+      const path = PATHS[intent.pathId];
+      const p = c.paths[intent.pathId];
+      if (!path || !p || p.status !== "active") return t.refuse(`${intent.pathId} is not an active path.`, false);
+      const lost = p.steps - tierThreshold(path, p.tier);
+      p.steps = tierThreshold(path, p.tier); // completed tiers are kept, partial progress is lost
+      p.status = "dormant";
+      t.emit("path_dropped", { pathId: path.id, tier: p.tier, stepsLost: lost });
+      return { state: s, events: t.events };
+    }
+
+    case "reactivate_path": {
+      const path = PATHS[intent.pathId];
+      const p = c.paths[intent.pathId];
+      if (!path || !p || p.status !== "dormant") return t.refuse(`${intent.pathId} is not a dormant path.`, false);
+      if (p.tier >= maxTier(path)) return t.refuse(`${path.name} is already complete.`, false);
+      if (activePathCount(c) >= MAX_ACTIVE_PATHS) return t.refuse(`All ${MAX_ACTIVE_PATHS} path slots are full.`, false);
+      p.status = "active";
+      t.emit("path_reactivated", { pathId: path.id });
+      return { state: s, events: t.events };
+    }
+
+    case "allocate": {
+      const n = intent.amount;
+      if (!Number.isInteger(n) || n < 1 || n > c.unallocated) {
+        return t.refuse(`You have ${c.unallocated} unallocated point(s).`, false);
+      }
+      if (intent.target === "talent") {
+        if (c.advanced.talent === undefined) return t.refuse("You have not awakened Talent.", false);
+        c.advanced.talent += n;
+      } else if ((STAT_IDS as readonly string[]).includes(intent.target)) {
+        c.stats[intent.target] = Math.min(100, c.stats[intent.target] + n);
+      } else {
+        return t.refuse(`Cannot allocate to ${String(intent.target)}.`, false);
+      }
+      c.unallocated -= n;
+      t.emit("allocated", { target: intent.target, amount: n });
       return { state: s, events: t.events };
     }
 

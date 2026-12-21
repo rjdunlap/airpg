@@ -26,18 +26,37 @@ Why: persuasive phrasing raised unearned successes from 3.6% to 17–43% across 
 
 Every turn starts with a status header: `Year 1, Term 1, Week 3, Tuesday afternoon · Training Yard · Clear`.
 
-## 3. Progression (implemented in `progression.ts`)
+## 3. Progression (implemented in `progression.ts` + `engine.ts`)
 
-- **Curve**: XP to next level = `10 × D × L^1.6`. D = 1 / 1.5 / 2.5 / 4 for common / uncommon / rare / legendary. Aptitude can cut cost by at most 40%.
-- **Session XP** = drill base × quality (d20 + stat/10 → ×0.5/1/1.5/2) × `0.8^repeats today` × challenge (×0.25 if drill is 5+ levels below you) × hard (×1.5, 8% injury) × mastery tax `1/(1 + totalLevels/100)` × achievement bonus.
-- **Effort**: 4 per day; normal session 1, hard 2.
-- **Achievements**: one-time, 5–20× a session's XP plus a small permanent % bonus (Gifted-style). Rare paths are impractical without them.
-- **Two-currency tiers**: XP is held at the tier cap ("bottleneck") until breakthrough gates pass: stat grade, exam, mentor sign-off, achievement or another path's level.
-- **Paths are earned**: unlock gates are checked against logged behavior. Declaring "I become a Time Mage" does nothing.
-- **Milestones**: each path level grants stat points; stats show as letter grades (F, E-, E, E+ … A+, S).
-- **Fixed power scale**: published early (e.g. Third Circle is a strong graduate; a handful of archmages sit at the top), so growth means something.
+The structure follows *Gifted*'s rules as they appear in the chapters (see `research_notes/.../gifted_mechanics_from_chapters.md`). The numbers and names are airpg's own.
 
-Starter paths: Blade (common), Circles (uncommon), Wards (rare, needs Circles 5 + Spirit 25), Hourglass (legendary, needs Blade 10, Circles 10 and *Dual Foundations*).
+**Path categories**
+
+| Category | Tiers | Cumulative steps per tier (× rarity) | How you get it | Tier rewards |
+|---|---|---|---|---|
+| Basic | I–X | 10, 25, 50, 100, 200, 400, 800, 1.5k, 2.5k, 4k | Unlocks the first time you practise it | +stat per tier; +1 point at IX, +2 at X |
+| Advanced | I–V | 25, 100, 300, 700, 1.5k | Prerequisites (e.g. Wards needs Circles V + Spirit E+) | +stat and +1 point per tier; a Skill Seed from tier III |
+| Elite | I–III | 50, 300, 1.2k | Achievements and other paths | +2 points per tier, structural upgrades |
+
+Rarity multiplies thresholds: common ×1, uncommon ×1.5, rare ×2.5, legendary ×4. Examples: Blade (basic, common), Circles (basic, uncommon), Footwork (basic, common, unlocks by practice), Wards (advanced, rare), Hourglass (elite, legendary), Steadfast (elite meta path that grows only when you finish other paths).
+
+**Rules**
+
+- **Steps per session** = drill base × quality (d20 + stat/10 → ×0.5/1/1.5/2) × `0.8^repeats today` × outgrown drill (×0.25 once you're 3+ tiers past it) × hard (×1.5, 8% injury) × mastery tax `1/(1 + totalTiers/50)` × talent × achievement bonus.
+- **Effort**: 4 per day. A normal session costs 1, a hard one 2.
+- **Path slots**: 8 active at most. Dropping a path keeps its completed tiers but loses partial steps. You can reactivate it later. Finishing a path frees its slot.
+- **Tier gates**: some tiers also need an exam, mentor sign-off, stat grade or achievement. Steps are held at the threshold, and anything past it is lost, until you break through.
+- **Talent** is an advanced attribute that the *Early Bloom* achievement opens (basic tier VII in your first term). Each point adds +1% to all step gains. Only unallocated points raise it, so talent compounds the way it does in Gifted.
+- **Unallocated points** from late basic tiers, advanced tiers and elite tiers can go into a stat or into talent.
+- **Achievements** are one-time. They give lump steps (boosted by talent), small permanent % bonuses, open advanced attributes, or unlock elite paths.
+- **Paths are earned.** Declaring "I become a Time Mage" does nothing.
+- **Stats** are 0–100, shown as letter grades (F, E-, E, E+ … A+, S).
+
+**Pacing check** (seeded simulation): a full first year spent almost entirely on Blade reaches tier VIII of X. Late tiers slow down once your drills are outgrown, so you need better training (sparring partners, mentors, dungeons) to finish. That makes each path a multi-year commitment for an academy run.
+
+**Not built yet**: skills from Skill Seeds (choose 1 of 3, level by use, evolve at 100 uses through Minor → Lesser → Greater → Superior), tradeable seeds, affinities, and tutors with a teaching bonus.
+
+**Academy layer ideas** (Gifted's Songleaf, adapted): placement exams in week 1 that sort students into tiers; a ranked ladder with one challenge per week that can only reach a few places up; a merits currency earned from rank and service and spent on tutoring, study rooms and gear; real attrition after the early years.
 
 ## 4. Time and world
 
@@ -83,7 +102,7 @@ Memory is narrative recall only. The engine database is the authority. Order of 
 TypeScript monorepo, SQLite (+ sqlite-vec for embeddings), Claude API with strict tool use. Narrator: Sonnet 5.5 or Opus 5.5. Parser, scribe, dreamer: Haiku 5.5.
 
 ```
-packages/engine   rules, curve, calendar, event log, dice   (done: first slice)
+packages/engine   rules, step tiers, calendar, event log, dice   (done: first slice)
 packages/dm       Claude loop, prompts, memory, dream pass   (next)
 apps/web          chat UI, status header, mechanics panel, "what the DM remembers" drawer
 content/          world bible YAML, paths, NPCs, schedules
@@ -95,7 +114,8 @@ content/          world bible YAML, paths, NPCs, schedules
 
 ## 8. Roadmap
 
-1. ✅ Engine slice: paths, curve, training, effort, injury, achievements, tier gates, calendar, montage, proposal validator, cheat tests.
+1. ✅ Engine slice: path categories and step tiers, slots and dormant paths, training, effort, injury, talent, achievements, tier gates, calendar, montage, proposal validator, cheat tests.
+   - Next in the engine: skills from Skill Seeds, affinities, tutors.
 2. SQLite persistence + event-sourced save/load + rollback.
 3. `packages/dm`: intent parser → engine → narrator loop in a CLI chat.
 4. Exams and mentors as engine-run scheduled events.
@@ -105,6 +125,5 @@ content/          world bible YAML, paths, NPCs, schedules
 
 ## Open questions
 
-- **Gifted's real mechanics**: Royal Road blocks automated chapter reads, so the path/step/milestone model above comes from reader reviews. Reading the Glossary chapter (fiction 181303, "Glossary - Maps") and chapters 0–15 would confirm how paths unlock, steps per milestone and tier names.
 - Setting details: name of the academy, departments, factions, starting character creation.
 - Share of XP from achievements vs training (no published guidance; tune in play).

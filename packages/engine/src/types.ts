@@ -4,7 +4,17 @@
 export type StatId = "body" | "mana" | "mind" | "spirit" | "presence";
 export const STAT_IDS: readonly StatId[] = ["body", "mana", "mind", "spirit", "presence"];
 
+/** How rare a path is. Multiplies every tier threshold. */
 export type Difficulty = "common" | "uncommon" | "rare" | "legendary";
+
+/**
+ * Basic paths: 10 tiers, unlock by doing the activity.
+ * Advanced paths: 5 steeper tiers, need prerequisites, grant skill seeds.
+ * Elite paths: 3 very steep tiers, unlocked by achievements, grant structural upgrades.
+ */
+export type PathCategory = "basic" | "advanced" | "elite";
+
+export type AdvancedAttribute = "talent";
 
 export type DaySlot = "morning" | "afternoon" | "evening";
 export const DAY_SLOTS: readonly DaySlot[] = ["morning", "afternoon", "evening"];
@@ -17,28 +27,20 @@ export interface Clock {
   slot: number; // index into DAY_SLOTS
 }
 
-/** A condition that must hold, in addition to XP, before a tier breakthrough. */
+/** A condition that must hold before something unlocks or a gated tier is entered. */
 export type Gate =
   | { kind: "stat"; stat: StatId; min: number }
   | { kind: "achievement"; id: string }
   | { kind: "exam"; id: string }
   | { kind: "mentor"; npcId: string }
-  | { kind: "path"; pathId: string; minLevel: number };
-
-export interface TierDef {
-  name: string;
-  /** Highest path level reachable inside this tier. XP beyond it is held at the cap. */
-  levelCap: number;
-  /** Gates that must all pass to break through INTO the next tier. */
-  breakthroughGates: Gate[];
-}
+  | { kind: "path"; pathId: string; minTier: number };
 
 export interface DrillDef {
   id: string;
   name: string;
-  baseXp: number;
-  /** Path level this drill is designed for. Far-too-easy drills pay less. */
-  designLevel: number;
+  baseSteps: number;
+  /** Tier this drill is designed for. Once you are 3+ tiers past it, it teaches little. */
+  designTier: number;
   /** Stat that drives the quality roll. */
   stat: StatId;
 }
@@ -46,28 +48,33 @@ export interface DrillDef {
 export interface PathDef {
   id: string;
   name: string;
+  category: PathCategory;
   difficulty: Difficulty;
-  tiers: TierDef[];
   drills: DrillDef[];
-  /** Stat points granted per path level gained (Gifted-style milestones). */
-  statGrowth: Partial<Record<StatId, number>>;
-  /** Gates to unlock the path at all. Paths are earned, never declared. */
+  /** Stat points granted on reaching each tier. */
+  tierStats: Partial<Record<StatId, number>>;
+  /** Gates to unlock the path. Basic paths with no gates unlock the first time you train them. */
   unlockGates: Gate[];
+  /** Gates to ENTER a given tier (1-based). Steps are held at the threshold until they pass. */
+  tierGates?: Record<number, Gate[]>;
+  /** Steps this path gains whenever any other path is completed (meta paths). */
+  stepsPerCompletion?: number;
 }
 
 export interface PathProgress {
   pathId: string;
-  xp: number; // total XP ever banked (held at the tier cap while bottlenecked)
-  level: number;
-  tierIndex: number;
+  steps: number;
+  tier: number; // 0 = unlocked, no tier yet
+  status: "active" | "dormant";
 }
 
 export interface Character {
   id: string;
   name: string;
-  stats: Record<StatId, number>; // 0..100
-  /** Cost reduction per path, 0..0.4. Effective difficulty never drops below 60%. */
-  aptitudes: Record<string, number>;
+  stats: Record<StatId, number>; // 0..100, shown as letter grades
+  advanced: Partial<Record<AdvancedAttribute, number>>;
+  unallocated: number;
+  skillSeeds: number;
   paths: Record<string, PathProgress>;
   achievements: string[];
   examsPassed: string[];
@@ -112,6 +119,9 @@ export type Intent =
   | { kind: "rest" }
   | { kind: "breakthrough"; pathId: string }
   | { kind: "unlock_path"; pathId: string }
+  | { kind: "drop_path"; pathId: string }
+  | { kind: "reactivate_path"; pathId: string }
+  | { kind: "allocate"; target: StatId | AdvancedAttribute; amount: number }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };
 
