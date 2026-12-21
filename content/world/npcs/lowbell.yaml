@@ -1,5 +1,6 @@
 npcs:
   - id: sister_ilse
+    training: { paths: [wards, lamp], prior: {wards: 3, lamp: 8} }
     name: Sister Ilse Varrow
     born: 1150
     role: "Lamp sister of Lowbell. Keeps the shrine, teaches letters on Lampday, renews the boundary wards. Later a Wards instructor at Thornwall."
@@ -37,6 +38,7 @@ npcs:
       - { id: ilse_3, when: { stage: friend, front: dimming_stones }, beat: "Asks you, very quietly, whether you can see the stones' light when nobody else can." }
 
   - id: tamsin_reed
+    training: { paths: [blade, balance, footing, numeracy, letters] }
     name: Tamsin Reed
     born: 1183
     role: "The miller's middle daughter, a year older than you. Later a scholarship student in Blade at Thornwall."
@@ -77,6 +79,7 @@ npcs:
       - { id: tamsin_4, when: { era: academy, stage: close_friend, want_progress: earn_commission }, beat: "Asks you to be her second at the commission trial." }
 
   - id: maud_tenney
+    training: { paths: [everyday_brewing, observation], prior: {everyday_brewing: 7, observation: 8} }
     name: Maud Tenney
     born: 1131
     role: "Landlady of the Crossed Keys."

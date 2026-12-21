@@ -4,6 +4,7 @@
 # friends, rivals or nothing, as COMPANIONS.md intends.
 npcs:
   - id: corisande_aubrecht
+    training: { paths: [blade, footwork, balance, footing, observation] }
     name: Corisande Aubrecht
     born: 1184
     role: "Daughter of the Count of the March. Later a Blade student at Thornwall and the face of the old houses."
@@ -40,6 +41,7 @@ npcs:
       - { id: cori_4, when: { era: academy, stage: close_friend, secret: house_debt }, beat: "Asks you to help her read all the debt letters. Imogen wants them too; Corisande won't let her near them." }
 
   - id: imogen_saltash
+    training: { paths: [circles, numeracy, breath, letters] }
     name: Imogen Saltash
     born: 1185
     role: "Youngest child of the Saltash counting house of Varossa. Later a Circles prodigy at Thornwall."
@@ -74,6 +76,7 @@ npcs:
       - { id: imo_4, when: { era: academy, stage: close_friend, secret: last_court_ledger }, beat: "Brings you her grandfather's ledger and asks what a 'Sarethi bell' is." }
 
   - id: rhodri_iskarsson
+    training: { paths: [wards, blade, circles, lamp, breath, letters, footing] }
     name: Rhodri Iskarsson
     born: 1184
     role: "Son of a Kaer Vael hold-chief. Later a Blade and Wards student at Thornwall."
@@ -108,6 +111,7 @@ npcs:
       - { id: rhodri_4, when: { era: academy, stage: close_friend }, beat: "The Moot threatens to break the Concord; he asks you to stand witness to his oath." }
 
   - id: aveline_marsh
+    training: { paths: [wards, circles, lamp, observation, breath, letters] }
     name: Aveline Marsh
     born: 1183
     role: "Foundling raised by the Quiet Choir. A Listener in training. Later a Wards student at Thornwall, sent to watch."

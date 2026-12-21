@@ -1,3 +1,4 @@
+import { lesson } from "./students.js";
 import { activityId, activityDrill, withEveryday } from "./everyday.js";
 import { decide, options, finishRepairs } from "./decisions.js";
 import { tickWorld } from "./worldTick.js";
@@ -177,6 +178,7 @@ class Turn {
   /** The one slot transition used by every action, manual or batched. */
   spendSlots(n: number) {
     for (let i = 0; i < n; i++) {
+      if (this.s.offscreen && this.content.world) this.studyOffscreen();
       const year = this.s.clock.year;
       const { clock, newDays } = advance(this.s.clock, 1);
       this.s.clock = clock;
@@ -191,6 +193,67 @@ class Turn {
       if (Object.keys(this.s.bonds).length) tickRelationships(this.s, this.emit.bind(this));
       if (this.content.world && this.s.offscreen) tickWorld(this.s, this.content.world, this.emit.bind(this));
       this.fireEvents();
+    }
+  }
+
+  assess(ev: GameState["schedule"][number]) {
+    const c = this.player;
+    if (ev.exam) {
+      const roll = this.roll(20);
+      const total = roll + Math.floor(c.stats[ev.exam.stat] / 10);
+      const passed = total >= ev.exam.dc;
+      if (passed && !c.examsPassed.includes(ev.exam.examId)) c.examsPassed.push(ev.exam.examId);
+      this.emit(passed ? "exam_passed" : "exam_failed", { examId: ev.exam.examId, roll, total, dc: ev.exam.dc });
+    }
+    if (ev.mentor) {
+      const key = `${ev.mentor.npcId}:${ev.mentor.pathId}`;
+      const missing = checkGates(c, ev.mentor.requires, ev.mentor.pathId);
+      if (!missing.length && !c.mentorApprovals.includes(key)) c.mentorApprovals.push(key);
+      this.emit(missing.length ? "mentor_declined" : "mentor_approved", { npcId: ev.mentor.npcId, pathId: ev.mentor.pathId, missing });
+    }
+  }
+
+  // Local training turns have no offscreen state or schedule. Their temporary
+  // clocks and logs are discarded. Only the host turn advances the shared clock.
+  studyOffscreen() {
+    const world = this.content.world!;
+    const clock = this.s.clock;
+    const event = world.events.find(e => (e.mentor || e.exam || e.setFlags?.includes("enrolled")) && compare(e.at,clock) === 0);
+    const birthday = clock.slot === 2 && clock.day === 6 && clock.week === 12 && clock.term === 3;
+    if (clock.slot !== 0 && !event && !birthday) return;
+    for (const student of Object.values(this.s.offscreen!.learners)) {
+      const c = student.character;
+      const npc = world.npcs[c.id]!;
+      const plan = npc.training!.paths;
+      const content = plan.some(id => id.startsWith("everyday_")) ? withEveryday(this.content,plan) : this.content;
+      const local = new Turn({
+        ruleset: content.id, revision: 0, clock: {...clock}, player: c, seed: student.seed, rngCalls: student.calls,
+        drillsToday: {}, practice: student.practice, schedule: [], fired: [], bonds: {}, log: []
+      },content);
+      if (birthday) {
+        local.s.clock.year++;
+        local.newYear();
+        continue;
+      }
+      if (c.age! < 4) continue;
+      const studentHere = npc.moves?.some(m => m.home === "thornwall_halls" && m.year <= world.epochYear + clock.year - 1);
+      if (studentHere && event?.setFlags?.includes("enrolled") && !c.flags.includes("enrolled")) c.flags.push("enrolled");
+      const assessment = event && ((event.mentor && plan.includes(event.mentor.pathId) && event.mentor.npcId !== c.id) ||
+        (event.exam && c.flags.includes("enrolled") && !c.examsPassed.includes(event.exam.examId) &&
+          plan.some(id => Object.values(content.paths[id]!.tierGates ?? {}).flat().some(g => g.kind === "exam" && g.id === event.exam!.examId))));
+      if (assessment) local.assess(event);
+      for (const p of Object.values(c.paths)) {
+        if (p.status === "active" && p.steps >= tierThreshold(content.paths[p.pathId]!,p.tier+1)) local.climb(content.paths[p.pathId]!);
+      }
+      if (clock.slot === 0 && !assessment) {
+        c.effort = DAILY_EFFORT;
+        const next = lesson(c,plan,content,clock);
+        if (next) {
+          if (!c.paths[next.path.id]) local.unlock(next.path);
+          else local.train(next.path.id,next.drill.id,false);
+        }
+      }
+      student.calls = local.s.rngCalls;
     }
   }
 
@@ -461,19 +524,7 @@ class Turn {
     this.emit("attended", { id: ev.id, name: ev.name });
     const c = this.player;
     decide(this.s, ev, choice ?? available[0], this.emit.bind(this));
-    if (ev.exam) {
-      const roll = this.roll(20);
-      const total = roll + Math.floor(c.stats[ev.exam.stat] / 10);
-      const passed = total >= ev.exam.dc;
-      if (passed && !c.examsPassed.includes(ev.exam.examId)) c.examsPassed.push(ev.exam.examId);
-      this.emit(passed ? "exam_passed" : "exam_failed", { examId: ev.exam.examId, roll, total, dc: ev.exam.dc });
-    }
-    if (ev.mentor) {
-      const key = `${ev.mentor.npcId}:${ev.mentor.pathId}`;
-      const missing = checkGates(c, ev.mentor.requires, ev.mentor.pathId);
-      if (!missing.length && !c.mentorApprovals.includes(key)) c.mentorApprovals.push(key);
-      this.emit(missing.length ? "mentor_declined" : "mentor_approved", { npcId: ev.mentor.npcId, pathId: ev.mentor.pathId, missing });
-    }
+    this.assess(ev);
     for (const f of ev.setFlags ?? []) if (!c.flags.includes(f)) c.flags.push(f);
     for (const f of ev.clearFlags ?? []) c.flags = c.flags.filter((x) => x !== f);
     // A newly passed gate releases any path held at it.

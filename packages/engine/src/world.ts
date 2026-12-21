@@ -1,3 +1,4 @@
+import { everydayPath } from "./everyday.js";
 // World bible compiler. Takes the parsed YAML canon from content/world/ (see load.ts),
 // checks every reference and every number, and turns paths, Marks and maturation into the
 // engine's Content. Pure: no file system, no LLM. A world with any error can't start a game.
@@ -59,6 +60,7 @@ export interface NpcSheet extends Obj {
   id: string;
   name: string;
   born?: number;
+  training?: { paths: string[]; prior?: Record<string, number> };
   home?: string;
   schedule?: string;
   romanceable?: boolean;
@@ -407,6 +409,17 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   // ---- NPC sheets ----
   for (const n of Object.values(npcs)) {
     const where = `npc ${n.id}`;
+    if (n.training !== undefined) {
+      const plan = n.training?.paths;
+      if (!isInt(n.born) || !Array.isArray(plan) || !plan.length || plan.length > MAX_ACTIVE_PATHS ||
+          new Set(plan).size !== plan.length || plan.some(id => typeof id !== "string" ||
+            (!Object.hasOwn(paths, id) && !everydayPath(id)))) err(where + ": invalid training plan");
+      for (const [id, tier] of Object.entries(n.training?.prior ?? {})) {
+        const def = everydayPath(id) ?? paths[id];
+        if (!Array.isArray(plan) || !plan.includes(id) || !def || !isInt(tier) || tier < 1 || tier >= maxTier(def) ||
+            !isInt(n.born) || epochYear - n.born < 18) err(where + ": invalid prior training " + id);
+      }
+    }
     if (n.home && !places[n.home]) err(`${where}: unknown home ${n.home}`);
     if (n.born !== undefined && !isInt(n.born)) err(`${where}: born must be an integer year`);
     if (n.romanceable !== undefined && n.romanceable !== true && n.romanceable !== false) err(`${where}: romanceable must be literally true or false`);
@@ -740,7 +753,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     schedule,
     fired: [],
     practice: {},
-    offscreen: initialWorld(world),
+    offscreen: initialWorld(world, content, start.clock, opts.seed),
     bonds: {},
     log: [],
   };

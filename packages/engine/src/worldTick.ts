@@ -1,3 +1,5 @@
+import { learners, type Learner } from "./students.js";
+import type { Content } from "./content.js";
 import { toSlotIndex } from "./calendar.js";
 import type { Emit } from "./relationships.js";
 import type { GameState } from "./types.js";
@@ -22,6 +24,7 @@ export interface Portent {
 }
 
 export interface Offscreen {
+  learners: Record<string, Learner>;
   factions: Record<string, { funds: number; progress: number; standing: number; completed: number }>;
   fronts: Record<string, number>;
   knowledge: Record<string, string[]>;
@@ -29,8 +32,9 @@ export interface Offscreen {
   news: string[];
 }
 
-export function initialWorld(w: World): Offscreen {
+export function initialWorld(w: World, content:Content, clock:GameState["clock"], seed:number): Offscreen {
   return {
+    learners: learners(w,content,clock,seed),
     factions: Object.fromEntries(
       Object.entries(w.projects).map(([id, p]) => [
         id,

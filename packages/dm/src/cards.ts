@@ -9,6 +9,7 @@ export function card(world: World, s: GameState, id: string) {
     name,
     traits,
     voice,
+    practice: Object.values(s.offscreen?.learners[id]?.character.paths ?? {}).map((p) => [p.pathId, p.tier]),
     stage: bond?.stage ?? "stranger",
     reasons: bond?.modifiers.slice(-3).map((m) => m.label),
     restriction: romanceAllowed(world, s, id).ok ? undefined : "Relationship type: platonic only.",
