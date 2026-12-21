@@ -2,7 +2,7 @@
 # Family are never romanceable. Default surname Fenwick; the player may rename the family at start.
 npcs:
   - id: hesper_fenwick
-    training: { paths: [fieldcraft, herbalism, observation], prior: {observation: 8, herbalism: 8, fieldcraft: 2} }
+    training: { paths: [fieldcraft, herbalism, observation, archery], prior: {observation: 8, herbalism: 8, fieldcraft: 2, archery: 7} }
     name: Hesper Fenwick
     born: 1156
     role: "Your mother. Retired Marchwarden scout; village herb-grower and midwife."
@@ -61,7 +61,7 @@ npcs:
     mentor_criteria: "Signs off on Helper when the child has kept the works clean for a season and never touched the bell rope without leave."
 
   - id: bryn_fenwick
-    training: { paths: [blade, observation, footing] }
+    training: { paths: [spearwork, blade, observation, footing] }
     name: Bryn Fenwick
     born: 1178
     role: "Your older sister, ten at the start. Born in the Grey Winter."

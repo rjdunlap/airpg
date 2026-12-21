@@ -1,3 +1,7 @@
+import { compileRituals } from "./rituals.js";
+import { compileEconomy } from "./economy.js";
+import { applyBirthProfile, type BirthProfile } from "./birth.js";
+import { ADVANCED_ATTRIBUTE_IDS } from "./attributes.js";
 import { everydayPath } from "./everyday.js";
 // World bible compiler. Takes the parsed YAML canon from content/world/ (see load.ts),
 // checks every reference and every number, and turns paths, Marks and maturation into the
@@ -61,9 +65,14 @@ export interface NpcSheet extends Obj {
   name: string;
   born?: number;
   training?: { paths: string[]; prior?: Record<string, number> };
+  birth?: BirthProfile;
   home?: string;
   schedule?: string;
   romanceable?: boolean;
+  romantic_openness?: number;
+  relationship_preference?: import("./romance.js").RelationshipPreference;
+  leisure_with?: string[];
+  adult_interests?: string[];
   moves?: Move[];
 }
 
@@ -83,6 +92,7 @@ export interface StartOption {
   stats: Record<StatId, number>;
   flags: string[];
   paths: Record<string, number>; // pathId -> starting tier
+  birth?: BirthProfile;
 }
 
 export interface Beat extends ScheduledEvent {
@@ -321,12 +331,15 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       id,
       name: String(p.name),
       category,
+      ...(p.inherited === true ? {inherited:true} : {}),
       difficulty: p.difficulty as PathDef["difficulty"],
       tierStats: (p.tierStats ?? {}) as PathDef["tierStats"],
       unlockGates: (p.unlockGates ?? []) as Gate[],
       drills: (p.drills ?? []) as PathDef["drills"],
     };
     const top = TIER_LADDERS[category].length;
+    if (p.inherited !== undefined && p.inherited !== true && p.inherited !== false) err(`path ${id}: inherited must be boolean`);
+    if (def.inherited && (category !== "elite" || def.unlockGates.length)) err(`path ${id}: inherited Paths must be elite with no ordinary unlock gates`);
     if (!["common", "uncommon", "rare", "legendary"].includes(def.difficulty)) err(`path ${id}: bad difficulty ${String(def.difficulty)}`);
     const count = Object.keys(def.tierStats).length;
     if (category === "elite" ? count !== 0 : count < 1 || count > 3) err(`path ${id}: invalid stat rotation`);
@@ -358,6 +371,64 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     paths[id] = def;
   }
 
+  const economy=compileEconomy(raw.academy.economy,paths,factions,err);
+  const {affinities,rituals}=compileRituals(raw.paths,paths,economy,err);
+
+  const classPaths: NonNullable<Content["classPaths"]> = [];
+  const classIds = new Set<string>();
+  if (raw.paths.classes !== undefined && !Array.isArray(raw.paths.classes)) err("classes must be a list");
+  for (const entry of arr(raw.paths.classes)) {
+    const id = str(entry?.id);
+    const name = str(entry?.name);
+    const duty = str(entry?.duty);
+    const basicFeature = entry?.basicFeature;
+    const adeptFeature = entry?.adeptFeature;
+    const validFeature = (value: unknown): value is "capacity" | "channels" | undefined =>
+      value === undefined || value === "capacity" || value === "channels";
+    const qualifyingPaths = arr(entry?.qualifyingPaths).map(gate => ({
+      pathId: String(gate?.pathId), minTier: Number(gate?.minTier),
+    }));
+    if (!id || !/^class_[a-z_]+$/.test(id) || pathIds.has(id) || classIds.has(id) || !name || !duty?.trim() || !validFeature(basicFeature) || !validFeature(adeptFeature) ||
+        !qualifyingPaths.length || new Set(qualifyingPaths.map(g => g.pathId)).size !== qualifyingPaths.length ||
+        qualifyingPaths.some(g => !Object.hasOwn(paths, g.pathId) || paths[g.pathId]!.category === "elite" ||
+          !isInt(g.minTier) || g.minTier < 1 || g.minTier > maxTier(paths[g.pathId]!))) {
+      err("Invalid Class Path " + id);
+      continue;
+    }
+    classIds.add(id);
+    classPaths.push({ id, name, duty, qualifyingPaths, ...(basicFeature ? { basicFeature } : {}), ...(adeptFeature ? { adeptFeature } : {}) });
+  }
+
+  const attributeOffers: NonNullable<Content["attributeOffers"]> = [];
+  if (raw.paths.attributeOffers !== undefined && !Array.isArray(raw.paths.attributeOffers)) err("attributeOffers must be a list");
+  for (const entry of arr(raw.paths.attributeOffers)) {
+    const { id, name, pathId, minTier } = entry ?? {};
+    if (!ADVANCED_ATTRIBUTE_IDS.includes(id as typeof ADVANCED_ATTRIBUTE_IDS[number]) || id === "talent" ||
+        typeof name !== "string" || !name.trim() || typeof pathId !== "string" ||
+        !Object.hasOwn(paths,pathId) || !isInt(minTier) || minTier < 1 || minTier > maxTier(paths[pathId]!) ||
+        attributeOffers.some(offer => offer.id === id && offer.pathId === pathId)) {
+      err("Invalid advanced attribute offer " + String(id));
+      continue;
+    }
+    attributeOffers.push({id: id as typeof ADVANCED_ATTRIBUTE_IDS[number],name,pathId,minTier});
+  }
+
+  const spells: NonNullable<Content["spells"]> = [];
+  if (raw.paths.spells !== undefined && !Array.isArray(raw.paths.spells)) err("spells must be a list");
+  for (const entry of arr(raw.paths.spells)) {
+    const {id,name,effect,pathId,minTier,study,cost,flow,dc,affinity} = entry ?? {};
+    if (typeof id !== "string" || !/^spell_[a-z_]+$/.test(id) || spells.some(spell => spell.id === id) ||
+        typeof name !== "string" || !name.trim() || (effect !== "light" && effect !== "guard" && effect !== "mend") ||
+        typeof pathId !== "string" || !Object.hasOwn(paths,pathId) || !isInt(minTier) || minTier < 1 ||
+        minTier > maxTier(paths[pathId]!) || !isInt(study) || study < 1 || study > 30 ||
+        !isInt(cost) || cost < 1 || cost > 12 || !isInt(flow) || flow < 1 || flow > 8 ||
+        !isInt(dc) || dc < 5 || dc > 24 || (affinity !== undefined && !affinities.some(a=>a.id===affinity))) {
+      err("Invalid spell " + String(id));
+      continue;
+    }
+    spells.push({id,name,effect,pathId,minTier,study,cost,flow,dc,...(typeof affinity==="string"?{affinity}:{})});
+  }
+
   const hybrids: NonNullable<Content["hybrids"]> = [];
   for (const h of arr(raw.paths.hybrids)) {
     const id = str(h.id);
@@ -378,12 +449,16 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     const id = String(m.id);
     const r = m.reward as Obj | undefined;
     const b = m.bonus as Obj | undefined;
+    if (r && paths[String(r.pathId)]?.inherited) err(`mark ${id}: inherited Paths cannot receive ordinary Marks`);
     if (r && (!pathIds.has(String(r.pathId)) || !isNum(r.steps, 1, LIMITS.markSteps))) err(`mark ${id}: reward needs a known path and 1-${LIMITS.markSteps} steps`);
     if (b && (!pathIds.has(String(b.pathId)) || !isNum(b.pct, 0, LIMITS.markPct))) err(`mark ${id}: bonus needs a known path and pct 0-${LIMITS.markPct}`);
-    const check = compileCondition((m.condition ?? {}) as Obj, pathIds, paths, (e) => err(`mark ${id}: ${e}`));
+    const condition = (m.condition ?? {}) as Obj;
+    const check = compileCondition(condition, pathIds, paths, (e) => err(`mark ${id}: ${e}`));
     achievements.push({
       id,
       name: String(m.name),
+      practiceDrill: condition.kind === "training_days" && str(condition.drill)
+        ? practiceKey(String(condition.pathId), String(condition.drill)) : undefined,
       reward: r ? { pathId: String(r.pathId), steps: Number(r.steps) } : undefined,
       bonus: b ? { pathId: String(b.pathId), pct: Number(b.pct) } : undefined,
       check,
@@ -409,26 +484,62 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     maturation = { fromAge: Number(mat.fromAge), toAge: Number(mat.toAge), perYear, earned };
   }
 
+  const validBirth = (profile: unknown, where: string): BirthProfile | undefined => {
+    if (profile === undefined) return undefined;
+    if (!profile || typeof profile !== "object" || Array.isArray(profile)) {
+      err(where + ": invalid birth profile");
+      return;
+    }
+    const { capacity, channels, lineage, innate, affinity } = profile as Obj;
+    const initialAffinity=affinity as {id?:unknown;grade?:unknown}|undefined;
+    const entries = innate && typeof innate === "object" && !Array.isArray(innate) ? Object.entries(innate) : [];
+    if (!isInt(capacity) || capacity < 8 || capacity > 24 || !isInt(channels) || channels < 2 || channels > 6 ||
+        (lineage !== undefined && (typeof lineage !== "string" || !Object.hasOwn(paths,lineage) || !paths[lineage]!.inherited)) ||
+        (affinity !== undefined && (!initialAffinity || !affinities.some(a=>a.id===initialAffinity.id) || !isInt(initialAffinity.grade) || initialAffinity.grade<1 || initialAffinity.grade>4)) ||
+        (innate !== undefined && (!innate || typeof innate !== "object" || Array.isArray(innate))) ||
+        entries.length > 2 || entries.some(([id,value]) => !ADVANCED_ATTRIBUTE_IDS.includes(id as typeof ADVANCED_ATTRIBUTE_IDS[number]) ||
+            !isInt(value) || value < 1 || value > 20)) {
+      err(where + ": invalid birth profile");
+      return;
+    }
+    return {capacity, channels, ...(lineage ? {lineage:lineage as string} : {}), ...(entries.length ? {innate:Object.fromEntries(entries)} : {}), ...(affinity ? {affinity:affinity as BirthProfile["affinity"]} : {})};
+  };
+
   // ---- NPC sheets ----
   for (const n of Object.values(npcs)) {
     const where = `npc ${n.id}`;
+    n.birth = validBirth(n.birth,where);
+    if (n.birth && !n.training) err(where + ": birth profile needs a tracked training plan");
     if (n.training !== undefined) {
       const plan = n.training?.paths;
       if (!isInt(n.born) || !Array.isArray(plan) || !plan.length || plan.length > MAX_ACTIVE_PATHS ||
           new Set(plan).size !== plan.length || plan.some(id => typeof id !== "string" ||
             (!Object.hasOwn(paths, id) && !everydayPath(id)))) err(where + ": invalid training plan");
+      if (n.birth?.lineage && Object.keys(n.training?.prior ?? {}).length >= MAX_ACTIVE_PATHS) err(where + ": no slot for inherited Path");
       for (const [id, tier] of Object.entries(n.training?.prior ?? {})) {
         const def = everydayPath(id) ?? paths[id];
-        if (!Array.isArray(plan) || !plan.includes(id) || !def || !isInt(tier) || tier < 1 || tier >= maxTier(def) ||
+        if (!Array.isArray(plan) || !plan.includes(id) || !def || def.inherited || !isInt(tier) || tier < 1 || tier >= maxTier(def) ||
             !isInt(n.born) || epochYear - n.born < 18) err(where + ": invalid prior training " + id);
       }
     }
     if (n.home && !places[n.home]) err(`${where}: unknown home ${n.home}`);
     if (n.born !== undefined && !isInt(n.born)) err(`${where}: born must be an integer year`);
     if (n.romanceable !== undefined && n.romanceable !== true && n.romanceable !== false) err(`${where}: romanceable must be literally true or false`);
+    if (n.relationship_preference !== undefined && (n.romanceable !== true || !["exclusive","open","conditional"].includes(n.relationship_preference))) err(`${where}: invalid relationship preference`);
+    if (n.romantic_openness !== undefined && (!isNum(n.romantic_openness,0,100) || n.romanceable !== true)) err(`${where}: invalid romantic openness`);
     if (n.romanceable === true) {
       if (!isInt(n.born)) err(`${where}: romanceable NPCs need an integer birth year`);
       if (strs(n.factions).includes("thornwall_faculty")) err(`${where}: staff can never be romanceable`);
+    }
+    for (const field of ["leisure_with", "adult_interests"] as const) {
+      const contacts = n[field];
+      if (contacts === undefined) continue;
+      if (!Array.isArray(contacts) || new Set(contacts).size !== contacts.length || contacts.some((id) =>
+        typeof id !== "string" || id === n.id || !Object.hasOwn(npcs, id) ||
+        (field === "adult_interests" && (n.romanceable !== true || npcs[id]!.romanceable !== true ||
+          !Array.isArray(n.leisure_with) || !n.leisure_with.includes(id))))) {
+        err(`${where}: invalid ${field}`);
+      }
     }
     for (const f of strs(n.factions)) if (!factions[f]) err(`${where}: unknown faction ${f}`);
     for (const t of arr(n.ties)) if (!isPerson(String(t.npc))) err(`${where}: tie to unknown person ${String(t.npc)}`);
@@ -503,17 +614,19 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (!isInt(s.born_year)) err(`start ${id}: born_year must be an integer`);
     const stats = (s.stats ?? {}) as Record<StatId, number>;
     for (const k of STAT_IDS) if (!isNum(stats[k], 0, 100)) err(`start ${id}: stat ${k} must be 0-100`);
+    const birth = validBirth(s.birth,`start ${id}`);
     const startPaths = (s.paths ?? {}) as Record<string, number>;
-    if (Object.keys(startPaths).length > MAX_ACTIVE_PATHS) err("Too many starting paths for " + id);
+    if (Object.keys(startPaths).length + (birth?.lineage ? 1 : 0) > MAX_ACTIVE_PATHS) err("Too many starting paths for " + id);
     for (const [p, tier] of Object.entries(startPaths)) {
       const def = paths[p];
       if (!def) err(`start ${id}: unknown path ${p}`);
+      else if (def.inherited) err(`start ${id}: inherited Paths must come from birth profiles`);
       else if (def.unlockGates.length) err(`start ${id}: ${p} has unlock gates, so it can't be a starting path`);
       if (!isInt(tier) || tier < 0 || tier > LIMITS.startTier) err(`start ${id}: ${p} starting tier must be 0-${LIMITS.startTier}`);
     }
     const location = String(s.location);
     if (!places[location]) err(`start ${id}: unknown location ${location}`);
-    starts[id] = { id, name: String(s.name ?? id), bornYear: Number(s.born_year), clock, location, stats, flags: strs(s.flags), paths: startPaths };
+    starts[id] = { id, name: String(s.name ?? id), bornYear: Number(s.born_year), clock, location, stats, flags: strs(s.flags), paths: startPaths, birth };
   }
   const defaultStart = String(op.default_start ?? Object.keys(starts)[0] ?? "");
   if (!starts[defaultStart]) err(`opening: default_start ${defaultStart} is not a start option`);
@@ -648,7 +761,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     raw,
   };
   const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
-  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids }, errors };
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids, classPaths, attributeOffers, spells, economy, affinities, rituals }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */
@@ -743,6 +856,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     age: start.clock.year - bornYear,
     flags: [...start.flags],
   };
+  applyBirthProfile(player,content,start.birth);
   const schedule: ScheduledEvent[] = world.events
     .filter((e) => e.id !== "first_scene" && compare(e.at, start.clock) > 0)
     .map(({ location: _l, text: _t, cast: _c, ...ev }) => ev);
@@ -800,21 +914,21 @@ export function npcAge(world: World, npcId: string, clock: Clock): number | unde
   return isInt(born) ? ageAt(clock, clockYearOf(world, born)) : undefined;
 }
 
-/**
- * Hard gate for every romance or attraction track (COMPANIONS.md). Both the player and the NPC
- * must be adults by the same clock, the NPC's sheet must say romanceable: true, and staff are
- * excluded at any age (family sheets are never romanceable). Anything unknown or malformed fails
- * closed. While this returns ok: false, relationship code must store no attraction and send none
- * to the narrator.
- */
-export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
+/** Shared hard gate for NPCs, regardless of whether their partner is the player or another NPC. */
+export function adultNpcEligible(world: World, clock: Clock, npcId: string): { ok: boolean; why?: string } {
   const npc = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId] : undefined;
   if (!npc || npc.romanceable !== true) return { ok: false, why: `${npcId} is not romanceable` };
   if (strs(npc.factions).includes("thornwall_faculty")) return { ok: false, why: `${npc.name} is staff` };
   const min = isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
-  const playerAge = ageAt(state.clock, state.player.bornYear);
-  if (playerAge === undefined || playerAge < min) return { ok: false, why: `the player is under ${min}` };
-  const age = npcAge(world, npcId, state.clock);
+  const age = npcAge(world, npcId, clock);
   if (age === undefined || age < min) return { ok: false, why: `${npc.name} is under ${min}` };
   return { ok: true };
+}
+
+/** Both the player and the NPC must be eligible adults on the same clock. */
+export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
+  const min = isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
+  const playerAge = ageAt(state.clock, state.player.bornYear);
+  if (playerAge === undefined || playerAge < min) return { ok: false, why: `the player is under ${min}` };
+  return adultNpcEligible(world, state.clock, npcId);
 }

@@ -36,7 +36,7 @@ recurring_events:
     mentor: { npcId: sister_ilse, pathId: lamp, requires: [{ kind: path, pathId: lamp, minTier: 2 }] }
 
   - id: blade_midterm
-    name: "Blade midterm practical"
+    name: "Swordsmanship midterm practical"
     every: term
     at: { week: 6, day: 4, slot: 1 }
     from_year: 1199
@@ -46,7 +46,7 @@ recurring_events:
     exam: blade_midterm
 
   - id: circles_midterm
-    name: "Circles midterm"
+    name: "Aether Shaping midterm"
     every: term
     at: { week: 6, day: 3, slot: 0 }
     from_year: 1199

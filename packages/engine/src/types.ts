@@ -14,7 +14,7 @@ export type Difficulty = "common" | "uncommon" | "rare" | "legendary";
  */
 export type PathCategory = "basic" | "advanced" | "elite";
 
-export type AdvancedAttribute = "talent";
+export type AdvancedAttribute = "talent" | "endurance" | "focus" | "channelcraft";
 
 export type DaySlot = "morning" | "afternoon" | "evening";
 export const DAY_SLOTS: readonly DaySlot[] = ["morning", "afternoon", "evening"];
@@ -53,11 +53,13 @@ export interface PathDef {
   id: string;
   name: string;
   category: PathCategory;
+  /** Inherited Path, present at birth and unavailable through ordinary discovery. */
+  inherited?: boolean;
   difficulty: Difficulty;
   drills: DrillDef[];
   /** Ordered fixed-stat rotation. Each entry has unit weight. */
   tierStats: Partial<Record<StatId, number>>;
-  /** Gates to unlock the path. Basic paths with no gates unlock the first time you train them. */
+  /** Gates to unlock the path. Basic paths unlock on first eligible practice. */
   unlockGates: Gate[];
   /** Gates to ENTER a given tier (1-based). Steps are held at the threshold until they pass. */
   tierGates?: Record<number, Gate[]>;
@@ -81,16 +83,23 @@ export interface Character {
   name: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades
   advanced: Partial<Record<AdvancedAttribute, number>>;
+  talentOffered?: number;
+  magic?: import("./magic.js").MagicState;
+  economy?: import("./economy.js").EconomyState;
+  affinities?: Record<string, import("./rituals.js").AffinityGrade>;
   unallocated: number;
   noviceGains?: Partial<Record<StatId, number>>;
   skillSeeds: number;
   seeds: { pathId: string; grade: "minor" | "lesser" | "greater" }[];
   paths: Record<string, PathProgress>;
+  /** A separate career Path, outside the ten ordinary slots. */
+  classPath?: import("./classPaths.js").ClassProgress;
   achievements: string[];
   examsPassed: string[];
   mentorApprovals: string[]; // "npcId:pathId"
   effort: number; // daily training budget
   injuredSlots: number; // future slots in which training is refused
+  ritualRecoveryUntil?: number; // absolute expiry for offscreen ritual recovery
   /** Clock year of birth (may be <= 0). Unset only for adult demo characters. */
   bornYear?: number;
   /** Age in years, always derived from clock.year - bornYear (everyone ages at New Year). */
@@ -153,7 +162,7 @@ export interface GameState {
 }
 
 /** One slot of a weekly routine: train a drill, or rest. */
-export type RoutineSlot = { pathId: string; drillId: string } | "rest";
+export type RoutineSlot = { pathId: string; drillId: string } | "rest" | "class_work";
 
 /**
  * What the player is trying to do, as parsed from free text by a small model.
@@ -171,6 +180,14 @@ export type Intent =
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend"; choice?: string }
+  | { kind: "choose_class"; classId: string }
+  | { kind: "work" | "merit_service"; taskId: string }
+  | { kind: "buy"; itemId: string }
+  | { kind: "brew_elixir"; recipeId: string }
+  | { kind: "perform_ritual"; recipeId: string; affinityId?: string }
+  | { kind: "accept_attribute"; target: AdvancedAttribute }
+  | { kind: "study_spell" | "cast_spell"; spellId: string }
+  | { kind: "class_work" }
   | { kind: "practice"; activity: string }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };

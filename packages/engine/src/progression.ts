@@ -19,6 +19,9 @@ export const TIER_LADDERS: Record<PathCategory, readonly number[]> = {
 
 export const MAX_ACTIVE_PATHS = 10;
 export const DAILY_EFFORT = 4;
+export function dailyEffort(c: Character) {
+  return DAILY_EFFORT + Math.floor((c.advanced.endurance ?? 0) / 10);
+}
 export const REPEAT_DECAY = 0.8;
 export const HARD_INJURY_CHANCE = 0.08;
 /** An injury refuses training in exactly this many future slots (the session's own slot doesn't count). */

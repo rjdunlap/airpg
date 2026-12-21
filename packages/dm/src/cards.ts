@@ -1,18 +1,58 @@
-import { romanceAllowed, type World, type GameState } from "@airpg/engine";
+import {
+  adultRomanceAllowed,
+  adultNpcEligible,
+  bondCallbacks,
+  formatWorldDate,
+  npcCompany,
+  toSlotIndex,
+  type World,
+  type GameState,
+} from "@airpg/engine";
 import type { Request, Tool } from "./claude.js";
 
 export function card(world: World, s: GameState, id: string) {
   if (!Object.hasOwn(world.npcs, id)) return;
   const { name, traits, voice } = world.npcs[id]!;
   const bond = s.bonds[id];
+  const company = npcCompany(s, id).flatMap((pair) => {
+    const otherId = pair.people.find((person) => person !== id);
+    const other = otherId && world.npcs[otherId];
+    if (!other || pair.meetings < 3 || pair.rapport < 12) return [];
+    const adult = adultRomanceAllowed(world, s, id) && adultNpcEligible(world, s.clock, other.id).ok;
+    return [{
+      name: other.name,
+      ...(adult && pair.romance && pair.romance.stage !== "none" ? { romanceStage: pair.romance.stage } : {}),
+    }];
+  });
   return {
     name,
     traits,
     voice,
-    practice: Object.values(s.offscreen?.learners[id]?.character.paths ?? {}).map((p) => [p.pathId, p.tier]),
     stage: bond?.stage ?? "stranger",
+    ...(company.length ? { regularCompany: company } : {}),
     reasons: bond?.modifiers.slice(-3).map((m) => m.label),
-    restriction: romanceAllowed(world, s, id).ok ? undefined : "Relationship type: platonic only.",
+    callbacks: bondCallbacks(s, id).map((callback) => ({
+      ...callback,
+      daysAgo: Math.floor(Math.max(0, toSlotIndex(s.clock) - callback.at) / 3),
+      date: s.log[callback.source] ? formatWorldDate(world, s.log[callback.source]!.at) : undefined,
+    })),
+    restriction: !adultRomanceAllowed(world, s, id) ? "Relationship type: platonic only." : undefined,
+    ...(adultRomanceAllowed(world, s, id)
+      ? {
+          relationshipPreference: world.npcs[id]!.relationship_preference ?? "exclusive",
+          ...(bond?.romance?.nonexclusive
+            ? {
+                nonexclusiveAgreement: true,
+                disclosedPartners: bond.romance.nonexclusive.disclosedPartners
+                  .map((otherId) => world.npcs[otherId]?.name)
+                  .filter(Boolean),
+              }
+            : {}),
+        }
+      : {}),
+    ...(adultRomanceAllowed(world, s, id) && bond?.romance && bond.romance.stage !== "none"
+      ? { romanceStage: bond.romance.stage }
+      : {}),
   };
 }
 

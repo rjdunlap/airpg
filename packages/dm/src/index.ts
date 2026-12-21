@@ -1,4 +1,11 @@
-import { toSlotIndex, type CompiledWorld, type GameState } from "@airpg/engine";
+import {
+  factionWindow,
+  relationshipWindow,
+  formatWorldDate,
+  toSlotIndex,
+  type CompiledWorld,
+  type GameState,
+} from "@airpg/engine";
 import { play } from "./loop.js";
 import type { Memory, Session } from "./dream.js";
 import type { Model } from "./claude.js";
@@ -12,6 +19,8 @@ export * from "./loop.js";
 export class Chat {
   private busy = false;
   private closed = false;
+  private readonly startingRelationships: Map<string, number>;
+  private readonly startingFactions: Map<string, number>;
 
   constructor(
     private game: CompiledWorld,
@@ -19,7 +28,28 @@ export class Chat {
     private model: Model,
     private memory: Memory,
     private session: Session,
-  ) {}
+  ) {
+    this.startingRelationships = new Map(
+      relationshipWindow(game.world, current).map((row) => [row.npcId, row.axes.affection]),
+    );
+    this.startingFactions = new Map(factionWindow(game.world, current).map((row) => [row.id, row.standing]));
+  }
+
+  get sessionStatus() {
+    const { world } = this.game;
+    return {
+      header: formatWorldDate(world, this.current.clock, this.current.player),
+      relationships: relationshipWindow(world, this.current).map((row) => ({
+        ...row,
+        affectionChange: row.axes.affection - (this.startingRelationships.get(row.npcId) ?? 0),
+      })),
+      factions: factionWindow(world, this.current).map((row) => ({
+        ...row,
+        change: row.standing - (this.startingFactions.get(row.id) ?? row.standing),
+      })),
+      pending: this.current.pending,
+    };
+  }
 
   get state() {
     return structuredClone(this.current);
@@ -48,7 +78,7 @@ export class Chat {
           prose: reply.prose,
           events: reply.result.events
             .map((e) => e.type)
-            .filter((t) => !["portent", "heard", "faction_turn"].includes(t))
+            .filter((t) => !["portent", "heard", "faction_turn", "npc.social_time", "npc.romance_changed"].includes(t))
             .filter((t, i, all) => all.indexOf(t) === i),
         });
         this.current = structuredClone(s);

@@ -135,14 +135,15 @@ describe("paths", () => {
     const s = newGame(3);
     s.player.paths.blade = { pathId: "blade", steps: 9999, tier: 9, status: "active" };
     s.player.examsPassed.push("blade_midterm");
-    const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
+    expect(resolve(s, { kind: "train", pathId: "blade", drillId: "forms" }).refusal).toMatch(/mastered/);
+    const r = resolve(s, { kind: "train", pathId: "blade", drillId: "sparring" });
     const p = r.state.player;
     expect(p.paths.blade).toMatchObject({ tier: 10, status: "dormant" });
     expect(p.achievements).toContain("first_completion");
     // Steadfast opens on the first completion and is credited for that same completion, once.
     expect(p.paths.steadfast).toMatchObject({ status: "active", steps: 100, tier: 1 });
     expect(r.events.filter((e) => e.type === "steps" && e.payload.pathId === "steadfast")).toHaveLength(1);
-    expect(p.unallocated).toBe(5); // 2 for Blade X, 3 for Steadfast I
+    expect(p.unallocated).toBe(5); // 2 for Swordsmanship X, 3 for Steadfast I
   });
 });
 
@@ -266,7 +267,7 @@ describe("calendar and montage", () => {
     s.clock = { year: 1, term: 1, week: 6, day: 2, slot: 0 }; // Wednesday before Thursday's exam
     const r = resolve(s, { kind: "montage", pathId: "circles", drillId: "meditation", slots: 21 });
     const end = r.events.find((e) => e.type === "montage_end")!;
-    expect(end.payload.stopReason).toMatch(/Circles midterm/);
+    expect(end.payload.stopReason).toMatch(/Aether Shaping midterm/);
     expect(end.payload.slotsUsed).toBe(3);
   });
 
@@ -276,7 +277,7 @@ describe("calendar and montage", () => {
     const arrived = resolve(s, { kind: "rest" });
     expect(arrived.state.pending).toBe("circles_midterm");
     const r = resolve(arrived.state, { kind: "montage", pathId: "circles", drillId: "meditation", slots: 5 });
-    expect(r.refusal).toMatch(/Circles midterm is happening now/);
+    expect(r.refusal).toMatch(/Aether Shaping midterm is happening now/);
     expect(r.state.clock).toEqual(arrived.state.clock);
   });
 

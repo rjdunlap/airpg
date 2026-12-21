@@ -1,6 +1,6 @@
 # airpg design
 
-A chat RPG set in a magic academy. An AI DM describes the world and asks what you do next. A deterministic rules engine owns every number, date and unlock, so you can't talk your way into power. Inspired by OOC's *Lumencia Academy* (world bible, status header, tiered Arms/Magic ladders) and Ellake's *Gifted* (slow, earned path progression). Original setting and names; neither work is copied.
+A chat RPG set in a magic academy. An AI DM describes the world and asks what you do next. A deterministic rules engine owns every number, date and unlock, so you can't talk your way into power. Inspired by OOC's *Lumencia Academy* (world bible, companion relationships, romance and the AI RPG architecture) and Ellake's *Gifted* (slow, earned path progression). Original setting and names; neither work is copied.
 
 Companions, relationships and faction standing: [`docs/COMPANIONS.md`](COMPANIONS.md).
 
@@ -62,9 +62,61 @@ Rarity multiplies Basic thresholds. For Advanced Paths it scales training cost i
 
 **Pacing check.** Across seeds 1–20, a Spirit 30 character with the starting Walking and Letters tiers and one focused Wards session each day averaged 14.25 steps over 21 days at entry and 12.9 at III using the interlock drill. This measures a controlled practice schedule, not a full character build. See `packages/engine/test/rewards.test.ts`.
 
-**Not built yet**: skills from Skill Seeds (choose 1 of 3, level by use, evolve at 100 uses through Minor → Lesser → Greater → Superior), tradeable seeds, affinities, and tutors with a teaching bonus.
+### Discovery and practice
 
-**Academy layer ideas** (Gifted's Songleaf, adapted): placement exams in week 1 that sort students into tiers; a ranked ladder with one challenge per week that can only reach a few places up; a merits currency earned from rank and service and spent on tutoring, study rooms and gear; real attrition after the early years.
+Before age four the Tally records childhood gains automatically. Each week, Letters earns one step from age one and Walking earns one from age two, stopping at I. The same rule applies to young NPCs while the clock is running. The fever remains a blocking event. A pre-awakening routine advances time with no directed drills. The chat hides the library until manual access begins. Afterward a paid conversation adds at most one incidental Letters step a day until II, if slotted. This can trigger a separate one-time Mark.
+
+An explicit slot of ordinary practice can discover a Basic Path. Trivial motions such as wiggling or flailing are excluded. A familiar pot of tea can still occupy the morning after Brewing III, but improving now requires varying the technique. Each generated drill stops at three tiers above its starting level when a harder drill is available. Authored introductory drills follow the same rule. Other authored drills retain diminishing returns. An outgrown hybrid component earns neither steps nor practice credit. A solo drill prescribed by a pending Mark can still count toward the required days at normal effort, with no training steps. This keeps Iron Routine achievable even at the Swordsmanship VIII gate.
+
+The chat lists earned Paths. The parser can recognize eligible discoveries without receiving a checklist. The engine retains detailed eligibility failures for diagnostics. Render the DM's prose and library in player views, keeping raw engine events and saves private.
+
+### Class Paths and Tally privacy
+
+At twelve, earned Path tiers determine available Class Paths, including tiers retained in the dormant library. Six initial Classes cover Marchguard, Spellwright, Lampkeeper, Clockwright, Heathscout and Clerk. The player can defer the choice. A Class occupies its own single slot in addition to ten ordinary active Paths. The engine rejects a second selection. The chat accepts an explicit selection such as Choose Marchguard or the command `/class class_marchguard`. Class selection is permanent.
+
+A day of productive, appropriately challenging practice in a related Path, or a paid shift spent on the Class's authored duty, earns eight Class steps. The daily cap is shared between both activities. Career duties cost one effort and one slot, including in weekly routines. The Basic Class uses the ten-tier Basic thresholds and completes in 1,250 productive days, roughly five uninterrupted Bellreach years. Completion promotes the Class to Adept. Most Classes award a Lesser Seed at Basic X and a Greater Seed at Adept X. Spellwright instead increases core capacity at Basic X and channel throughput at Adept X. Adept doubles the thresholds, and completing it adds an Advanced Attribute slot. The rewards remain provisional. NPCs choose from their earned Class options according to their training priorities and gain Class steps from qualifying practice. Adult NPC career history before the campaign starts remains unmodelled.
+
+A Tally is private to its owner. The DM receives the player's own Tally as private information and never receives other characters' actual Path tiers, Classes, attributes or Skills from their NPC cards. Schools assess skill and potential through observable exams and performance. Voluntary disclosures may be discussed as claims. The Census glass detects echoes in a soul without displaying its Tally. An Unmoored child's unusual behavior and soul echo can expose their identity.
+
+### Spells and Advanced Attributes
+
+Martial disciplines track their individual weapons, including Swordsmanship, Archery, Spearwork and Knifework. Aether Shaping measures stable pattern practice. Spell knowledge is separate. Internal save and prerequisite IDs `blade` and `circles` still refer to Swordsmanship and Aether Shaping. There is no parallel public power ladder. The academy's subject performance and qualifications assess demonstrated ability.
+
+Available spell patterns are authored in YAML. Each study shift consumes one effort and one time slot. Earned related Path tiers make a pattern available even when dormant. Bell-light requires three study shifts, Cushion of Air six, Balm of the Lamp eight, and Windwall ten. Casting consumes one effort, reserve and a time slot and rolls against the spell's difficulty. A successful effect illuminates, wards against the next practice injury, or reduces injury recovery time. Ongoing effects and casting without a useful application cannot generate more familiarity. Useful successful casts improve familiarity once per day, up to 20. Familiarity, Mind and Fine Thread improve casting checks, while Mana influences effect strength or duration.
+
+The initial core has capacity 12, with a reserve that recovers one unit per elapsed slot, and channels permit flow 4. Daily depletion cannot raise the core or channels. Spellwright completion upgrades capacity by four at Basic X and channels by one at Adept X. Casting beyond current flow is refused. Risky overcasting and spell invention require later authored rules. NPCs spend an additional weekly study slot on available spell patterns.
+
+Advanced Attributes occupy two dedicated slots, expanded by one for Adept Class completion. Earned offers include Enduring Step at Walking X, Clear Thought at Letters X, and Fine Thread at Aether Shaping VIII or Wards III. They start at 10 on the engine's existing scale. Enduring Step adds one daily effort per ten points. Clear Thought adds one study unit per twenty. Fine Thread adds one to a casting check per ten. Unallocated points improve accepted attributes up to 100. Existing Talent rewards still grant Talent automatically if room exists, otherwise the earned offer waits. The player chooses optional offers explicitly.
+
+### Birth features and inherited Paths
+
+Birth profiles are authored in the world and copied into character state at creation. The default core holds 12 units with channel flow 4. Noble birth does not automatically grant a lineage. Corisande inherits Aubrecht Lineage and Enduring Step. Imogen inherits Saltash Lineage with a 20-unit core and flow 5. Tamsin has a 10-unit core and flow 3, and Rhodri has a slightly larger ordinary core. An innate Advanced Attribute uses one of the two ordinary Advanced Attribute slots. These are original sample profiles for tuning the differences between characters.
+
+An inherited Path begins at Tier I, occupies one ordinary active Path slot, and stays in the library if unslotted. Its starting benefit is recorded in the birth profile and cannot be earned again. The private Tally reveals birth features when it becomes readable. No ordinary drill, explicit unlock, or Mark reward advances a lineage. Only a successful verified lineage ritual advances the higher thresholds. Rare ingredients have engine-owned prices and inventory counts. Species-specific biology remains a proposal. Players cannot select or alter a birth profile through narration.
+
+### Affinities, preparations and Merits
+
+An ordinary character starts with one affinity slot, usually empty. Aveline has a private Weak Glow affinity at birth. Saltash Lineage II and completed Adept Spellwright each open one additional slot. The grade ladder is Weak, Moderate, Strong and Potent. Affinities belong to the character independently of Path slots and spell knowledge.
+
+Authored recipes in `content/world/paths.yaml` consume specific ingredients through a paid brewing shift and produce one stored elixir. Affinity recipes require age twelve and Letters V or Herbalism III. Lineage recipes are known to their inheritors from twelve. The engine checks access to the recipe, an evening slot, available effort and the relevant affinity or inherited Path before consuming that elixir and rolling against the ritual difficulty. A failed attempt consumes it and causes three future recovery slots. Acquisition opens a Weak affinity if room exists. Tempering requires increasingly expensive amber preparations, and raises exactly one grade per successful ritual. A Tempest union replaces Gale and Tide with a hybrid at the lower constituent grade. Related spell costs fall by one or two units, with weaker benefits for constituent affinity magic. The ritual conditions and numerical tuning are original. Weather-dependent alignment and additional ingredient sources need future work.
+
+Lineage II and III require separate progressively expensive elixirs and the current inherited Path to be active. Aubrecht preparations strengthen Enduring Step. Saltash's second awakening adds an affinity slot and its final awakening raises core capacity. NPC inheritors use their own weekly evening opportunities to shop, brew and attempt the next eligible rite with independent rolls.
+
+The economy has separate coin and Merit balances. A paid village job grants two coins per day at most, starting from eight. Enrolled students earn eight Merits for a qualified service shift per week and twelve for each first passed examination. Retakes, claims, and coin payments cannot generate repeat Merit rewards. The academy shop uses Merits for rare reagents. Silverleaf is bought with coins from a house supplier, including at the weekly market during enrollment. A hostile supplier closes access or doubles prices at the documented standing thresholds. No currency conversion exists. These prices are provisional. Class rankings, tuition payments, wider equipment, inventory sale and tutoring remain future work.
+
+### Further design proposals
+
+The supplied research suggests the following directions. These are proposals for later work.
+
+- **Skills.** Offer three original choices tied to a seed's Path and grade. Award practice only for relevant engine-resolved use, independently of Path advancement. Activation alone earns nothing. Test evolution at 100 through Superior before extending the scale. Distinguish fast learned actions and sustained effects from spells with a preparation time. Both draw from the same reserve and channel budget, with sustained effects occupying some flow until released.
+- **Development.** Evaluate a separate age-dependent physical baseline against the existing 0–100 stats and birthday growth. A migration must preserve the meaning of gates, exams and starting profiles without counting growth twice.
+- **Teachers.** Model scheduled lessons as paid opportunities for discovery and technique instruction. Compare trained and self-taught students on the same calendar. The research supplies no universal tutor multiplier.
+- **Magic expansion.** First-contact instruction, risky overcasting, more hybrid spells and spell invention require further rules.
+- **Discovery.** For future alternate routes, use authored feats or qualifying sets of Paths. A player's description alone cannot satisfy either condition.
+
+**Not built yet.** Three initial Skill slots, consuming a Seed for one of three choices, skill progress through relevant uses and evolution at 100, retention and trading of unused Seeds, and tutors with a teaching bonus. Learned Skills will be permanent. A rare, costly removal ritual may be considered later as an exceptional authored event. There is no routine Skill deletion, replacement or Class reset. Everyday Marks in Bellreach are distinct from rare, major Boons. Social Paths should gain steps from actual interactions without granting control over another person’s relationships. Tutor pricing, gear and broader trade still need authored rules.
+
+**Academy layer ideas.** Placement exams should measure technique and adaptability as well as results, with separate practical magic and academic tests. Offer electives, limited weekly ranking challenges and merit rewards for placement and service. A challenge should use the actual combat resolver and both participants' independent capabilities. NPCs should be able to challenge each other and rankings should be reconciled on the engine's calendar. Merits buy instruction, study access and supplies. Exam standards govern promotion and attrition. Combat resolution should account for practiced technique, position, equipment, magical throughput and physical capabilities. Weapon reach, defensive choices, preparation time and channel load can allow a technically skilled person to win a difficult matchup. Large combined advantages should remain decisive. Future Boons should apply only to verifiable, exceptional engine events, with explicit conditions and one-time awards; routine injuries, repeated challenges or self-created danger cannot be repeatable reward sources.
 
 ## 4. Time and world
 
@@ -115,7 +167,7 @@ Jobs are keyed by campaign, branch, session and final event sequence, recovered 
 - **Strict intents.** Unknown kinds or fields, wrong types and inherited keys are refused without spending time.
 - **Routines and attend.** A `routine` intent plays up to 12 weeks of 21 slots through the exact per-slot transition manual play uses (tested identical, including RNG). Scheduled events fire once; a blocking event sets `pending`, stops the routine, and every action but `attend` is refused until it is resolved. Exams roll d20 + stat/10 against a DC; mentor reviews approve or decline with the missing gates.
 - **Step ladders.** Use §3 for the ladders and rarity treatment. Drills above your tier are refused. A Mark earned at a held threshold waits in `reserve` and is paid when the gate opens.
-- **Maturation.** Children gain small yearly stat growth, plus a bonus for 40+ practice days on a path that year, so academy stat gates are reachable by legal play. `test/campaign.test.ts` plays both starts to graduation with routines alone and checks Blade VI, Circles VI and Wards, with the Hourglass still locked.
+- **Maturation.** Children gain small yearly stat growth, plus a bonus for 40+ practice days on a path that year, so academy stat gates are reachable by legal play. `test/campaign.test.ts` plays both starts to graduation with routines alone and checks Swordsmanship VI, Aether Shaping VI and Wards, with the Hourglass still locked.
 - **Evidence proposals.** The narrator may only propose `evidence` (closed kinds, about someone present), `rumor` (unverified) or a `minor_npc` that doesn't reuse a canon name. No proposal carries a number.
 
 ## 6. Tech stack
@@ -136,7 +188,7 @@ content/          world bible YAML, paths, NPCs, schedules
 ## 8. Roadmap
 
 1. ✅ Engine slice: path categories and step tiers, slots and dormant paths, training, effort, injury, talent, achievements, tier gates, calendar, montage, proposal validator, cheat tests.
-   - Next in the engine: skills from Skill Seeds, affinities, tutors.
+   - Next in the engine: skills from Skill Seeds, tutors, electives and combat.
 2. SQLite persistence + event-sourced save/load + rollback.
 3. `packages/dm`: intent parser → engine → narrator library implemented. CLI pending.
 4. Exams and mentors as engine-run scheduled events.

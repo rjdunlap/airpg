@@ -4,7 +4,7 @@
 
 This is the readable version of the canon in [`content/world/`](../../content/world/). The YAML is what the engine loads and what the narrator is fed; this page is for people. If the two disagree, the YAML wins, and this page should be fixed.
 
-The setting is original. It borrows *structure* from Ellake's *Gifted* (a reborn soul growing up slowly in a frontier home, earned path progression, a secret worth hiding) and from OOC's *Lumencia Academy* (an academy of arms and arts between rival powers, a published power scale, character status windows). No names, places or text are taken from either.
+The setting is original. It borrows *structure* from Ellake's *Gifted* (a reborn soul growing up slowly in a frontier home, earned path progression, a secret worth hiding) and from OOC's *Lumencia Academy* (an academy between rival powers, romance and companion relationships, and the world and narrative structure). No names, places or text are taken from either.
 
 How the player enters this world is in [`OPENING.md`](OPENING.md).
 
@@ -41,7 +41,7 @@ You are one of the rare souls that arrive *between the bells*. You died somewher
 | **Sollen** | Arvenne's capital on the River Ves. The Great Bell, the palace, the Cathedral of the Hours (with the Quiet Choir's cloister underneath). |
 | **Varossa** | Largest Tessaline city: canals, banks, the Exchange. |
 | **Kaer Dun** | Moot-seat of the Holds, cut into a cliff above a glacier lake. |
-| **Thornwall** | Island fortress-academy in Lake Thorne, reached by one causeway. Training Yard, Circle Spire, Lamp Chapel, Concord Library (with a locked lower stack of Sarethi fragments), three Student Halls. |
+| **Thornwall** | Island fortress-academy in Lake Thorne, reached by one causeway. Training Yard, Glyph Spire, Lamp Chapel, Concord Library (with a locked lower stack of Sarethi fragments), three Student Halls. |
 | **The Hollow** | Grey dust, still rivers, cities frozen mid-collapse. A day inside can be an hour or a week outside. *Hollowkin* walk out of it, worst in Frosttide. |
 
 Lowbell is mapped down to individual buildings (the Fenwick house, the bell tower, the Lamp shrine, the green, Lowe mill, Reed farm, the heath, the boundary stones, the Wardens' post, Tannery Lane, the Crossed Keys inn), because NPC schedules and the first years of play happen there.
@@ -69,13 +69,13 @@ Status header in childhood: `Age 4 · Firstbell morning, Week 1 of Seedtide, 118
 
 ## 5. Magic: how the world explains the engine
 
-Every soul keeps a **Tally**: a record of what it has truly practised. Practice etches **steps** along a **path**; enough steps carry you to a **threshold**. Most people only feel their Tally as instinct. Trained readers see someone's Tally through a **Tally glass**, by touch. Nobody can write to a Tally but the soul itself.
+Every soul keeps a **Tally**: a record of what it has truly practised. Practice etches **steps** along a **path**; enough steps carry you to a **threshold**. Children feel their Tally as instinct until they learn to read it at four. Every Tally is private. A **Tally glass** detects soul echoes by touch. Teachers and peers judge ability through observable performance or voluntary disclosure. Nobody can write to a Tally but the soul itself.
 
 Every engine rule has an in-world reason, so the narrator never has to explain a mechanic as a game rule:
 
 | In the world | In the engine |
 |---|---|
-| **Wellspring**: the soul's inner reserve | `mana` stat |
+| **Wellspring**: aether potency, finite core reserve and channel throughput | `mana` stat and the separate magic ledger |
 | **Anchor**: how firmly a soul is moored in its hour; resists the Hollow, drives wards | `spirit` stat |
 | **Step** | path progress (steps accumulate; tiers are thresholds on a ladder) |
 | **Worn paths** are easy, **narrow ways** take far more steps | difficulty multiplier 1x / 1.5x / 2.5x / 4x |
@@ -102,14 +102,18 @@ Every engine rule has an in-world reason, so the narrator never has to explain a
 
 **Academy paths** (as in the engine, now resting on childhood ones):
 
-Balance, Numeracy, Observation, Herbalism and Footwork have dedicated childhood drills. At twelve, Observation VIII and Herbalism VIII can open Fieldcraft. From thirteen, Balance VIII, Footwork VIII and Blade V can open Vanguard. The Tally also records everyday practice such as brewing tea or weaving on demand.
+Balance, Numeracy, Observation, Herbalism and Footwork have dedicated childhood drills. Archery, Spearwork and Knifework have their own prerequisites, drills and progression. Swordsmanship measures sword technique. Other weapon styles can be introduced as separate disciplines. At twelve, Observation VIII and Herbalism VIII can open Fieldcraft. From thirteen, Balance VIII, Footwork VIII and Swordsmanship V can open Vanguard. The Tally also records everyday practice such as brewing tea or weaving on demand.
 
 | Path | Difficulty | Opens when | Tradition |
 |---|---|---|---|
-| **Blade** | worn | Walking 5 and age 10. VI needs the midterm practical and Body 25; VIII needs *Iron Routine* and Instructor Varen | Arvennish knightly forms, hardened in the March |
-| **Circles** | uncommon | Breath 5 and Letters 5. VI needs the midterm and Mana 25; VIII needs *First Light* and Mind 40 | Rings of intent etched into the Wellspring, one per tier; rebuilt from Sarethi fragments |
-| **Wards** | rare, advanced (5 tiers) | Circles 5 and Spirit 25; III needs Ilse | Kept by the Order of the Lamp: boundary stones, bell-wards, shields |
-| **Hourglass** | legendary, elite (3 tiers) | Blade 8, Circles 8, *Dual Foundations*, age 15, and Master Dask's approval, which he gives only to someone who told him the truth about what they are | Time-working. Heresy without a Lampfaith licence. |
+| **Swordsmanship** | worn | Walking 5 and age 10. VI needs the midterm practical and Body 25; VIII needs *Iron Routine* and Instructor Varen | Arvennish knightly forms, hardened in the March |
+| **Aether Shaping** | uncommon | Breath 5 and Letters 5. VI needs the midterm and Mana 25; VIII needs *First Light* and Mind 40 | Shaping stable aether patterns, reconstructed from Sarethi fragments; spells are learned separately |
+| **Wards** | rare, advanced (5 tiers) | Aether Shaping V and Spirit 25; III needs Ilse | Kept by the Order of the Lamp: boundary stones, bell-wards, shields |
+| **Hourglass** | legendary, elite (3 tiers) | Swordsmanship VIII, Aether Shaping VIII, *Dual Foundations*, age 15, and Master Dask's approval, which he gives only to someone who told him the truth about what they are | Time-working. Heresy without a Lampfaith licence. |
+
+A few families carry inherited Paths. The Aubrecht lineage is associated with endurance, and the Saltash lineage with unusually deep Wellsprings. Even within one house, children vary in aptitude and inheritance. Specific Path and core details are private. Further lineage growth requires rare preparations.
+
+At twelve, a soul can choose a Class shaped by its existing Paths. Marchguards, spellwrights, lampkeepers, clockwrights, heathscouts and clerks are the first available professions. Each Class has its own place in the Tally alongside the ten active Paths.
 
 **Marks** so far: *First Steps, Again*; *A Whole Sentence*; *The Count Holds*; *Dawn Habit*; *Keeper's Hands*; *First Light*; *Iron Routine*; *Dual Foundations*.
 
@@ -118,25 +122,19 @@ Balance, Numeracy, Observation, Herbalism and Footwork have dedicated childhood 
 A soul that died in another world and was born again here. The Unmoored:
 
 - keep fragments or all of a past life;
-- see their own Tally plainly, without a glass (the player's one real advantage is *information*, not power);
+- bring adult memories and understanding to their own Tally once it becomes readable at four;
 - lean toward the Hourglass, which can only open at Thornwall under Master Dask;
 - have a weak Anchor (low starting Spirit), which matters near the Hollow;
-- show a faint **second line** under their Tally when read through a glass, like an echo.
+- show a faint **second line** when a glass examines their soul resonance, like an echo.
 
 What people believe: to most, the Unmoored are a sermon and a folk tale. The **Lampfaith** says they slipped between the bells. The **Quiet Choir** says they caused the Sundering and must be kept silent. The **Last Court** says one of them is the key that would finish the working.
 
-### Power scale (published, so growth means something)
+### Reputation and qualifications
 
-| Blade | Circles | Who |
-|---|---|---|
-| Novice (1–10) | First Circle (1–10) | village militia, most first-years |
-| Adept (11–20) | Second Circle (11–20) | a knight in good standing, a strong second-year |
-| Expert (21–30) | Third Circle (21–30) | a strong graduate, a Marchwarden sergeant |
-| Master (31–50) | Fourth–Fifth Circle (31–50) | knight-captains, Instructor Varen; court mages, most faculty |
-| Grandmaster (51+) | Sixth Circle (51–60) | perhaps a dozen living; Provost Kest |
-| | Seventh Circle (61+) | three living archmages |
+Thornwall grades performance in each chosen subject. Martial instructors observe technique and adaptability, aether instructors assess controlled spell patterns and accuracy, and scholarly courses use written and oral tests. Professional licenses and achievements carry public standing. A person's Path tiers, Classes, attributes and Skills remain private.
 
-Apex figures: **Archmage Selwyn Orrance** (Seventh Circle, Crown Mage), **Grandmaster Brannoc Hale** (Lord Marshal of the Marchwardens), **the Weeping Abbess** (sealed the Grey Winter breach; nobody knows her rank), **Provost Kest** (Sixth Circle). The engine covers levels 1–30 today.
+Renowned figures include **Archmage Selwyn Orrance** (Crown Mage), **Grandmaster Brannoc Hale** (Lord Marshal of the Marchwardens and swordsman), **the Weeping Abbess** (who sealed the Grey Winter breach), and **Provost Kest** (Thornwall's renowned freecaster).
+
 
 ## 6. Factions
 
@@ -160,7 +158,7 @@ Each faction has Force / Cunning / Wealth (1–8), one goal, values that weight 
 | Year AR | Event |
 |---|---|
 | 0 | The Long Dusk ends. The Great Bell of Sollen is hung. |
-| 312 | Sarethi kings etch the first Circles; Sareth becomes an empire of mages. |
+| 312 | Sarethi kings record the first stable aether patterns; Sareth becomes an empire of mages. |
 | 861 | Arvenne breaks free under the first King Aldemar. |
 | 880 | **The Sundering.** The sorcerer-kings try to hold the hour. Sareth becomes the Hollow overnight; the northern bells keep their lands in time. *(Secret: the working needed a soul from outside time as its keystone, and the one they bound slipped free.)* |
 | 902 | The Quiet Choir is founded "to sing the night hours". |
@@ -196,33 +194,44 @@ Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, w
 
 ### Lowbell
 
-- **Sister Ilse Varrow**, Lamp sister. Kind, exacting, curious, keeps her own counsel. Teaches letters on Lampday, renews the stones. At your first Census she will see the second line under your Tally. *Later a Wards instructor at Thornwall.* Witness for Letters and Wards; won't teach wards to a child who lied to her.
+- **Sister Ilse Varrow**, Lamp sister. Kind, exacting, curious, keeps her own counsel. Teaches letters on Lampday, renews the stones. At your first Census she will see a second line in your soul resonance. *Later a Wards instructor at Thornwall.* Witness for Letters and Wards; won't teach wards to a child who lied to her.
 - **Maud Tenney**, landlady of the Crossed Keys. The village rumour hub: anything Maud knows, Lowbell knows in two days.
 - **Sergeant Ada Pike** (Wardens' post) and **Steward Corwin** (Aubrecht's rent collector), minor.
 
 ### Companion candidates (your age-mates)
 
-All born 1183–1185, so they enter Thornwall around the same time as you. **Relationships are platonic through childhood and the academy** (Thornwall runs ages 15–17): friendship, rivalry, family. Romance is a hard engine gate (`romanceAllowed`: player and NPC both 18+, fails closed on unknown ages, content can't lower it), so it can only begin after graduation, only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Most will end up friends, rivals or nothing.
+All born 1183–1185, so they enter Thornwall around the same time as you. **Relationships are platonic through childhood and the academy** (Thornwall runs ages 15–17): friendship, rivalry, family. Romance is a hard engine gate (`romanceAllowed`: player and NPC both 18+, fails closed on unknown ages, content can't lower it), so it can only begin after graduation, only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Multiple adult romances can develop when every companion involved agrees to a nonexclusive arrangement. Friendships and rivalries have their own arcs.
 
 | | Who | Hook | First meeting |
 |---|---|---|---|
-| **Tamsin Reed** (b. 1183) | Miller's daughter; later a Blade scholarship student | A commoner who can't afford to fail, and won't pretend otherwise | Next door. Challenges you to a race at five, cheats, admits it. |
+| **Tamsin Reed** (b. 1183) | Miller's daughter; later a Swordsmanship scholarship student | A commoner who can't afford to fail, and won't pretend otherwise | Next door. Challenges you to a race at five, cheats, admits it. |
 | **Corisande Aubrecht** (b. 1184) | The count's daughter; later the face of the old houses at Thornwall | Raised to outdo her brothers and reminded daily that she doesn't | Age four: the count's retinue stops in Lowbell and she gets stuck in the millpond. |
-| **Imogen Saltash** (b. 1185) | Youngest of the Saltash bank; later a Circles prodigy | A bored genius looking for something she can't price | Age eight, Midsun Fair at Harrowgate: she notices you counting too fast for your age. |
+| **Imogen Saltash** (b. 1185) | Youngest of the Saltash bank; later a Aether Shaping prodigy | A bored genius looking for something she can't price | Age eight, Midsun Fair at Harrowgate: she notices you counting too fast for your age. |
 | **Rhodri Iskarsson** (b. 1184) | Son of a Kaer Vael hold-chief, fostered with the Marchwardens | A cheerful mountain giant who laughs at everything except oaths, and who is, under the treaty, a hostage | Age nine, through Bryn at Greywatch. |
 | **Aveline Marsh** (b. 1183) | Foundling raised by the Quiet Choir, a Listener in training | Trained since infancy to hear souls like yours, and sent to find them | Age twelve, the Choir's census at Harrowgate. She stops dead beside you, then walks on. *She doesn't report you, and doesn't know why.* |
+
+Additional classmates represent the wider curriculum.
+
+| Classmate | Focus | Independent goal |
+|---|---|---|
+| Maren Wick | Craft and clockwork | Affordable public works for villages |
+| Elsbeth Renn | Scholarship and translation | Publish an accurate border-treaty history |
+| Finn Torran | Spearwork and surveying | Protect grazing routes from dangerous roads |
+| Vera Mallin | Herbs and wards | Establish a fair-priced frontier dispensary |
+
+Master Iria Holt teaches practical craft and champions safe workshops. Crown Auditor Cassian Mere investigates admissions and sponsorship irregularities. These six bring the canonical roster to 19 fully tracked characters and eight named supporting figures. All have original goals and ties, and the tracked characters gain Paths and develop independently.
 
 The cast is built around conflicts that exist before you arrive (COMPANIONS.md §1): Tamsin's family owes Aubrecht rent; Aubrecht owes Saltash; Imogen knows, and Corisande knows she knows; Rhodri is collateral for his father's debt; Aveline's whole life is the hunt you're the target of.
 
 ### Thornwall
 
-- **Instructor Aldric Varen**: Blade. Your mother's old sergeant; visits Lowbell each Frosttide. Thinks talent is cheap and showing up is everything. Never witnesses a threshold for a show-off.
-- **Provost Aurelian Kest**: Sixth Circle, charming, evasive, keeping the school neutral. *Has quietly protected two Unmoored students before.*
+- **Instructor Aldric Varen** teaches Swordsmanship. Your mother's old sergeant; visits Lowbell each Frosttide. Thinks talent is cheap and showing up is everything. Never witnesses a threshold for a show-off.
+- **Provost Aurelian Kest**: Renowned freecaster, charming, evasive, keeping the school neutral. *Has quietly protected two Unmoored students before.*
 - **Master Oriel Dask**: one of four people licensed to study the Hourglass. Reclusive, going blind, looking for one student who won't repeat Sareth. Witnesses the Hourglass only for someone who has told him the truth about what they are.
 
 ## 10. Open questions for Robert
 
 - **Names and feel.** Are "the Bellreach", "Thornwall" and "Lowbell" the right flavour? Easy to rename now; harder once the narrator has used them.
-- **"Circles".** The engine's magic path was already called Circles. It's a common genre term, but Lumencia also uses it; renaming it (e.g. "Rings") would make the magic more distinctly ours.
+- ~~The original Circles progression.~~ Aether Shaping measures pattern mastery. Individual spells and weapon Paths develop separately.
 - **How much of the hunt.** The Quiet Choir and the Last Court give the childhood real danger. Should discovery be able to end a run (taken to the cloister), or only make life harder?
 - ~~Academy age.~~ Decided: enrol at 15 for three years, graduate at 18; relationships stay platonic until then. That's still 11 in-game years of childhood, so the engine needs a season-long time-skip before it's playable (see OPENING.md).

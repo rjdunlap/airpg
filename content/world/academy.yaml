@@ -25,6 +25,13 @@ academy:
     free_slots: 12
     classes_grant_practice: "Attending a class counts as a normal session on its path's base drill (planned engine support)."
     absence: "Skipping a class is allowed, recorded, and noticed by the instructor (respect, standing)."
+  studies:
+    - { id: martial, name: Martial Studies, examples: "Weapon disciplines, footwork, tactics and field sparring" }
+    - { id: aether, name: Aether Studies, examples: "Aether Shaping, spell patterns and wards" }
+    - { id: scholarship, name: Scholarly Studies, examples: "Languages, numeracy, law, history and natural philosophy" }
+    - { id: craft, name: Craft Studies, examples: "Clockwork, brewing, herbal preparations and enchanted materials" }
+    - { id: field, name: Field Studies, examples: "Surveying, wilderness survival, navigation and patrol work" }
+  curriculum: "Students choose subjects within their weekly budget, with required foundations and examinations for each enrolled subject. Subject placement reflects practical results and technique. Public performance standings reveal no Tally values. Elective timetable and standings are planned engine features."
   exam_weeks: "Week 6 of every term (midterms) and week 12 (finals)."
   remediation: "Failed midterms can be re-sat next term. Two failed terms in a row means academic probation; three means dismissal unless a sponsor intervenes."
   service_alternatives: "Lamp Chapel ward-service, Library reading for Master Dask, Warden patrols on the shore: each pays practice on a path instead of a class."
@@ -36,6 +43,28 @@ academy:
     - { year: 2, term: Seedtide,  theme: "Mixed teams", content: "Field teams of mixed nationality, assigned. You don't pick your partners." }
     - { year: 2, term: Suntide,   theme: "The road survey", content: "A disputed field mission: escort a survey along the Hollow's edge (the Saltash road, if Aubrecht took the refinance)." }
     - { year: 2, term: Frosttide, theme: "Consequences", content: "The mission's fallout at court and in the halls. Second-year finals." }
-    - { year: 3, term: Seedtide,  theme: "Specialisation", content: "Supervised specialisation: Wards, advanced Blade sets, Circle seminars. Master Dask's reading evenings." }
+    - { year: 3, term: Seedtide,  theme: "Specialisation", content: "Supervised specialisation: Wards, advanced weapon forms, spell seminars. Master Dask's reading evenings." }
     - { year: 3, term: Suntide,   theme: "Licensing", content: "Licensing exams. The Midsun tourney (compete)." }
     - { year: 3, term: Frosttide, theme: "Defence of the Concord", content: "Each student publicly defends or criticises the Thornwall Concord before all three nations' envoys. Graduation follows at Ringing Day." }
+
+# Both currencies have independent sources. No conversion or payment in lieu of exams.
+economy:
+  serviceReward: 8
+  examReward: 12
+  workReward: 2
+  jobs:
+    - { id: task_mill, name: Help with mill accounts, pathId: numeracy, minTier: 2 }
+    - { id: task_tower, name: Assist with tower maintenance, pathId: bellcraft, minTier: 2 }
+    - { id: task_herbs, name: Sort and dry the herb harvest, pathId: herbalism, minTier: 2 }
+  services:
+    - { id: task_yard, name: Maintain the training yard, pathId: blade, minTier: 3 }
+    - { id: task_library, name: Catalogue the library records, pathId: letters, minTier: 5 }
+    - { id: task_wards, name: Check the college boundary stones, pathId: wards, minTier: 1 }
+  goods:
+    - { id: item_silverleaf, name: Silverleaf, currency: coins, price: 4, faction: house_aubrecht }
+    - { id: item_windglass, name: Windglass shard, currency: merits, price: 100 }
+    - { id: item_lantern_salt, name: Lantern salt, currency: merits, price: 100 }
+    - { id: item_tide_pearl, name: Tide pearl, currency: merits, price: 100 }
+    - { id: item_green_resin, name: Green resin, currency: merits, price: 100 }
+    - { id: item_hollow_amber, name: Hollow amber, currency: merits, price: 150 }
+    - { id: item_deep_amber, name: Deep amber, currency: merits, price: 300 }

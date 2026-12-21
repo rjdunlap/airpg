@@ -1,7 +1,13 @@
+import { affinityGrade,spellCost,brew,ritualTarget,performRitual,recipeKnown,elixirId } from "./rituals.js";
+import { doTask, buyGood, earnExamMerits } from "./economy.js";
+import { ADVANCED_ATTRIBUTE_IDS, acceptAttribute, attributeOffers, grantTalent } from "./attributes.js";
+import { absorbInjury, applySpell, magicTick, spellOptions, spellUseful, studySpell } from "./magic.js";
+import { classOptions, chooseClass, progressClass } from "./classPaths.js";
 import { lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
 import { decide, options, finishRepairs } from "./decisions.js";
 import { tickWorld } from "./worldTick.js";
+import { socializeOffscreen } from "./npcBonds.js";
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
@@ -11,6 +17,7 @@ import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
   checkGates,
   DAILY_EFFORT,
+  dailyEffort,
   HARD_INJURY_CHANCE,
   INJURY_SLOTS,
   MAX_ACTIVE_PATHS,
@@ -35,6 +42,7 @@ import {
   type PathProgress,
   type RoutineSlot,
   type StatId,
+  type AdvancedAttribute,
   type TurnResult,
 } from "./types.js";
 
@@ -71,14 +79,19 @@ export function newGame(seed: number, name = "Student"): GameState {
     player,
     drillsToday: {},
     schedule: [
-      { id: "blade_midterm", name: "Blade midterm practical", at: { year: 1, term: 1, week: 6, day: 4, slot: 1 }, blocking: true },
-      { id: "circles_midterm", name: "Circles midterm", at: { year: 1, term: 1, week: 6, day: 3, slot: 0 }, blocking: true },
+      { id: "blade_midterm", name: "Swordsmanship midterm practical", at: { year: 1, term: 1, week: 6, day: 4, slot: 1 }, blocking: true },
+      { id: "circles_midterm", name: "Aether Shaping midterm", at: { year: 1, term: 1, week: 6, day: 3, slot: 0 }, blocking: true },
     ],
     fired: [],
     practice: {},
     bonds: {},
     log: [],
   };
+}
+
+export function manualTally(s: GameState): boolean {
+  const born = s.player.bornYear;
+  return born !== undefined && Number.isInteger(born) && s.clock.year - born >= 4;
 }
 
 export function activePathCount(c: Character): number {
@@ -102,6 +115,28 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
   const o = raw as Record<string, unknown>;
   const kind = o.kind;
   switch (kind) {
+    case "brew_elixir":
+    case "perform_ritual":
+      if(!isStr(o.recipeId))return {error:"Ritual action needs recipeId"};
+      if(kind==="perform_ritual"&&o.affinityId!==undefined&&!isStr(o.affinityId))return {error:"Invalid affinity"};
+      return {intent:kind==="brew_elixir"?{kind,recipeId:o.recipeId}:{kind,recipeId:o.recipeId,affinityId:o.affinityId as string|undefined}};
+    case "work":
+    case "merit_service":
+      if (!isStr(o.taskId)) return {error:"Task needs taskId"};
+      return {intent:{kind,taskId:o.taskId}};
+    case "buy":
+      if (!isStr(o.itemId)) return {error:"Purchase needs itemId"};
+      return {intent:{kind,itemId:o.itemId}};
+    case "accept_attribute":
+      if (!ADVANCED_ATTRIBUTE_IDS.includes(o.target as AdvancedAttribute)) return { error: "Unknown advanced attribute" };
+      return { intent: {kind, target: o.target as AdvancedAttribute} };
+    case "study_spell":
+    case "cast_spell":
+      if (!isStr(o.spellId)) return { error: "Spell action needs spellId" };
+      return { intent: {kind, spellId:o.spellId} };
+    case "choose_class":
+      if (!isStr(o.classId)) return { error: "choose_class needs classId" };
+      return { intent: { kind, classId: o.classId } };
     case "practice":
       if (!isStr(o.activity) || !activityId(o.activity)) return { error: "Expected a simple activity, such as brewing" };
       return { intent: { kind, activity: o.activity } };
@@ -118,11 +153,11 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       }
       const week: RoutineSlot[] = [];
       for (const w of o.week as unknown[]) {
-        if (w === "rest") week.push("rest");
+        if (w === "rest" || w === "class_work") week.push(w);
         else if (w && typeof w === "object" && isStr((w as Record<string, unknown>).pathId) && isStr((w as Record<string, unknown>).drillId)) {
           const x = w as { pathId: string; drillId: string };
           week.push({ pathId: x.pathId, drillId: x.drillId });
-        } else return { error: "each routine slot is \"rest\" or {pathId, drillId}" };
+        } else return { error: "each routine slot is \"rest\", \"class_work\", or {pathId, drillId}" };
       }
       return { intent: { kind, week, weeks: o.weeks } };
     }
@@ -147,6 +182,7 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       if (o.choice !== undefined && !isStr(o.choice)) return {error:"Invalid choice"};
       return {intent:{kind, choice:o.choice as string|undefined}};
     case "rest":
+    case "class_work":
       return { intent: { kind } };
     default:
       return { error: `unknown intent kind ${JSON.stringify(kind)?.slice(0, 40)}` };
@@ -178,17 +214,38 @@ class Turn {
     if (["training", "tier_reached", "path_completed"].includes(type) && !String(payload.pathId).startsWith("everyday_")) this.checkAchievements(e);
   }
 
+  // The fogged years use the same unlocks, stat rewards and slots, without
+  // accepting a player-selected build. These gains consume no extra time.
+  earlyPractice() {
+    const { age } = this.player;
+    const { day, slot } = this.s.clock;
+    if (age === undefined || age < 1 || age >= 4 || day !== 0 || slot !== 0) return;
+    for (const id of age < 2 ? ["letters"] : ["letters", "footing"]) {
+      const path = this.content.paths[id];
+      if (!path || path.category !== "basic" || path.unlockGates.length) continue;
+      const progress = this.player.paths[id];
+      if (progress && (progress.tier >= 1 || progress.status !== "active")) continue;
+      if (!progress) this.unlock(path);
+      this.addSteps(path, 1, "childhood");
+    }
+  }
+
   /** The one slot transition used by every action, manual or batched. */
-  spendSlots(n: number) {
+  spendSlots(n: number, busyNpc?: string) {
     for (let i = 0; i < n; i++) {
-      if (this.s.offscreen && this.content.world) this.studyOffscreen();
+      if (this.s.offscreen && this.content.world) {
+        this.earlyPractice();
+        this.studyOffscreen();
+        socializeOffscreen(this.s, this.content.world, this.emit.bind(this), busyNpc);
+      }
       const year = this.s.clock.year;
       const { clock, newDays } = advance(this.s.clock, 1);
       this.s.clock = clock;
       this.player.injuredSlots = Math.max(0, this.player.injuredSlots - 1);
+      magicTick(this.player,clock);
       if (newDays > 0) {
         this.s.drillsToday = {};
-        this.player.effort = DAILY_EFFORT;
+        this.player.effort = dailyEffort(this.player);
       }
       if (newDays && clock.term === 2 && clock.week === 1 && clock.day === 0)
         finishRepairs(this.s, this.emit.bind(this));
@@ -205,7 +262,10 @@ class Turn {
       const roll = this.roll(20);
       const total = roll + Math.floor(c.stats[ev.exam.stat] / 10);
       const passed = total >= ev.exam.dc;
-      if (passed && !c.examsPassed.includes(ev.exam.examId)) c.examsPassed.push(ev.exam.examId);
+      if (passed && !c.examsPassed.includes(ev.exam.examId)) {
+        c.examsPassed.push(ev.exam.examId);
+        earnExamMerits(c,this.content.economy,this.emit.bind(this));
+      }
       this.emit(passed ? "exam_passed" : "exam_failed", { examId: ev.exam.examId, roll, total, dc: ev.exam.dc });
     }
     if (ev.mentor) {
@@ -220,10 +280,20 @@ class Turn {
   // clocks and logs are discarded. Only the host turn advances the shared clock.
   studyOffscreen() {
     const world = this.content.world!;
+    const now=toSlotIndex(this.s.clock);
+    for(const learner of Object.values(this.s.offscreen!.learners)){
+      if(learner.character.ritualRecoveryUntil!==undefined){
+        learner.character.injuredSlots=Math.max(0,learner.character.ritualRecoveryUntil-now);
+        if(!learner.character.injuredSlots)delete learner.character.ritualRecoveryUntil;
+      }
+    }
     const clock = this.s.clock;
-    const event = world.events.find(e => (e.mentor || e.exam || e.setFlags?.includes("enrolled")) && compare(e.at,clock) === 0);
+    const event = world.events.find(e => (e.mentor || e.exam || e.setFlags?.includes("enrolled") || e.setFlags?.includes("graduated")) && compare(e.at,clock) === 0);
     const birthday = clock.slot === 2 && clock.day === 6 && clock.week === 12 && clock.term === 3;
-    if (clock.slot !== 0 && !event && !birthday) return;
+    const spellLesson = clock.slot === 1 && clock.day === 5 && !event && !birthday;
+    const serviceShift = clock.slot===1 && clock.day===6 && !event && !birthday;
+    const ritualShift=clock.slot===2 && clock.day===6 && !event && !birthday;
+    if (clock.slot !== 0 && !event && !birthday && !spellLesson && !serviceShift && !ritualShift) return;
     for (const student of Object.values(this.s.offscreen!.learners)) {
       const c = student.character;
       const npc = world.npcs[c.id]!;
@@ -238,9 +308,46 @@ class Turn {
         local.newYear();
         continue;
       }
-      if (c.age! < 4) continue;
+      if (c.age! < 4) {
+        local.earlyPractice();
+        continue;
+      }
+      if (spellLesson) {
+        const spell = spellOptions(c,content).find(def => (c.magic?.spells[def.id]?.study ?? 0) < def.study);
+        if (spell) local.studyMagic(spell.id);
+        continue;
+      }
       const studentHere = npc.moves?.some(m => m.home === "thornwall_halls" && m.year <= world.epochYear + clock.year - 1);
       if (studentHere && event?.setFlags?.includes("enrolled") && !c.flags.includes("enrolled")) c.flags.push("enrolled");
+      if(studentHere && event?.setFlags?.includes("graduated") && !c.flags.includes("graduated")) c.flags.push("graduated");
+      if(ritualShift){
+        // An inheritor may spend this weekly evening on the next known family rite.
+        const rite=content.rituals?.find(r=>r.kind==="lineage" && r.target && c.paths[r.target]?.status==="active" &&
+          c.paths[r.target]!.tier===r.from && recipeKnown(c,r,content));
+        if(rite && c.effort>0 && !c.injuredSlots){
+          const target=ritualTarget(local.s,content,rite);
+          if(target){
+            if(!performRitual(local.s,content,rite,target,local.roll(20),local.emit.bind(local))){
+              c.injuredSlots=3;
+              c.ritualRecoveryUntil=now+4;
+            }
+          }else if(!(c.economy?.items[elixirId(rite.id)]??0)){
+            if(!brew(local.s,content,rite.id,local.emit.bind(local)) && content.economy){
+              const missing=Object.entries(rite.ingredients).find(([id,count])=>(c.economy?.items[id]??0)<count);
+              if(missing)buyGood(local.s,content.economy,missing[0],local.emit.bind(local));
+            }
+          }
+          student.calls=local.s.rngCalls;
+        }
+        continue;
+      }
+      if(serviceShift && content.economy){
+        const service=c.flags.includes("enrolled")&&!c.flags.includes("graduated");
+        for(const task of service?content.economy.services:content.economy.jobs){
+          if(doTask(local.s,content.economy,task.id,service,local.emit.bind(local)))break;
+        }
+        continue;
+      }
       const assessment = event && ((event.mentor && plan.includes(event.mentor.pathId) && event.mentor.npcId !== c.id) ||
         (event.exam && c.flags.includes("enrolled") && !c.examsPassed.includes(event.exam.examId) &&
           plan.some(id => Object.values(content.paths[id]!.tierGates ?? {}).flat().some(g => g.kind === "exam" && g.id === event.exam!.examId))));
@@ -249,7 +356,13 @@ class Turn {
         if (p.status === "active" && p.steps >= tierThreshold(content.paths[p.pathId]!,p.tier+1)) local.climb(content.paths[p.pathId]!);
       }
       if (clock.slot === 0 && !assessment) {
-        c.effort = DAILY_EFFORT;
+        const attribute = attributeOffers(c, content)[0];
+        if (attribute) acceptAttribute(c,content,attribute.id,local.emit.bind(local));
+        const offers = classOptions(c, content, clock);
+        // NPCs prefer a calling supported by their first-listed specialty.
+        const preferred = plan.map(id => offers.find(def => def.qualifyingPaths.some(g => g.pathId === id))).find(Boolean);
+        if (preferred) chooseClass(c, content, clock, preferred.id, local.emit.bind(local));
+        c.effort = dailyEffort(c);
         const next = lesson(c,plan,content,clock);
         if (next) {
           if (!c.paths[next.path.id]) local.unlock(next.path);
@@ -378,10 +491,7 @@ class Turn {
         c.noviceGains[stat] = (c.noviceGains[stat] ?? 0) + 1;
       }
     }
-    if (talent && c.advanced.talent === undefined) {
-      c.advanced.talent = 10;
-      this.emit("advanced_attribute", { attribute: "talent", value: 10 });
-    }
+    if (talent) grantTalent(c,this.content,10,this.emit.bind(this));
     c.unallocated += unallocated;
     if (grade) {
       c.seeds.push({ pathId: path.id, grade });
@@ -420,10 +530,7 @@ class Turn {
       if (!a.check(this.s, latest)) continue;
       this.player.achievements.push(a.id);
       this.emit("achievement", { id: a.id, name: a.name });
-      if (a.grantsAdvanced && this.player.advanced[a.grantsAdvanced.attribute] === undefined) {
-        this.player.advanced[a.grantsAdvanced.attribute] = a.grantsAdvanced.value;
-        this.emit("advanced_attribute", { attribute: a.grantsAdvanced.attribute, value: a.grantsAdvanced.value });
-      }
+      if (a.grantsAdvanced) grantTalent(this.player,this.content,a.grantsAdvanced.value,this.emit.bind(this));
       if (a.reward) {
         const path = own(this.content.paths, a.reward.pathId);
         if (path) this.addSteps(path, Math.round(a.reward.steps * talentMultiplier(this.player)), `achievement:${a.id}`, true);
@@ -468,7 +575,7 @@ class Turn {
    * One training session. Known-state problems (no such path, drill not yet within reach,
    * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
    */
-  train(pathId: string, drillId: string, hard: boolean): TrainRefusal | "discovered" | undefined {
+  train(pathId: string, drillId: string, hard: boolean, incidental = false): TrainRefusal | "discovered" | undefined {
     const hybrid = this.content.hybrids?.find(h => h.id === drillId && h.parts[0]?.pathId === pathId);
     const parts = hybrid?.parts ?? [{ pathId, drillId }];
     const ready = [];
@@ -482,8 +589,8 @@ class Turn {
       const progress = own(this.player.paths, pathId);
       if (!progress) {
         if (hybrid) return { reason: "Both paths must be active.", costsTime: false };
-        // Basic paths with no prerequisites unlock by doing the activity.
-        const autoUnlock = path.category === "basic" && path.unlockGates.length === 0;
+        // A qualifying Basic activity can be discovered by actual practice.
+        const autoUnlock = path.category === "basic" && checkGates(this.player,path.unlockGates,path.id).length === 0;
         if (!autoUnlock) return { reason: `You have not unlocked ${path.name}.`, costsTime: false };
       } else if (progress.status === "dormant") {
         const done = progress.tier >= maxTier(path);
@@ -493,11 +600,31 @@ class Turn {
       if (tier < drill.designTier) {
         return { reason: `${drill.name} is beyond you for now (needs ${path.name} tier ${roman(drill.designTier)}).`, costsTime: false };
       }
+      // Repeating the foundation is not a substitute for a harder technique.
+      const outgrown = (drill.designTier === 0 || path.id.startsWith("everyday_")) &&
+        tier >= drill.designTier + 3 && path.drills.some(d => d.designTier > drill.designTier && d.designTier <= tier);
+      // A prescribed discipline can still earn its one-time Mark, even
+      // when the drill is outgrown and the next tier requires that Mark.
+      if (outgrown && !hybrid && !hard && this.content.achievements.some(a =>
+          a.practiceDrill === practiceKey(pathId, drillId) && !this.player.achievements.includes(a.id))) {
+        if (this.player.injuredSlots || this.player.effort < 1) return { reason: "Rest before practising.", costsTime: true };
+        this.player.effort--;
+        this.recordPractice(pathId, drillId);
+        this.emit("training", { pathId, drillId, steps: 0, slot: DAY_SLOTS[this.s.clock.slot], discipline: true });
+        this.spendSlots(1);
+        return;
+      }
       if (progress && this.isHeld(path, progress)) {
         const missing = checkGates(this.player, path.tierGates?.[progress.tier + 1], path.id);
         return { reason: `${path.name} is held at its threshold: ${missing.join("; ")}.`, costsTime: false };
       }
-      ready.push({ path, drill, tier });
+      ready.push({ path, drill, tier, outgrown });
+    }
+    if (ready.every(r => r.outgrown)) {
+      if (!incidental) return { reason: "You have mastered this exercise. Try a more challenging variation.", costsTime: false };
+      this.emit("familiar_activity", { pathId, drillId });
+      this.spendSlots(1);
+      return;
     }
     if (this.player.injuredSlots > 0) return { reason: "You are injured and need to recover first.", costsTime: true };
     const cost = hard ? 2 : 1;
@@ -510,7 +637,7 @@ class Turn {
     }
     const roll = this.roll(20);
     // Both awards see the pre-session stats and mastery tax, even when the first earns a Mark.
-    const awards = ready.map(({ path, drill, tier }) => {
+    const awards = ready.filter(r => !r.outgrown).map(({ path, drill, tier }) => {
       const key = path.id + ":" + drill.id;
       const repeats = this.s.drillsToday[key] ?? 0;
       const earned = sessionSteps({
@@ -526,18 +653,20 @@ class Turn {
       const steps = Math.floor(work + 1e-10);
       if (work - steps > 1e-10) progress.work = work - steps;
       else delete progress.work;
-      return { path, drill, key, repeats, steps, quality: earned.quality };
+      return { path, drill, key, repeats, steps, quality: earned.quality, tierBefore: tier };
     });
     this.player.effort -= cost;
-    for (const { path, drill, key, repeats, steps, quality } of awards) {
+    for (const { path, drill, key, repeats, steps, quality, tierBefore } of awards) {
       this.s.drillsToday[key] = repeats + 1;
       if (hybrid && steps === 0) continue;
       this.recordPractice(path.id, drill.id);
       this.emit("training", { pathId: path.id, drillId: drill.id, roll, quality, repeatsToday: repeats,
         hard, steps, slot: DAY_SLOTS[this.s.clock.slot], ...(hybrid ? { hybrid: hybrid.id } : {}) });
       this.addSteps(path, steps, "training:" + drill.id);
+      if (steps > 0 && tierBefore - drill.designTier < 3)
+        progressClass(this.player, this.content, this.s.clock, path.id, this.emit.bind(this));
     }
-    const injured = hard && this.chance(HARD_INJURY_CHANCE);
+    const injured = hard && this.chance(HARD_INJURY_CHANCE) && !absorbInjury(this.player,this.s.clock,this.emit.bind(this));
     this.spendSlots(1);
     if (injured) {
       this.player.injuredSlots = INJURY_SLOTS; // set after the session's own slot, so exactly 3 future slots
@@ -559,7 +688,7 @@ class Turn {
     this.s.pending = undefined;
     this.emit("attended", { id: ev.id, name: ev.name });
     const c = this.player;
-    decide(this.s, ev, choice ?? available[0], this.emit.bind(this));
+    decide(this.s, ev, choice ?? available[0], this.emit.bind(this), this.content.world);
     this.assess(ev);
     const hourglass = this.content.paths.hourglass;
     if (hourglass && this.content.world && (ev.mentor?.pathId === "hourglass" || ev.id === "graduation_1202") &&
@@ -578,6 +707,58 @@ class Turn {
     return { state: this.s, events: this.events };
   }
 
+  studyMagic(id: string): TrainRefusal | undefined {
+    const def = spellOptions(this.player,this.content).find(entry => entry.id === id);
+    if (!def) return {reason:"That spell pattern is not available to study.",costsTime:false};
+    const progress = this.player.magic?.spells[id];
+    if (progress && progress.study >= def.study) return {reason:"You already know this spell.",costsTime:false};
+    if (this.player.effort < 1 || this.player.injuredSlots > 0)
+      return {reason:"Rest before studying a spell.",costsTime:true};
+    this.player.effort--;
+    studySpell(this.player,def,this.emit.bind(this));
+    this.spendSlots(1);
+  }
+
+  castMagic(id: string): TrainRefusal | undefined {
+    const c = this.player;
+    const def = this.content.spells?.find(entry => entry.id === id);
+    const magic = c.magic;
+    const progress = magic?.spells[id];
+    if (!def || !magic || !progress || progress.study < def.study)
+      return {reason:"You have not learned that spell.",costsTime:false};
+    const affinity=affinityGrade(c,this.content,def.affinity);
+    const cost=spellCost(c,this.content,def);
+    if (magic.remaining < cost || magic.channels < def.flow)
+      return {reason:"Your reserve or channels cannot sustain that spell.",costsTime:false};
+    if (c.effort < 1 || (c.injuredSlots > 0 && def.effect !== "mend"))
+      return {reason:"You need enough effort and a steady body to cast.",costsTime:true};
+    if (!spellUseful(c,def,this.s.clock))
+      return {reason:"There is no useful application for this spell right now.",costsTime:false};
+    c.effort--;
+    magic.remaining -= cost;
+    const roll = this.roll(20);
+    const total = roll + Math.floor(c.stats.mind/10) + Math.floor((c.advanced.channelcraft ?? 0)/10) + Math.floor(progress.familiarity/5);
+    const passed = total >= def.dc;
+    this.emit("spell_cast",{spellId:id,roll,total,dc:def.dc,passed,cost});
+    if (passed) applySpell(c,def,this.s.clock,this.emit.bind(this),affinity);
+    this.spendSlots(1);
+  }
+
+  classWork(): TrainRefusal | undefined {
+    const progress = this.player.classPath;
+    const def = this.content.classPaths?.find(entry => entry.id === progress?.classId);
+    if (!def || !progress || (progress.rank === "adept" && progress.tier === 10))
+      return { reason: "You have no unfinished Class Path.", costsTime: false };
+    if (progress.lastPracticeDay === Math.floor(toSlotIndex(this.s.clock) / 3))
+      return { reason: "Your Class Path has already earned its steps today.", costsTime: false };
+    if (this.player.injuredSlots > 0 || this.player.effort < 1)
+      return { reason: "Rest before doing your Class duties.", costsTime: true };
+    this.player.effort--;
+    this.emit("class_duty", { classId: def.id, duty: def.duty });
+    progressClass(this.player, this.content, this.s.clock, undefined, this.emit.bind(this));
+    this.spendSlots(1);
+  }
+
   /** A batched season: the same per-slot transition as manual play, stopping at blocking events. */
   routine(week: RoutineSlot[], weeks: number): TurnResult {
     if (weeks < 1 || weeks > MAX_ROUTINE_WEEKS) return this.refuse(`A routine covers 1-${MAX_ROUTINE_WEEKS} weeks.`, false);
@@ -585,6 +766,7 @@ class Turn {
     const aligned = week.length === 21;
     const skipped: Record<string, number> = {};
     let trained = 0;
+    let classDuties = 0;
     let discovered = 0;
     let rested = 0;
     let used = 0;
@@ -597,10 +779,13 @@ class Turn {
         break;
       }
       const entry = week[aligned ? this.s.clock.day * 3 + this.s.clock.slot : used % week.length]!;
-      let rest = entry === "rest" || this.player.effort < 1 || this.player.injuredSlots > 0;
+      let rest = (this.content.world && !manualTally(this.s)) || entry === "rest" || this.player.effort < 1 || this.player.injuredSlots > 0;
       if (!rest && entry !== "rest") {
-        const why = this.train(entry.pathId, entry.drillId, false);
-        if (!why) trained++;
+        const why = entry === "class_work" ? this.classWork() : this.train(entry.pathId, entry.drillId, false);
+        if (!why) {
+          if (entry === "class_work") classDuties++;
+          else trained++;
+        }
         else if (why === "discovered") discovered++;
         else {
           skipped[why.reason] = (skipped[why.reason] ?? 0) + 1;
@@ -609,13 +794,13 @@ class Turn {
         }
       }
       if (rest) {
-        this.player.effort = Math.min(DAILY_EFFORT, this.player.effort + 1);
+        this.player.effort = Math.min(dailyEffort(this.player), this.player.effort + 1);
         this.spendSlots(1);
         rested++;
       }
       used++;
     }
-    this.emit("routine_end", { slotsUsed: used, trained, discovered, rested, skipped, stopReason });
+    this.emit("routine_end", { slotsUsed: used, trained, discovered, rested, skipped, stopReason, ...(classDuties ? { classDuties } : {}) });
     return { state: this.s, events: this.events };
   }
 }
@@ -660,11 +845,62 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
   const pending = t.pendingEvent();
   if (pending && intent.kind !== "attend") return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
 
+  const automatic = content.world && !manualTally(s);
+  if (automatic && !["free", "rest", "attend", "routine"].includes(intent.kind))
+    return t.refuse("The Tally is still hidden. Childhood practice happens on its own.", false);
+
   switch (intent.kind) {
+    case "brew_elixir":
+      if(!brew(s,content,intent.recipeId,t.emit.bind(t)))return t.refuse("This preparation is unavailable or ingredients are missing.",false);
+      t.spendSlots(1);
+      return {state:s,events:t.events};
+    case "perform_ritual": {
+      const recipe=content.rituals?.find(r=>r.id===intent.recipeId);
+      const target=recipe&&ritualTarget(s,content,recipe,intent.affinityId);
+      if(!recipe||!target)return t.refuse("The ritual cannot proceed under these conditions.",false);
+      const passed=performRitual(s,content,recipe,target,t.roll(20),t.emit.bind(t));
+      t.spendSlots(1);
+      if(!passed){
+        c.injuredSlots=Math.max(c.injuredSlots,3);
+        t.emit("ritual_injury",{slots:3});
+      }
+      return {state:s,events:t.events};
+    }
+
+    case "work":
+    case "merit_service":
+      if(!content.economy || !doTask(s,content.economy,intent.taskId,intent.kind==="merit_service",t.emit.bind(t)))
+        return t.refuse("That task is unavailable.",false);
+      t.spendSlots(1);
+      return {state:s,events:t.events};
+    case "buy":
+      if(!content.economy || !buyGood(s,content.economy,intent.itemId,t.emit.bind(t)))
+        return t.refuse("That purchase is unavailable or you cannot afford it.",false);
+      t.spendSlots(1);
+      return {state:s,events:t.events};
+
+    case "accept_attribute":
+      if (!acceptAttribute(c,content,intent.target,t.emit.bind(t)))
+        return t.refuse("That attribute is unavailable or all slots are occupied.",false);
+      return {state:s,events:t.events};
+    case "study_spell":
+    case "cast_spell": {
+      const why = intent.kind === "study_spell" ? t.studyMagic(intent.spellId) : t.castMagic(intent.spellId);
+      return why ? t.refuse(why.reason,why.costsTime) : {state:s,events:t.events};
+    }
+
+    case "choose_class": {
+      if (!chooseClass(c, content, s.clock, intent.classId, t.emit.bind(t)))
+        return t.refuse("That Class Path is unavailable.", false);
+      return { state: s, events: t.events };
+    }
+    case "class_work": {
+      const why = t.classWork();
+      return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+    }
     case "practice": {
       const pathId = activityId(intent.activity)!;
-      if (pathId.startsWith("everyday_") && (c.age ?? 0) < 4) return t.refuse("Wait until age four.", false);
-      const why = t.train(pathId, activityDrill(intent.activity)!, false);
+      const why = t.train(pathId, activityDrill(intent.activity)!, false, true);
       return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
     case "train": {
@@ -720,14 +956,22 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       if (!content.world) return t.refuse("No world loaded.", false);
       const why = visit(s, content.world, intent.npcId, intent.action, proposals, t.emit.bind(t));
       if (why) return t.refuse(why, false);
-      t.spendSlots(1);
+      // A paid conversation provides at most one incidental language step a day.
+      const letters = content.paths.letters;
+      const speech = c.paths.letters;
+      if (intent.action === "talk" && letters && speech?.status === "active" && speech.tier < 2 &&
+          s.practice[practiceKey("letters", "conversation")]?.lastDay !== dayIndex(s.clock)) {
+        t.recordPractice("letters", "conversation");
+        t.addSteps(letters, 1, "conversation");
+      }
+      t.spendSlots(1, intent.npcId);
       return { state: s, events: t.events };
     }
     case "attend":
       return t.attend(intent.choice);
 
     case "rest": {
-      c.effort = Math.min(DAILY_EFFORT, c.effort + 1);
+      c.effort = Math.min(dailyEffort(c), c.effort + 1);
       t.emit("rest", {});
       t.spendSlots(1);
       return { state: s, events: t.events };
@@ -737,6 +981,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       const path = own(content.paths, intent.pathId);
       const p = own(c.paths, intent.pathId);
       if (!path || !p) return t.refuse(`You have not unlocked ${intent.pathId}.`, false);
+      if (path.inherited) return t.refuse("Inherited Paths require an alchemical ritual.",false);
       if (p.status !== "active") return t.refuse(`${path.name} is not active.`, false);
       const next = p.tier + 1;
       if (next > maxTier(path) || p.steps < tierThreshold(path, next)) {
@@ -753,6 +998,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       const path = own(content.paths, intent.pathId);
       if (!path) return t.refuse(`There is no path called ${intent.pathId}.`, false);
       if (own(c.paths, path.id)) return t.refuse(`You already have ${path.name}.`, false);
+      if (path.inherited) return t.refuse("This lineage can only be inherited at birth.",false);
       const missing = checkGates(c, path.unlockGates, path.id);
       if (missing.length) return t.refuse(`${path.name} is not open to you: ${missing.join("; ")}.`, true);
       t.unlock(path);
@@ -788,15 +1034,19 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     case "allocate": {
       const n = intent.amount;
       if (n < 1 || n > c.unallocated) return t.refuse(`You have ${c.unallocated} unallocated point(s).`, false);
-      if (intent.target === "talent") {
-        if (c.advanced.talent === undefined) return t.refuse("You have not awakened Talent.", false);
-        c.advanced.talent += n;
-      } else if ((STAT_IDS as readonly string[]).includes(intent.target)) {
-        const room = 100 - c.stats[intent.target];
-        if (n > room) return t.refuse(`${intent.target} can only take ${room} more point(s).`, false);
-        c.stats[intent.target] += n;
+      if (ADVANCED_ATTRIBUTE_IDS.includes(intent.target as AdvancedAttribute)) {
+        const attribute = intent.target as AdvancedAttribute;
+        const previous = c.advanced[attribute];
+        if (previous === undefined) return t.refuse(`You have not awakened ${attribute}.`, false);
+        if (n > 100 - previous) return t.refuse("Advanced attribute limit is 100.", false);
+        c.advanced[attribute] = previous + n;
+      } else if (STAT_IDS.includes(intent.target as StatId)) {
+        const stat = intent.target as StatId;
+        const room = 100 - c.stats[stat];
+        if (n > room) return t.refuse(`${stat} can only take ${room} more point(s).`, false);
+        c.stats[stat] += n;
       } else {
-        return t.refuse(`Cannot allocate to ${String(intent.target)}.`, false);
+        return t.refuse(`Cannot allocate to ${String(intent.target)}`, false);
       }
       c.unallocated -= n;
       t.emit("allocated", { target: intent.target, amount: n });

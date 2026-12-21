@@ -77,9 +77,9 @@ The engine schedules these as story beats. Blocking beats stop a training montag
 
 | When | Beat | What's at stake |
 |---|---|---|
-| Seedtide wk 3 | **The Spring Census** | Sister Ilse reads every child's Tally with her glass. Yours shows a faint second line. What she does depends on how you've behaved for three weeks. |
+| Seedtide wk 3 | **The Spring Census** | Sister Ilse checks every child's soul for echoes with her glass. Yours shows a faint second line. What she does depends on how you've behaved for three weeks. |
 | Suntide wk 2 | **The Count's progress** | House Aubrecht's retinue stops in Lowbell. Corisande, four, gets stuck in the millpond. Tamsin laughs. First meeting with two companions and the family that owns your village. |
-| Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Blade instructor), comes to supper. He watches you fall off the fence and get up, and says nothing. |
+| Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Swordsmanship instructor), comes to supper. He watches you fall off the fence and get up, and says nothing. |
 | Frosttide wk 12 | **The first Long Night** | Bells all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see it. The Dimming Stones front begins. |
 
 ## Growing up (ages 5–15)
@@ -89,8 +89,8 @@ The engine schedules these as story beats. Blocking beats stop a training montag
 | 4 | Wake | Learn the language, relearn walking, read the Tally, survive the Census unnoticed |
 | 5–6 | The Edge of the World | The Bell opens; Bryn and Tamsin; the stones; first Marks |
 | 7–9 | Shrine School | Breath's threshold opens at 7; Sister Ilse's lessons; the Dimming Stones come to a head; Midsun Fair at 8 (Imogen) |
-| 10–12 | Roaming | The heath, the Wardens' drill yard; Blade can open; Bryn leaves for Greywatch; Rhodri; the Choir census at 12 (Aveline) |
-| 13–14 | Merit | Work, Harrowgate, the merit trial at 14, the Writ fight; Circles opens if you've earned Breath 10 and Letters 10 |
+| 10–12 | Roaming | The heath, the Wardens' drill yard; Swordsmanship can open; Bryn leaves for Greywatch; Rhodri; the Choir census at 12 (Aveline) |
+| 13–14 | Merit | Work, Harrowgate, the merit trial at 14, the Writ fight; Aether Shaping opens with Breath V and Letters V |
 | 15 | The Causeway | Thornwall's entrance trial, Seedtide 1199. Three academy years (15–17); your class graduates the Ringing Day you turn 18. |
 
 Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year a few authored moments: Hesper teaching you how to fall, Bryn showing you "the edge of the world" at the stones, Tamsin hiding from the rent collector in your bell tower, Sister Ilse asking very quietly whether you can see the stones' light.

@@ -1,7 +1,7 @@
 # Timeline (years AR). `known_by`: public = common knowledge; scholars; secret = engine-gated.
 timeline:
   - { year: 0, id: long_dusk_ends, known_by: public, text: "The Long Dusk ends. The Great Bell of Sollen is hung and rung; the Lampfaith counts years from its first stroke. For centuries it is one sacred bell among a few, not a defence." }
-  - { year: 312, id: sareth_rises, known_by: scholars, text: "The Sarethi kings etch the first Circles. Sareth becomes an empire of mages ruling the south and the lake country." }
+  - { year: 312, id: sareth_rises, known_by: scholars, text: "The Sarethi kings record the first stable aether patterns. Sareth becomes an empire of mages ruling the south and the lake country." }
   - { year: 861, id: arvenne_free, known_by: public, text: "Arvenne breaks from Sarethi rule under the first King Aldemar." }
   - { year: 880, id: the_sundering, known_by: public, text: "The Sundering. The sorcerer-kings attempt to hold the hour and rule forever. The working breaks. Sareth becomes the Hollow overnight. Only lands within sound of a rung bell keep their time, and within a generation the north hangs a bell in every village: the protective network the Lampfaith still keeps." }
   - { year: 880, id: sundering_truth, known_by: secret, text: "The working didn't fail on its own: it needed a soul from outside time as its keystone, and the one they bound slipped free. That is why the Last Court wants an Unmoored soul, and why the Quiet Choir hunts them." }

@@ -3,6 +3,7 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 import { loadWorld, readWorldDir } from "../src/load.js";
 import {
+  checkGates,
   compileWorld,
   formatWorldDate,
   newGameFromWorld,
@@ -51,7 +52,7 @@ function restUntilYear(s: GameState, year: number): GameState {
 describe("world bible", () => {
   it("compiles with every reference and number checked", () => {
     expect(compileWorld(raw()).errors).toEqual([]);
-    expect(content.id).toBe("bellreach@3");
+    expect(content.id).toBe("bellreach@8");
   });
 
   it("catches broken references", () => {
@@ -103,7 +104,7 @@ describe("world bible", () => {
 describe("ruleset binding", () => {
   it("throws if a world save is resolved without its ruleset, instead of using demo rules", () => {
     const s = start();
-    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@3/);
+    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@8/);
     expect(go(s, { kind: "unlock_path", pathId: "blade" }).refusal).toMatch(/not open to you/);
   });
 
@@ -203,7 +204,8 @@ describe("the awakening opening", () => {
     s.player.bornYear = undefined;
     s.player.age = undefined;
     s.clock = { year: 3, term: 1, week: 1, day: 0, slot: 0 };
-    expect(go(s, { kind: "unlock_path", pathId: "bellcraft" }).refusal).toMatch(/at least 5 years old/);
+    expect(checkGates(s.player, content.paths.bellcraft!.unlockGates, "bellcraft")).toContain("must be at least 5 years old");
+    expect(go(s, { kind: "unlock_path", pathId: "bellcraft" }).refusal).toMatch(/hidden/);
   });
 
   it("supports the cradle start, whose memories clear at the fever", () => {

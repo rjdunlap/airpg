@@ -4,6 +4,16 @@ How airpg makes the academy's students, professors and rivals feel like real peo
 
 Research behind this doc, with sources: [`research_notes/companions/relationship_research.md`](../research_notes/companions/relationship_research.md).
 
+## Current implementation
+
+The DM exposes a private player-facing relationship window with earned stage, familiarity, trust, respect, affection and named causes. Turn and session projections show the change since the previous turn or session opening respectively. Commitments and dated deeds are sourced from the engine. A character card includes up to three significant remembered deeds or promise outcomes so the narrator can refer to them even after the recent dialogue window has rolled forward.
+
+Post-graduation courtship requires both actors to be adults, an eligible authored character, Friend or better, trust and affection of at least 30 and a completed deed. Attraction starts at zero and is hidden until Interested. An explicit adult courtship or date can earn progress at most once per week according to openness. Committing requires the existing friendship and attraction thresholds plus elapsed courtship, with at least four weeks dating before a partnership. Multiple adult courtships and partnerships are supported. Before someone pursues an additional relationship, every current romantic companion and the prospective companion must explicitly accept a nonexclusive arrangement. An open companion requires genuine friendship and trust of at least 40; a conditional companion requires close friendship, trust of at least 60 and affection of at least 50. An exclusive companion may decline such an arrangement. Talking about nonexclusivity consumes a shift and effort, grants no attraction, and stores the partners actually disclosed in that conversation. Updating the disclosure after the roster changes is a separate conversation. Each relationship keeps its own weekly progression limit, clock and consent. Ending a courtship or losing trust clears that companion’s arrangement and introduces a four-week cooling-off interval. The other relationships remain intact.
+
+Public faction standing combines base standing, a bounded member-opinion contribution and named witnessed decisions that decay over one Bellreach year. Verifiable testimony and sponsorships affect specific houses. The relationship and faction windows include the dated reasons, while hidden factions are omitted from public views. At standing -15 an antagonistic supplier doubles coin prices and at -25 refuses access. Gemini's Lumencia examples inform presentation and pacing. The exact official affection scale and internal implementation remain unverified.
+
+NPCs spend independent leisure time together on the fourth evening of each week, when mutually authored leisure contacts are in the same location. A scheduled scene or a paid player visit occupies that character's evening. The engine chooses at most one companion per person, favoring regular company and rotating equally suitable pairs. Each meeting adds four rapport up to 100. After canonical graduation and both birthdays, reciprocally eligible adult interests can develop slowly through the same attraction milestones and elapsed-week gates as the player. Existing player courtship or partnership takes precedence over a new offscreen romance. NPC commitments persist independently and can fade after twelve weeks apart. Mixed player–NPC–NPC arrangements will require separate negotiation rules; an established NPC commitment currently precludes a new player courtship. NPC cards include their own regular company, with adult romantic stages only when eligible. Private offscreen events are excluded from player-visible narration and dream records.
+
 ## 0. What we're aiming for
 
 The player's ask: characters (especially the heroines) with depth, personality and goals, who you have to actually befriend, and who act closer to real people. In practice that means five properties, each one a design requirement below:
@@ -22,7 +32,7 @@ The anti-patterns we're designing against:
 | **Characters as tools** | Persona 5 confidants: every bond pays a gameplay perk, which a Game Developer critique says "reduces the characters to tools" | Perks exist but are narrative-first and come from who she is (a mentor trains you; a gossip tells you rumours), never a flat stat buff |
 | **Sycophantic LLM partner** | Instruction-tuned models agree and flatter; OOC's own reviewer saw suggested replies affirm wrong facts; Generative Agents noted overly polite, cooperative agents | Engine decides accept/refuse; a per-stage behaviour envelope the narrator must stay inside; a consistency check that rejects prose breaking it |
 | **Persona drift** | Long chats dilute the character prompt (Anthropic's persona-vectors work, companion-persona surveys) | Character card re-injected every turn from canon YAML, plus per-NPC reflections from the dream pass, never from the last reply |
-| **Default harem** | Harem stories where every girl falls for the lead because he's the lead | Each NPC has her own romantic openness, preferences and values about exclusivity; most of the cast should end up as friends, rivals or nothing |
+| **Automatic romance** | Stories where every candidate falls for the lead automatically | Each NPC has her own romantic openness, preferences and values about exclusivity; most of the cast should end up as friends, rivals or nothing |
 
 ## 1. What we borrow from whom
 
@@ -224,6 +234,8 @@ volition = Σ influence rules (traits, values, stage, axes, mood, current needs,
 
 NPCs run the same volition the other way. In the weekly world tick (DESIGN §4), each L0/L1 NPC picks actions toward her wants: invite the player somewhere, ask a favour, confront them, drift toward a different friend, get into a fight with her sister. Some of these become scheduled events the player walks into. This is the "has a life without you" requirement.
 
+The follow-up Lumencia research supports unsolicited invitations and offscreen rivalries as ways to make this visible. A proposed invitation should have a reason, expiry and an accept or decline choice. It should respect the NPC's schedule and can expire during a time skip. Independent relationships and rivalries should also develop through NPC-to-NPC interactions. Any romance mechanics in those interactions must apply the same adult and staff–student gates.
+
 ### 3.6 Mood and needs (short-term state)
 
 DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) and a few needs (rest, social, purpose) that her schedule fills or drains. A failed exam, a quarrel with a rival, exam week: she's short with everyone. Mood adds to volition and colours the narrator's voice, but doesn't move long-term axes on its own. It's how a character has a bad day without that being the player's fault.
@@ -231,7 +243,8 @@ DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) 
 ### 3.7 Others notice (jealousy, gossip, reputation)
 
 - **Knowledge system** (DESIGN §4) decides who knows what. Dating someone is a fact with witnesses; a gossip NPC spreads it fast.
-- **Exclusivity values** (adults only, §3.8): each romanceable NPC has an `exclusivity` value. Courting two people is possible; whether it's tolerated depends on each one's values *and* whether she knows. Finding out is a betrayal event for anyone with exclusivity > 0. Multi-partner outcomes exist only where every NPC involved agrees from their own sheet.
+- **Relationship preferences** (adults only, §3.8). Each romanceable NPC has an authored `relationship_preference` of open, conditional or exclusive. Several courtships can develop when the companions involved agree to nonexclusivity. Recorded disclosures determine which other partners a companion knows about. A clandestine cheating or jealousy arc remains future work.
+- **Romantic friction** (future, eligible adults only). A companion may accept a nonexclusive arrangement and still feel tension about a rival, a missed promise or an imbalanced allocation of time. Reactions should be grounded in their values, ties and actual knowledge of events. Do not grant an NPC knowledge of a relationship merely because it exists in the engine.
 - **Ties propagate**: helping someone's rival lowers affection with her; defending a younger sister against her elder raises one and lowers the other.
 
 ### 3.8 Age gate: platonic until 18 (hard rule)
@@ -315,7 +328,7 @@ export function romanceEligible(a: Person, b: Person, clock: Clock): boolean; //
 Changes to existing code:
 
 - `proposals.ts`: retire `{ type: "relationship"; delta }`. Add `{ type: "evidence"; evidence: Evidence }`, validated against the closed vocabulary and real NPC/fact/item ids.
-- `types.ts`: the `mentor` gate gains a relationship requirement. A mentor signs off only at **Respected** (respect ≥ 50 and stage ≥ Friendly) *and* when the mentor's own criteria pass. This ties the social game to the progression game: Instructor Varen won't sign your Blade breakthrough if he thinks you're a show-off, however much XP you have.
+- `types.ts`: the `mentor` gate gains a relationship requirement. A mentor signs off only at **Respected** (respect ≥ 50 and stage ≥ Friendly) *and* when the mentor's own criteria pass. This ties the social game to the progression game: Instructor Varen won't sign your Swordsmanship breakthrough if he thinks you're a show-off, however much XP you have.
 - Event log: relationship events (`rel.modifier_added`, `rel.stage_advanced`, `rel.ask_resolved`, `rel.promise_broken`) are ordinary immutable events, so save/load and rollback cover them.
 
 ## 7. Testing
@@ -353,6 +366,6 @@ Slot in after DESIGN.md roadmap step 3 (the CLI chat loop), alongside step 4 (me
 
 - **Lumencia's exact numbers.** The public guide page shows traits, voice, notes and ties but not the in-play relationship scale. A screenshot of the in-game `Relationships:` line or a character's status window after some play would let us match its scale and tier names.
 - **How much to show.** This doc recommends coarse bars plus labelled reasons, with exact numbers behind a toggle. Lumencia shows values directly; is that what you want by default?
-- **Decided:** relationships are platonic; romance is hard-locked until both characters are 18+ (§3.8).
+- **Decided:** childhood and academy relationships are platonic. The adult track opens only after graduation and when both are 18+ (§3.8).
 - **Decided (PR 3 timeline):** memories at 4 (or cradle start at 0), entrance trial at 15, three years, graduation on New Year's Day of the year the class turns 18. Romance can only appear after graduation.
-- **Post-graduation romance scope**, if the game continues past graduation: which NPCs are romanceable, whether multi-partner outcomes are in scope (allowed only if every NPC involved accepts it from her own values), and how explicit scenes get (suggested default: fade to black).
+- **Post-graduation romance scope.** Multiple consensual adult partnerships are approved. Restrained adult emotional scenes are supported. Longer post-graduation story arcs and reactions to undisclosed events remain open decisions.

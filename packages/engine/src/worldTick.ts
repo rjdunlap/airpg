@@ -23,7 +23,11 @@ export interface Portent {
   flag?: string;
 }
 
+export interface StandingRecord { label: string; amount: number; at: number; source: string }
+
 export interface Offscreen {
+  npcBonds?: Record<string, import("./npcBonds.js").NpcBond>;
+  standingHistory?: Record<string, StandingRecord[]>;
   learners: Record<string, Learner>;
   factions: Record<string, { funds: number; progress: number; standing: number; completed: number }>;
   fronts: Record<string, number>;
@@ -35,6 +39,7 @@ export interface Offscreen {
 export function initialWorld(w: World, content:Content, clock:GameState["clock"], seed:number): Offscreen {
   return {
     learners: learners(w,content,clock,seed),
+    standingHistory: {},
     factions: Object.fromEntries(
       Object.entries(w.projects).map(([id, p]) => [
         id,
@@ -52,15 +57,37 @@ export function gossip(s: GameState, fact: string) {
   s.offscreen?.gossip.push({ fact, at: toSlotIndex(s.clock) + 6, recipient: "maud_tenney" });
 }
 
+function projectStanding(s: GameState, w: World, id: string) {
+  const o=s.offscreen;
+  const project=w.projects[id];
+  const faction=o?.factions[id];
+  if(!o || !project || !faction) return;
+  const affection=project.members.reduce((sum,member)=>sum+(s.bonds[member]?.axes.affection??0),0);
+  const opinion=Math.round(affection/(Math.max(1,project.members.length)*5));
+  const now=toSlotIndex(s.clock);
+  const history=o.standingHistory?.[id]??[];
+  const reputation=history.reduce((sum,record)=>sum+record.amount*2**(-Math.max(0,now-record.at)/756),0);
+  faction.standing=Math.max(-100,Math.min(100,Math.round(project.standing+opinion+reputation)));
+}
+
+/** Only paid, witnessed authored choices call this function. A source pays once. */
+export function changeStanding(s:GameState,w:World,id:string,label:string,amount:number,source:string,emit:Emit) {
+  const o=s.offscreen;
+  if(!o || !Object.hasOwn(w.projects,id))return;
+  const records=((o.standingHistory??={})[id]??=[]);
+  if(records.some(record=>record.source===source))return;
+  records.push({label,amount,source,at:toSlotIndex(s.clock)});
+  projectStanding(s,w,id);
+  emit("faction_standing",{id,label,amount,standing:o.factions[id]!.standing});
+}
+
 function weekly(s: GameState, w: World, o: Offscreen, emit: Emit) {
   const news: string[] = [];
   const actions: string[] = [];
   for (const [id, p] of Object.entries(w.projects)) {
     const f = o.factions[id]!;
     // Recompute the contribution. A popular member cannot mint reputation every week.
-    const affection = p.members.reduce((sum, member) => sum + (s.bonds[member]?.axes.affection ?? 0), 0);
-    const opinion = Math.round(affection / (Math.max(1, p.members.length) * 5));
-    f.standing = Math.max(-100, Math.min(100, p.standing + opinion));
+    projectStanding(s,w,id);
     if (f.funds < 2) {
       f.funds += p.wealth;
       actions.push(id + ":raise_funds");

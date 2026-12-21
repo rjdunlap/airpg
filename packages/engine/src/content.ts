@@ -1,5 +1,5 @@
-// Starter content: original academy paths. The world (tiered Blade/Circle ladders, letter
-// grades) nods to Lumencia Academy; the path structure (basic/advanced/elite, step tiers,
+// Starter content: original academy paths. The world and social simulation draw inspiration from Lumencia Academy;
+// the path structure (basic/advanced/elite, step tiers,
 // slots, dormant paths, talent) nods to Gifted. Names and numbers are airpg's own.
 //
 // This is the DEMO ruleset used by the engine tests. The canonical world (the Bellreach) is
@@ -11,7 +11,7 @@ import type { GameEvent, GameState, PathDef, StatId } from "./types.js";
 export const PATHS: Record<string, PathDef> = {
   blade: {
     id: "blade",
-    name: "Path of the Blade",
+    name: "Path of Swordsmanship",
     category: "basic",
     difficulty: "common",
     tierStats: { body: 1 },
@@ -24,7 +24,7 @@ export const PATHS: Record<string, PathDef> = {
   },
   circles: {
     id: "circles",
-    name: "Path of Circles",
+    name: "Path of Aether Shaping",
     category: "basic",
     difficulty: "uncommon",
     tierStats: { mana: 1 },
@@ -85,6 +85,8 @@ export const PATHS: Record<string, PathDef> = {
 export interface AchievementDef {
   id: string;
   name: string;
+  /** A required drill can still count toward a discipline Mark after mastery. */
+  practiceDrill?: string;
   /** One-time lump of steps to a path (boosted by talent). */
   reward?: { pathId: string; steps: number };
   /** Permanent % bonus to session steps on a path. */
@@ -112,7 +114,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     name: "Iron Routine",
     reward: { pathId: "blade", steps: 60 },
     bonus: { pathId: "blade", pct: 0.05 },
-    // Seven consecutive days of forms (not any seven days of any Blade drill).
+    // Seven consecutive days of forms (not any seven days of any Swordsmanship drill).
     check: (s, e) => e.type === "training" && e.payload.pathId === "blade" && (s.practice[practiceKey("blade", "forms")]?.streak ?? 0) >= 7,
   },
   {
@@ -147,6 +149,12 @@ export interface Content {
   /** "name@version". Saves record it; resolve() refuses a save made with a different ruleset. */
   id: string;
   paths: Record<string, PathDef>;
+  classPaths?: import("./classPaths.js").ClassDef[];
+  attributeOffers?: import("./attributes.js").AttributeDef[];
+  spells?: import("./magic.js").SpellDef[];
+  economy?: import("./economy.js").EconomyDef;
+  affinities?: import("./rituals.js").AffinityDef[];
+  rituals?: import("./rituals.js").RitualDef[];
   achievements: AchievementDef[];
   hybrids?: { id: string; name: string; parts: { pathId: string; drillId: string }[] }[];
   world?: import("./world.js").World;
