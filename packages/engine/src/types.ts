@@ -33,7 +33,11 @@ export type Gate =
   | { kind: "achievement"; id: string }
   | { kind: "exam"; id: string }
   | { kind: "mentor"; npcId: string }
-  | { kind: "path"; pathId: string; minTier: number };
+  | { kind: "path"; pathId: string; minTier: number }
+  /** Bodies wait for birthdays. Fails closed if the character's age is unknown. */
+  | { kind: "age"; min: number }
+  /** A story flag set by an attended scheduled event (e.g. "told_dask_truth"). */
+  | { kind: "flag"; id: string };
 
 export interface DrillDef {
   id: string;
@@ -66,6 +70,8 @@ export interface PathProgress {
   steps: number;
   tier: number; // 0 = unlocked, no tier yet
   status: "active" | "dormant";
+  /** Mark (achievement) steps earned while held at a gate. Paid out when the gate passes. */
+  reserve?: number;
 }
 
 export interface Character {
@@ -80,15 +86,36 @@ export interface Character {
   examsPassed: string[];
   mentorApprovals: string[]; // "npcId:pathId"
   effort: number; // daily training budget
-  injuredSlots: number; // slots remaining before training is allowed again
+  injuredSlots: number; // future slots in which training is refused
+  /** Clock year of birth (may be <= 0). Unset only for adult demo characters. */
+  bornYear?: number;
+  /** Age in years, always derived from clock.year - bornYear (everyone ages at New Year). */
+  age?: number;
+  /** Story flags set by attended events. */
+  flags: string[];
+}
+
+/** Per-practice-key counters so Marks never rescan the event log. */
+export interface PracticeStat {
+  days: number; // distinct days practised, ever
+  yearDays: number; // distinct days since the last birthday (for earned maturation)
+  streak: number; // consecutive days up to lastDay
+  lastDay: number; // absolute day index of the last session
 }
 
 export interface ScheduledEvent {
   id: string;
   name: string;
   at: Clock;
-  /** Montage training halts when it reaches a blocking event. */
+  /** A blocking event stops time: every action but "attend" is refused until it is attended. */
   blocking: boolean;
+  /** An exam: attending rolls d20 + stat/10 against dc. Failing schedules nothing; retakes are their own events. */
+  exam?: { examId: string; stat: StatId; dc: number };
+  /** A mentor review: attending grants "npcId:pathId" if every gate passes, else records a decline. */
+  mentor?: { npcId: string; pathId: string; requires: Gate[] };
+  /** Flags set or cleared when attended. */
+  setFlags?: string[];
+  clearFlags?: string[];
 }
 
 export interface GameEvent {
@@ -99,6 +126,10 @@ export interface GameEvent {
 }
 
 export interface GameState {
+  /** Id and version of the ruleset this save was made with. resolve() refuses any other. */
+  ruleset: string;
+  /** Incremented on every committed turn; callers pass it back to detect stale or doubled commits. */
+  revision: number;
   seed: number;
   rngCalls: number;
   clock: Clock;
@@ -106,8 +137,16 @@ export interface GameState {
   /** Times each drill has been done today, keyed "pathId:drillId". */
   drillsToday: Record<string, number>;
   schedule: ScheduledEvent[];
+  /** Ids of scheduled events already reached (each fires exactly once). */
+  fired: string[];
+  /** A blocking event that has been reached and not yet attended. */
+  pending?: string;
+  practice: Record<string, PracticeStat>;
   log: GameEvent[];
 }
+
+/** One slot of a weekly routine: train a drill, or rest. */
+export type RoutineSlot = { pathId: string; drillId: string } | "rest";
 
 /**
  * What the player is trying to do, as parsed from free text by a small model.
@@ -122,6 +161,8 @@ export type Intent =
   | { kind: "drop_path"; pathId: string }
   | { kind: "reactivate_path"; pathId: string }
   | { kind: "allocate"; target: StatId | AdvancedAttribute; amount: number }
+  | { kind: "routine"; week: RoutineSlot[]; weeks: number }
+  | { kind: "attend" }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };
 

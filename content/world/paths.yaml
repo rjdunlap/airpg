@@ -1,0 +1,233 @@
+# Paths, drills and Marks for the engine's step model (packages/engine, docs/DESIGN.md §3):
+#   basic    10 tiers  10, 25, 50, 100, 200, 400, 800, 1.5k, 2.5k, 4k cumulative steps
+#   advanced  5 tiers  50, 200, 600, 1.4k, 3k
+#   elite     3 tiers  100, 600, 2.4k
+# x rarity: common 1, uncommon 1.5, rare 2.5, legendary 4.
+# tierGates[N] must pass to ENTER tier N; steps are held at the threshold until they do.
+# A drill can't be used until the path reaches its designTier (no high drills on day one).
+# Gate kinds: stat, achievement, exam, mentor, path (minTier), age, flag.
+#
+# Childhood paths keep numbers small and make bodily thresholds wait for birthdays.
+# Academy paths open only on top of them. Every stat gate below is reachable by legal play
+# from both starts (test/campaign.test.ts) without the Hourglass.
+
+paths:
+  # ---------------- Childhood ----------------
+  - id: footing
+    name: Path of Footing
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: "Crawling, walking, climbing, running. The first path every soul walks, and the first one a body limits."
+    tierStats: { body: 1 }
+    unlockGates: []
+    drills:
+      - { id: toddling, name: "Walking the house and the green", baseSteps: 4, designTier: 0, stat: body }
+      - { id: climbing, name: "Climbing walls, trees and the mill fence", baseSteps: 6, designTier: 2, stat: body }
+      - { id: heath_runs, name: "Running the heath to the stones", baseSteps: 8, designTier: 4, stat: body }
+    tierGates:
+      3: [{ kind: age, min: 5 }]
+      5: [{ kind: age, min: 8 }]
+      7: [{ kind: age, min: 12 }]
+
+  - id: letters
+    name: Path of Letters
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: >
+      Listening, speaking, then reading and writing. An Unmoored child knows what a language is,
+      but not this one: the words have to be earned like anyone else's.
+    tierStats: { mind: 1, presence: 0.5 }
+    unlockGates: []
+    drills:
+      - { id: listening, name: "Listening to the grown-ups", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: slate, name: "Slate letters at the shrine", baseSteps: 6, designTier: 2, stat: mind }
+      - { id: reading, name: "Reading whatever can be borrowed", baseSteps: 8, designTier: 4, stat: mind }
+    tierGates:
+      3: [{ kind: achievement, id: first_sentence }]     # speech
+      4: [{ kind: mentor, npcId: sister_ilse }]          # reading: Ilse teaches letters
+      6: [{ kind: age, min: 10 }]
+
+  - id: breath
+    name: Path of Breath
+    era: childhood
+    category: basic
+    difficulty: uncommon
+    lore: >
+      Stillness and the first feel of the Wellspring. The Lampfaith teaches that a child's well
+      opens at seven; before that you can sit still, count, and listen for it.
+    tierStats: { mana: 1, spirit: 0.5 }
+    unlockGates: []
+    drills:
+      - { id: counting_breaths, name: "Counting breaths at Vesper", baseSteps: 4, designTier: 0, stat: spirit }
+      - { id: feeling_the_well, name: "Feeling for the well", baseSteps: 6, designTier: 2, stat: mana }
+    tierGates:
+      3: [{ kind: age, min: 7 }]
+      5: [{ kind: age, min: 10 }]
+
+  - id: bellcraft
+    name: Path of the Bell
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: >
+      The Fenwick trade: oiling the clockwork, reading the sun-lines, ringing the hours true.
+      Bell-keepers say a good keeper can feel when an hour is wrong.
+    tierStats: { mind: 0.5, spirit: 0.5 }
+    unlockGates: [{ kind: age, min: 5 }]
+    drills:
+      - { id: oiling, name: "Oiling and cleaning the works", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: ringing, name: "Ringing the hour with your father", baseSteps: 6, designTier: 2, stat: spirit }
+    tierGates:
+      3: [{ kind: mentor, npcId: oswin_fenwick }]
+      6: [{ kind: age, min: 12 }]
+
+  - id: lamp
+    name: Path of the Lamp
+    era: childhood
+    category: basic
+    difficulty: uncommon
+    lore: >
+      Shrine service under Sister Ilse: trimming the lamp, sweeping, chalking the boundary
+      stones with her. Slow, quiet work that firms the Anchor. The road to Wards that doesn't
+      run through anything forbidden.
+    tierStats: { spirit: 1 }
+    unlockGates: [{ kind: age, min: 7 }]
+    drills:
+      - { id: shrine_service, name: "Shrine service", baseSteps: 4, designTier: 0, stat: spirit }
+      - { id: stone_tending, name: "Tending the boundary stones with Sister Ilse", baseSteps: 6, designTier: 3, stat: spirit }
+    tierGates:
+      3: [{ kind: mentor, npcId: sister_ilse }]
+      6: [{ kind: age, min: 12 }]
+
+  # ---------------- Academy ----------------
+  - id: blade
+    name: Path of the Blade
+    era: academy
+    category: basic
+    difficulty: common
+    lore: "Arvennish knightly forms, hardened in the March. The Wardens' yard takes children from ten."
+    tierStats: { body: 1 }
+    unlockGates: [{ kind: path, pathId: footing, minTier: 5 }, { kind: age, min: 10 }]
+    drills:
+      - { id: forms, name: Sword forms, baseSteps: 6, designTier: 0, stat: body }
+      - { id: sparring, name: Sparring, baseSteps: 9, designTier: 4, stat: body }
+    tierGates:
+      6: [{ kind: exam, id: blade_midterm }, { kind: stat, stat: body, min: 25 }]
+      8: [{ kind: achievement, id: iron_routine }, { kind: mentor, npcId: instructor_varen }]
+
+  - id: circles
+    name: Path of Circles
+    era: academy
+    category: basic
+    difficulty: uncommon
+    lore: "Rings of intent etched into the Wellspring, one per tier. Rebuilt from Sarethi fragments."
+    tierStats: { mana: 1, mind: 0.5 }
+    unlockGates: [{ kind: path, pathId: breath, minTier: 5 }, { kind: path, pathId: letters, minTier: 5 }]
+    drills:
+      - { id: meditation, name: Mana meditation, baseSteps: 6, designTier: 0, stat: mana }
+      - { id: glyphs, name: Glyph drafting, baseSteps: 9, designTier: 4, stat: mind }
+    tierGates:
+      6: [{ kind: exam, id: circles_midterm }, { kind: stat, stat: mana, min: 25 }]
+      8: [{ kind: achievement, id: first_light }, { kind: stat, stat: mind, min: 40 }]
+
+  - id: wards
+    name: Path of Wards
+    era: academy
+    category: advanced
+    difficulty: rare
+    lore: "Boundary, bell and shield. Kept by the Order of the Lamp."
+    tierStats: { spirit: 1 }
+    unlockGates: [{ kind: path, pathId: circles, minTier: 5 }, { kind: stat, stat: spirit, min: 25 }]
+    drills:
+      - { id: warding, name: Ward weaving, baseSteps: 6, designTier: 0, stat: spirit }
+    tierGates:
+      3: [{ kind: mentor, npcId: sister_ilse }]
+
+  - id: hourglass
+    name: Path of the Hourglass
+    era: academy
+    category: elite
+    difficulty: legendary
+    lore: >
+      Time-working. Heresy without a Lampfaith licence. It can only be opened under a licensed
+      master's supervision, which in practice means Master Dask at Thornwall.
+    tierStats: { mind: 2, spirit: 2 }
+    unlockGates:
+      - { kind: path, pathId: blade, minTier: 8 }
+      - { kind: path, pathId: circles, minTier: 8 }
+      - { kind: achievement, id: dual_foundations }
+      - { kind: mentor, npcId: oriel_dask }
+      - { kind: age, min: 15 }
+    drills:
+      - { id: stillness, name: Moment stillness, baseSteps: 6, designTier: 0, stat: mind }
+
+# Exams referenced by tier gates. Each sitting is a scheduled event (events.yaml).
+exams:
+  - { id: blade_midterm, name: "Blade midterm practical", stat: body, dc: 16 }
+  - { id: circles_midterm, name: "Circles midterm", stat: mana, dc: 16 }
+
+# Marks: one-time lump of steps plus a small permanent % bonus. If the path is held at a gate,
+# the Mark's steps wait in reserve and are paid when the gate passes (never wasted).
+# Condition kinds:
+#   quality {pathId, quality}
+#   training_days {pathId, drill?, slot?, days, consecutive?}
+#   path_tiers {all: [{pathId, tier}]}   (must list at least one)
+marks:
+  - id: steps_again
+    name: "First Steps, Again"
+    text: "You walked across the room without falling. Your soul notes it as if it had never walked before."
+    condition: { kind: path_tiers, all: [{ pathId: footing, tier: 2 }] }
+    reward: { pathId: footing, steps: 15 }
+  - id: first_sentence
+    name: "A Whole Sentence"
+    text: "You said something true, in this world's words, and were understood."
+    condition: { kind: path_tiers, all: [{ pathId: letters, tier: 2 }] }
+    reward: { pathId: letters, steps: 20 }
+    bonus: { pathId: letters, pct: 0.03 }
+  - id: counted_breath
+    name: "The Count Holds"
+    text: "A hundred breaths without a stray thought. Something under your ribs answered."
+    condition: { kind: quality, pathId: breath, quality: great }
+    reward: { pathId: breath, steps: 20 }
+    bonus: { pathId: breath, pct: 0.03 }
+  - id: dawn_habit
+    name: "Dawn Habit"
+    text: "Fourteen mornings on your feet at the Matin bell before anyone asked you to be."
+    condition: { kind: training_days, pathId: footing, slot: morning, days: 14 }
+    reward: { pathId: footing, steps: 40 }
+    bonus: { pathId: footing, pct: 0.05 }
+  - id: keepers_hands
+    name: "Keeper's Hands"
+    text: "Seven days in the bell tower. Your father stopped checking your work."
+    condition: { kind: training_days, pathId: bellcraft, days: 7 }
+    reward: { pathId: bellcraft, steps: 25 }
+    bonus: { pathId: bellcraft, pct: 0.03 }
+  - id: first_light
+    name: "First Light"
+    text: "Your first Circle glowed on the first try."
+    condition: { kind: quality, pathId: circles, quality: perfect }
+    reward: { pathId: circles, steps: 40 }
+    bonus: { pathId: circles, pct: 0.03 }
+  - id: iron_routine
+    name: "Iron Routine"
+    text: "Seven days in a row of forms. Not sparring, not skipping: forms."
+    condition: { kind: training_days, pathId: blade, drill: forms, days: 7, consecutive: true }
+    reward: { pathId: blade, steps: 60 }
+    bonus: { pathId: blade, pct: 0.05 }
+  - id: dual_foundations
+    name: "Dual Foundations"
+    text: "Blade and Circle, both past the midterm threshold. Few souls carry two worn paths this far."
+    condition: { kind: path_tiers, all: [{ pathId: blade, tier: 6 }, { pathId: circles, tier: 6 }] }
+
+# Growing up. Applied at each Ringing Day birthday. The earned part rewards a year of real practice,
+# so a child who never runs grows, but slower.
+maturation:
+  fromAge: 5
+  toAge: 17
+  perYear: { body: 1, mana: 1, mind: 0.5, spirit: 0.5, presence: 0.5 }
+  earned:
+    - { pathIds: [footing, blade], days: 40, bonus: { body: 1 } }
+    - { pathIds: [breath, circles], days: 40, bonus: { mana: 1 } }
+    - { pathIds: [letters], days: 40, bonus: { mind: 0.5, presence: 0.5 } }

@@ -1,0 +1,125 @@
+# airpg world bible: core canon. Read-only to the narrator (DESIGN.md §4).
+# Original setting. Inspired in structure by Gifted (slow, earned paths; a reincarnated child)
+# and Lumencia Academy (academy of arms and arts, status header), with no names or text copied.
+id: bellreach
+name: The Bellreach
+canon_version: 1
+tagline: "Every hour is rung. Some souls arrive between the bells."
+
+premise: >
+  Three hundred years ago the sorcerer-kings of Sareth tried to stop time and rule forever.
+  The working broke, and their empire became the Hollow: a southern waste where hours run
+  wrong and unmade things walk. The surviving lands learned to hang bells everywhere, as
+  Sollen had hung its Great Bell centuries before. Rung on the hour
+  by sworn keepers, the bells hold time steady against the Hollow's drift. Today three
+  nations share the lake country north of the waste, and their children study side by side
+  at Thornwall, an academy of arms and arts built inside the fortress where their last war
+  ended. You are one of the rare souls that arrive between the bells: you died somewhere
+  else and were born again in a frontier village. Your old life stayed under a fog until a
+  fever at four burned it away. Now you have an adult's memories, a clear view of your own
+  soul's Tally, and something the Hollow and the Church both want.
+
+tone:
+  - "Grounded, slow-burn progression: a child is a child; years pass before power does."
+  - "Cozy frontier slice of life with a cold edge: the Hollow is always just south."
+  - "Political and personal stakes over spectacle. Magic doesn't solve every problem."
+  - "People have lives without the player; most of them aren't thinking about you."
+content_notes:
+  romance: "Only between adults (18+). Thornwall enrols at 15 for three years, so childhood and academy bonds are platonic: friendship, rivalry, family. Romance can only begin after graduation."
+  romance_min_age: 18   # hard gate in the engine (romanceAllowed); the loader rejects anything lower or non-integer
+  hollow_time: "Time inside the Hollow runs wrong for the people there, but the engine clock is global: nobody ages, trains or reaches a birthday faster by going in."
+  violence: "Frontier danger is real but rarely gory on screen."
+
+# --- Time -----------------------------------------------------------------------------
+# The engine clock has 3 slots/day, 7-day weeks, 12-week terms, 3 terms/year.
+# In this world those terms ARE the seasons, and the academy year follows them.
+calendar:
+  era: "AR"
+  era_name: "After Ringing"
+  era_note: "Years counted from the hanging of the Great Bell of Sollen at the end of the Long Dusk."
+  epoch_year: 1188          # in-world year at engine clock year 1 (the opening year)
+  age_reckoning: "Everyone gains a year at Ringing Day (New Year), not on their birth date."
+  seasons:                  # engine term 1..3
+    - { name: Seedtide,  note: "Thaw, planting, the Spring Census. Academy term 1." }
+    - { name: Suntide,   note: "Long days, the Midsun Fair, Hollow beasts are slowest. Academy term 2." }
+    - { name: Frosttide, note: "Harvest, then snow. Long Night ends the year. Academy term 3." }
+  weekdays:                 # engine day 0..6
+    - { name: Firstbell,  note: "Markets open, courts sit." }
+    - { name: Ironday,    note: "Smithing and drill day in the Marches." }
+    - { name: Millday,    note: "Grinding and washing day." }
+    - { name: Lampday,    note: "Shrines hold evening lessons." }
+    - { name: Marketday,  note: "Village markets; travellers arrive." }
+    - { name: Hearthday,  note: "Family day; half work." }
+    - { name: Stillday,   note: "Rest. Only the bells work." }
+  slots:                    # engine slot 0..2
+    - { name: morning,   bell: "Matin bell" }
+    - { name: afternoon, bell: "Noon bell" }
+    - { name: evening,   bell: "Vesper bell" }
+  festivals:
+    - { id: ringing_day, name: Ringing Day, at: { term: 1, week: 1, day: 0 }, note: "New Year. Every bell rings at once; everyone turns a year older." }
+    - { id: spring_census, name: The Spring Census, at: { term: 1, week: 3, day: 3 }, note: "Lampfaith sisters count every child under twelve and read their Tally with a glass. Older children may serve as clerks." }
+    - { id: midsun_fair, name: Midsun Fair, at: { term: 2, week: 6, day: 4 }, note: "Fairs, contests, merit trials in county towns." }
+    - { id: harvest_home, name: Harvest Home, at: { term: 3, week: 4, day: 5 }, note: "Feast; debts settled." }
+    - { id: long_night, name: The Long Night, at: { term: 3, week: 12, day: 6 }, note: "Remembrance of the Sundering. Bells ring all night; nobody sleeps alone." }
+
+# --- Magic: how the world explains the engine's path rules ---------------------------
+magic:
+  summary: >
+    Every living soul keeps a Tally: a record of what it has truly practised. Practice etches
+    steps along a path; enough steps carry you over a threshold into a new tier. Most people
+    only feel their Tally as instinct ("my hands know this now"). Trained readers can see
+    another's Tally through a Tally glass, by touch. Nobody can write to it but the soul itself.
+  concepts:
+    - { term: Wellspring, engine: "stat mana", text: "The soul's inner reserve of power. Grows with breathwork and Circles." }
+    - { term: Anchor, engine: "stat spirit", text: "How firmly the soul is moored in its hour. Resists the Hollow; drives wards." }
+    - { term: Tally, engine: "character sheet", text: "The soul's record of paths, steps and Marks. Visible by glass, or to the Unmoored, by default." }
+    - { term: Path, engine: "PathDef", text: "A discipline the soul can etch. Worn paths (common) are easy; narrow ways (rare, legendary) take far more steps." }
+    - { term: Step, engine: "path level", text: "One etched increment of mastery." }
+    - { term: Threshold, engine: "tier breakthrough", text: "A soul can't cross into a new tier on steps alone. It must be ready: body or mind grown enough, a recognised trial passed, a master's witness, or a Mark." }
+    - { term: Witness, engine: "mentor gate", text: "A master who walks the path watches you cross the threshold. Without one, the step slips back. Masters choose whom they witness." }
+    - { term: Mark, engine: "achievement", text: "A moment the soul itself finds remarkable. It etches many steps at once and leaves a small permanent ease on that path." }
+    - { term: Dulling, engine: "repeat decay and challenge multiplier", text: "The soul learns from strain and novelty. Rote repetition and drills far below you etch little." }
+    - { term: Fullness, engine: "mastery tax", text: "A soul with many steps etches new ones more slowly." }
+  rules_in_world:
+    - "You can't declare a path. A path opens only when the soul already holds the steps it rests on."
+    - "Talent quickens every path a little; it is opened by remarkable early growth, never by birth."
+    - "Children's bodies set hard limits. Thresholds of bodily paths wait for age."
+    - "Anyone can read your Tally with a glass and your consent, or by force. Hiding what you are is a real problem."
+  traditions:
+    - { id: blade, name: "The Blade", note: "Arvennish knightly forms, refined in the Marches. Worn path." }
+    - { id: circles, name: "The Circles", note: "Sarethi in origin: rings of intent etched into the Wellspring, one per tier. Scholars rebuilt them after the Sundering from fragments. Uncommon." }
+    - { id: wards, name: "The Wards", note: "Kept by the Order of the Lamp. Boundary stones, bell-wards, shields. Rare." }
+    - { id: hourglass, name: "The Hourglass", note: "Time-working. Last openly walked by the sorcerer-kings. Study is licensed by the Lampfaith to a handful of sworn scholars; practice without licence is heresy. Legendary." }
+  unmoored:
+    text: >
+      A soul that died in another world and was born again here. The Unmoored keep fragments
+      or all of a past life, see their own Tally plainly without a glass, and carry a natural
+      leaning toward the Hourglass. Read through a glass, their Tally shows a faint second line
+      beneath the first, like an echo. (The leaning is flavour for now: the engine gives the
+      Unmoored no extra speed on the Hourglass, only the information advantage of the clear Tally.) The Lampfaith teaches that Unmoored souls slipped
+      between the bells; the Quiet Choir teaches that they are the reason the Sundering happened
+      and must be found and kept silent. The Last Court of Sareth believes an Unmoored soul
+      is the key that would finish the old working.
+    public_knowledge: "Folk tale and sermon. Most people think the Unmoored are a story."
+
+# --- Fixed power scale (DESIGN.md §3): published so growth means something -------------
+power_scale:
+  note: "Engine path levels 1-30 cover academy life. Higher tiers exist in the world but not yet in the engine."
+  blade:
+    - { tier: Novice,      levels: "1-10",  who: "village militia, most first-years" }
+    - { tier: Adept,       levels: "11-20", who: "a knight in good standing, a strong second-year" }
+    - { tier: Expert,      levels: "21-30", who: "a strong graduate, a Marchwarden sergeant" }
+    - { tier: Master,      levels: "31-50", who: "knight-captains, Instructor Varen" }
+    - { tier: Grandmaster, levels: "51+",   who: "perhaps a dozen living" }
+  circles:
+    - { tier: First Circle,   levels: "1-10" }
+    - { tier: Second Circle,  levels: "11-20" }
+    - { tier: Third Circle,   levels: "21-30", who: "a strong graduate" }
+    - { tier: Fourth to Fifth Circle, levels: "31-50", who: "court mages, most Thornwall faculty" }
+    - { tier: Sixth Circle,   levels: "51-60", who: "Provost Kest" }
+    - { tier: Seventh Circle, levels: "61+",   who: "three living archmages" }
+  apex_figures:
+    - { npc: provost_kest, note: "Sixth Circle, the strongest mage most students will ever meet." }
+    - { name: "Archmage Selwyn Orrance", note: "Seventh Circle, Crown Mage of Arvenne, very old." }
+    - { name: "Grandmaster Brannoc Hale", note: "Blade Grandmaster, Lord Marshal of the Marchwardens." }
+    - { name: "The Weeping Abbess", note: "Ward-mistress who sealed the Grey Winter breach; nobody knows her rank." }

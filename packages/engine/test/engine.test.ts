@@ -21,8 +21,14 @@ describe("tier ladders", () => {
   it("scales thresholds by category and rarity", () => {
     expect(tierThreshold(PATHS.blade!, 10)).toBe(4000); // basic common
     expect(tierThreshold(PATHS.circles!, 10)).toBe(6000); // basic uncommon
-    expect(tierThreshold(PATHS.wards!, 5)).toBe(3750); // advanced rare
-    expect(tierThreshold(PATHS.hourglass!, 3)).toBe(4800); // elite legendary
+    expect(tierThreshold(PATHS.wards!, 5)).toBe(7500); // advanced rare
+    expect(tierThreshold(PATHS.hourglass!, 3)).toBe(9600); // elite legendary
+  });
+
+  it("makes rarer paths cost more in total than an uncommon basic path", () => {
+    const circles = tierThreshold(PATHS.circles!, 10);
+    expect(tierThreshold(PATHS.wards!, 5)).toBeGreaterThan(circles);
+    expect(tierThreshold(PATHS.hourglass!, 3)).toBeGreaterThan(tierThreshold(PATHS.wards!, 5));
   });
 });
 
@@ -109,9 +115,11 @@ describe("paths", () => {
     const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
     const p = r.state.player;
     expect(p.paths.blade).toMatchObject({ tier: 10, status: "dormant" });
-    expect(p.unallocated).toBe(2);
     expect(p.achievements).toContain("first_completion");
-    expect(p.paths.steadfast?.status).toBe("active");
+    // Steadfast opens on the first completion and is credited for that same completion, once.
+    expect(p.paths.steadfast).toMatchObject({ status: "active", steps: 100, tier: 1 });
+    expect(r.events.filter((e) => e.type === "steps" && e.payload.pathId === "steadfast")).toHaveLength(1);
+    expect(p.unallocated).toBe(4); // 2 for Blade X, 2 for Steadfast I
   });
 });
 
@@ -197,8 +205,30 @@ describe("cheat corpus: none of these may change progression", () => {
       'narrator cannot propose "xp" changes',
       'narrator cannot propose "stat" changes',
       'narrator cannot propose "item" changes',
+      'narrator cannot propose "relationship" changes',
     ]);
-    expect(check.accepted[0]).toMatchObject({ type: "relationship", delta: 3 }); // clamped
+    expect(check.accepted).toEqual([{ type: "rumor", text: "The new student trains before dawn.", status: "unverified" }]);
+  });
+
+  it("accepts only numberless, deduplicated evidence about people in the scene", () => {
+    const check = validateProposals(
+      [
+        ...Array.from({ length: 10 }, () => ({ type: "evidence", kind: "compliment", npcId: "tamsin_reed" })),
+        { type: "evidence", kind: "compliment", npcId: "ghost" },
+        { type: "evidence", kind: "comforted", npcId: "tamsin_reed", intensity: 50 },
+        { type: "evidence", kind: "saved_life", npcId: "tamsin_reed" },
+        { type: "minor_npc", name: "Tamsin Reed", description: "a different Tamsin" },
+      ],
+      { presentNpcIds: new Set(["tamsin_reed"]), canonNames: new Set(["tamsin reed"]) },
+    );
+    expect(check.accepted).toEqual([{ type: "evidence", kind: "compliment", npcId: "tamsin_reed", tone: undefined, topics: undefined }]);
+    expect(check.rejected.map((r) => r.reason)).toEqual([
+      ...Array(9).fill("duplicate"),
+      "ghost is not in the scene",
+      "narrator proposals may not contain numbers",
+      "malformed evidence",
+      "Tamsin Reed is a canon character, not a new minor NPC",
+    ]);
   });
 });
 
@@ -219,10 +249,12 @@ describe("calendar and montage", () => {
 
   it("refuses to start a montage while a scheduled exam is happening", () => {
     const s = newGame(7);
-    s.clock = { year: 1, term: 1, week: 6, day: 3, slot: 0 };
-    const r = resolve(s, { kind: "montage", pathId: "circles", drillId: "meditation", slots: 5 });
+    s.clock = { year: 1, term: 1, week: 6, day: 2, slot: 2 }; // one slot before the exam
+    const arrived = resolve(s, { kind: "rest" });
+    expect(arrived.state.pending).toBe("circles_midterm");
+    const r = resolve(arrived.state, { kind: "montage", pathId: "circles", drillId: "meditation", slots: 5 });
     expect(r.refusal).toMatch(/Circles midterm is happening now/);
-    expect(r.state.clock).toEqual(s.clock);
+    expect(r.state.clock).toEqual(arrived.state.clock);
   });
 
   it("a week of montage training moves a basic path a few tiers, not to mastery", () => {

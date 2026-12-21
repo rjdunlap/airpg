@@ -1,0 +1,113 @@
+# Opening: Between the Bells
+
+How a new game starts. Data: [`content/world/opening.yaml`](../../content/world/opening.yaml). World: [`WORLD.md`](WORLD.md).
+
+## The idea
+
+You reincarnate as a young child, the way *Gifted* opens with a reborn soul growing up in a remote frontier home, but in our own world and with our own people. You died somewhere else and were born in **Lowbell** on the Long Night of 1184 AR, the bell-keeper's second child. For four years your old life sat under a fog. On the Long Night you turned four, a fever burned it away. You wake on **Ringing Day 1188** remembering everything, in a body that can barely manage the loft ladder, in a world whose words you only half know, with a clear view of your own soul's Tally that nobody else is supposed to have.
+
+Why start at four instead of at birth? Readers of *Gifted* love the earned growth but the most common complaint is the long infant stretch. Starting at four keeps the "reborn small" feeling (you can't talk properly, can't walk far, can't be taken seriously) while giving the player real choices from turn one. A **cradle start** at age 0 is there for anyone who wants the infancy.
+
+| Start | Age | Clock | Starting paths | Stats (Body/Mana/Mind/Spirit/Presence) |
+|---|---|---|---|---|
+| **Awakening** (default) | 4 | Ringing Day 1188, Matin bell | Footing I, Letters I | 4 / 6 / 22 / 10 / 4 |
+| **Cradle** | 0 | Long Night 1184, Vesper bell | none (memories fogged until the fever at three) | 2 / 4 / 18 / 10 / 1 |
+
+Mind is high because you have an adult's mind; Body and Presence are a small child's; Spirit is low because Unmoored souls are loosely anchored. Every child also grows a little each Ringing Day (more on paths practised 40+ days that year), so academy stat gates are reachable by honest training.
+
+## Character creation
+
+Four questions and one choice:
+
+1. **What do your parents call you?** (Family name is Fenwick unless you change it.)
+2. **Who were you before?** Where, what you did, who you loved.
+3. **How did that life end?** You can leave it blurry.
+4. **Name one thing from that life you'd give anything to see again.** A quiet hook the narrator may echo years later.
+
+The answers become canon facts about you with **no mechanical effect**. The one mechanical choice is a small **knack** from your old life: a permanent +5% step bonus on one childhood path, small enough that it can't snowball:
+
+- *Your body* (sport, labour, dance): Footing
+- *Words* (study, teaching, languages): Letters
+- *Your hands* (building, repair, machines): the Bell
+- *Stillness* (meditation, music, prayer): Breath
+
+## Prologue (read before the first turn)
+
+> There was a life, and then there wasn't.
+>
+> Afterward there was water, and warmth, and a heartbeat that wasn't yours. Then cold, and light, and a sound so huge it shook the bones you didn't know you had: a bell, ringing somewhere above you, ringing and ringing. And then, for the space of one breath, not ringing. A man's voice in the silence, very quiet: "Keeper keep us."
+>
+> The bell went on. So did you.
+>
+> The next years come back to you only in pieces. A woman's scarred hand cupping your head. A girl with a gap in her teeth shouting a word at you over and over until you said it back. Smoke and bread and brass. Stairs that went up forever into the clanging dark. Words that almost made sense and then slid away, as if you were listening through a wall.
+>
+> On the Long Night you turned four, you burned with fever. Your mother held you while the bells rang until dawn, and somewhere in the heat the wall came down. When you woke, you remembered everything. Who you had been. How it ended.
+>
+> And when you looked inward, the way you might look for a word on the tip of your tongue, something looked back: lines of quiet, certain text, as plain as print.
+
+## First scene
+
+`Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR · Fenwick house · Clear and very cold`
+
+> You wake under three blankets in the loft, too hot and too small. Somewhere above the roof Old Tamar is ringing in the new year with every other bell in the Bellreach, and the whole house hums with it.
+>
+> Your sister Bryn is sitting on your feet. "Mam! Pudding's awake! Pudding, you're four now, everyone is a year older, I'm ten, that means I'm in charge of you." She says it in the quick, sing-song speech of the March. You catch "awake", "four", "in charge". The rest goes past like birds.
+>
+> Your mother comes up the ladder favouring her bad leg, the way she always does, and puts a hard, cool palm on your forehead. Her eyes are the grey of the heath in rain. She looks at you a long moment, as if you are someone she half recognises.
+>
+> Inside you, quiet as print, the Tally waits to be read.
+
+Suggested actions: *Read the Tally properly, line by line.* · *Try to say something to Bryn in this world's words.* · *Climb out of bed and try to get down the ladder on your own.*
+
+Narrator notes: show the player their real sheet when they read the Tally (paths, steps, stats as letter grades). Hesper senses the child changed after the fever and won't say so. Oswin is up in the tower and comes down at the Noon bell with honey cake.
+
+## Being four
+
+The narrator has to keep the player inside a child's limits. These are data (`child_limits` in opening.yaml) so the consistency check can enforce them:
+
+- **Speech follows the Letters path.** At *Listening* you have single words and gestures. At *Speaking*, short sentences, and adults start noticing you're oddly articulate. At *Reading*, fluent speech, and your precocity draws real attention. This makes learning the language a real early goal instead of a skipped formality.
+- **Body**: no adult tools or weapons; you can't outrun or overpower adults or older kids until Footing and Body say so. Bodily thresholds wait for birthdays (Footing's first threshold needs age 5).
+- **Freedom grows with age**: house and green in sight of an adult or Bryn until 6; the village and heath up to the stones until 10; Harrowgate with an adult from 14.
+- **Adults** don't believe a small child without proof, and they get *worried*, not impressed, by one who acts too old.
+- **Secrecy**: acting like an adult, knowing things a child couldn't, or describing the Tally in detail is witnessed conduct. It spreads through Maud Tenney's inn and ticks the Unclosed Hour front.
+
+## The first year
+
+The engine schedules these as story beats. Blocking beats stop a training montage, so you can't skip past them.
+
+| When | Beat | What's at stake |
+|---|---|---|
+| Seedtide wk 3 | **The Spring Census** | Sister Ilse reads every child's Tally with her glass. Yours shows a faint second line. What she does depends on how you've behaved for three weeks. |
+| Suntide wk 2 | **The Count's progress** | House Aubrecht's retinue stops in Lowbell. Corisande, four, gets stuck in the millpond. Tamsin laughs. First meeting with two companions and the family that owns your village. |
+| Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Blade instructor), comes to supper. He watches you fall off the fence and get up, and says nothing. |
+| Frosttide wk 12 | **The first Long Night** | Bells all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see it. The Dimming Stones front begins. |
+
+## Growing up (ages 5–15)
+
+| Ages | Chapter | Focus |
+|---|---|---|
+| 4 | Wake | Learn the language, relearn walking, read the Tally, survive the Census unnoticed |
+| 5–6 | The Edge of the World | The Bell opens; Bryn and Tamsin; the stones; first Marks |
+| 7–9 | Shrine School | Breath's threshold opens at 7; Sister Ilse's lessons; the Dimming Stones come to a head; Midsun Fair at 8 (Imogen) |
+| 10–12 | Roaming | The heath, the Wardens' drill yard; Blade can open; Bryn leaves for Greywatch; Rhodri; the Choir census at 12 (Aveline) |
+| 13–14 | Merit | Work, Harrowgate, the merit trial at 14, the Writ fight; Circles opens if you've earned Breath 10 and Letters 10 |
+| 15 | The Causeway | Thornwall's entrance trial, Seedtide 1199. Three academy years (15–17); your class graduates the Ringing Day you turn 18. |
+
+Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year a few authored moments: Hesper teaching you how to fall, Bryn showing you "the edge of the world" at the stones, Tamsin hiding from the rent collector in your bell tower, Sister Ilse asking very quietly whether you can see the stones' light.
+
+## What the engine does today
+
+Working now (`packages/engine`, tests in `test/world.test.ts`):
+
+- `loadWorld("content/world")` reads and cross-checks the whole bible: every place, NPC, faction, schedule, path gate, Mark and beat reference must resolve, or loading fails with a list of errors.
+- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@1` ruleset.
+- `routine` plays a weekly plan for up to 12 weeks through the same per-slot rules as manual play, stopping at blocking events (the Census, reviews, exams); `attend` resolves them. Mentor reviews decline with what's missing, and you can retake them next year. NPCs move on dated years (Bryn to Greywatch in 1194, everyone to Thornwall in 1199).
+- `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
+- The engine ages the player at Ringing Day and logs a `birthday` event.
+- `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Because Thornwall runs from 15 to 17, both childhood and academy relationships are platonic; romance can only begin after graduation. The relationship module must call it before moving attraction or a romance stage.
+- `formatWorldDate` prints the childhood status header; `whereIs(world, npcId, clock)` answers where any Lowbell NPC is from their schedule, with no LLM call.
+
+Not yet:
+
+- **Choices at beats.** Beats block and set flags, and the decisions list in `opening.yaml` names the choices, but resolving a choice's consequences (the Census reading, Bryn's enlistment) still needs the DM layer.
+- **Relationships and front clocks** from COMPANIONS.md and DESIGN §4. The data (values, facets, wants, portents) is in place for them.

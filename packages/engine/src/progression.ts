@@ -13,14 +13,17 @@ export const DIFFICULTY_MULT: Record<Difficulty, number> = {
 /** Cumulative steps needed to reach each tier (index 0 = tier 1), before the difficulty multiplier. */
 export const TIER_LADDERS: Record<PathCategory, readonly number[]> = {
   basic: [10, 25, 50, 100, 200, 400, 800, 1500, 2500, 4000],
-  advanced: [25, 100, 300, 700, 1500],
-  elite: [50, 300, 1200],
+  // Advanced and elite ladders are steep enough that a rare or legendary path always costs
+  // more in total than an uncommon basic one (Astra review: Wards and Hourglass were cheaper than Circles).
+  advanced: [50, 200, 600, 1400, 3000],
+  elite: [100, 600, 2400],
 };
 
 export const MAX_ACTIVE_PATHS = 8;
 export const DAILY_EFFORT = 4;
 export const REPEAT_DECAY = 0.8;
 export const HARD_INJURY_CHANCE = 0.08;
+/** An injury refuses training in exactly this many future slots (the session's own slot doesn't count). */
 export const INJURY_SLOTS = 3;
 
 export function maxTier(path: PathDef): number {
@@ -104,6 +107,15 @@ export function checkGate(c: Character, g: Gate, pathId: string): { ok: boolean;
         ? { ok: true }
         : { ok: false, why: `${g.pathId} must reach tier ${roman(g.minTier)}` };
     }
+    case "age":
+      // Fail closed: an unknown age never passes an age gate.
+      return typeof c.age === "number" && Number.isFinite(c.age) && c.age >= g.min
+        ? { ok: true }
+        : { ok: false, why: `must be at least ${g.min} years old` };
+    case "flag":
+      return c.flags.includes(g.id) ? { ok: true } : { ok: false, why: `needs ${g.id}` };
+    default:
+      return { ok: false, why: `unknown gate ${String((g as { kind?: unknown }).kind)}` };
   }
 }
 

@@ -1,0 +1,94 @@
+npcs:
+  - id: sister_ilse
+    name: Sister Ilse Varrow
+    born: 1150
+    role: "Lamp sister of Lowbell. Keeps the shrine, teaches letters on Lampday, renews the boundary wards. Later a Wards instructor at Thornwall."
+    station: clergy
+    home: lowbell
+    factions: [lampfaith]
+    hook: "A kind, sharp-eyed sister who read your Tally at your first Census, saw a second line under it, and hasn't decided what to do about it."
+    traits: [kind, exacting, devout, curious, keeps her own counsel]
+    voice: "Gentle questions that corner you. Quotes scripture, then a joke about it. Never raises her voice."
+    facets: { warmth: 70, candor: 25, guardedness: 75 }
+    values: { faith: 3, mercy: 3, learning: 2, obedience: 1, deceit: -2 }
+    wants:
+      - { id: keep_stones_lit, text: "Find out why Lowbell's boundary stones are dimming and fix it before winter." }
+    needs:
+      - { id: someone_to_teach, text: "She has no student with the gift for wards; she's afraid the craft dies with her in Lowbell.", status: active }
+    fears: ["That the Choir is right", "That the Choir is wrong and she'll hand them a child anyway"]
+    boundaries: ["Won't lie to her superiors when asked a direct question.", "Won't teach wards to a child who has lied to her."]
+    likes: { topics: [scripture, old ward script, honey cakes, astronomy], gifts: [beeswax candles, a smooth river stone] }
+    secrets:
+      # Conditional: what she writes is decided when the Census beat is attended, not canon in advance.
+      - { id: saw_second_line, text: "At the Census she saw the echo-line under your Tally.", reveal_at: { stage: close_friend },
+          outcomes: { trusted: "She wrote 'glass smudged' in the register.", wary: "She recorded 'irregular reading, recheck at seven' and told no one yet." } }
+      - { id: choir_letter, text: "She has an unanswered letter from the Quiet Choir asking for 'any irregular readings in the March'.", reveal_at: { stage: confidant } }
+    ties:
+      - { npc: oswin_fenwick, kind: friend }
+      - { npc: aveline_marsh, kind: same_church, note: "Will meet her when the Choir tours the March, and will be frightened for both of you." }
+    schedule: sister_ilse
+    moves:
+      - { year: 1199, home: thornwall_chapel, note: "Called to Thornwall to teach Wards the year you enrol. A younger sister takes Lowbell's shrine." }
+    mentor_for: [letters, lamp, wards]
+    mentor_criteria: "Letters: when you can recite the Hours prayer (Letters tier III). Lamp: after a season of service. Wards: never for someone who has lied to her; otherwise at Respected."
+    arc:
+      - { id: ilse_1, when: { event: spring_census_1188 }, beat: "Reads your Tally with the glass. Pauses. Writes something. Smiles too brightly." }
+      - { id: ilse_2, when: { stage: friendly }, beat: "Lets you hold the warding chalk while she renews a stone." }
+      - { id: ilse_3, when: { stage: friend, front: dimming_stones }, beat: "Asks you, very quietly, whether you can see the stones' light when nobody else can." }
+
+  - id: tamsin_reed
+    name: Tamsin Reed
+    born: 1183
+    role: "The miller's middle daughter, a year older than you. Later a scholarship student in Blade at Thornwall."
+    station: commoner
+    home: lowbell
+    romanceable: true
+    hook: "A commoner who can't afford to fail, and won't pretend otherwise."
+    traits: [blunt, guarded, hard-working, dry humour, proud]
+    voice: "Short sentences. Sarcasm as armour. Never says thank you directly; says 'you didn't have to' instead."
+    childhood: "A scabby-kneed five-year-old who fights boys twice her size and shares her bread when she thinks no one's looking."
+    facets: { guardedness: 80, candor: 85, warmth: 35 }
+    values: { hard_work: 3, fairness: 3, family: 2, wealth: 1, tradition: -1, rank: -2 }
+    wants:
+      - { id: earn_commission, text: "Earn a knight's commission so her family never has to worry again." }
+    needs:
+      - { id: mill_debt, text: "The mill owes rent to House Aubrecht's steward; she hears her parents fight about it at night.", status: active, era: childhood }
+      - { id: keep_scholarship, text: "At Thornwall, her Theory grades slip; losing the scholarship ends everything.", status: dormant, era: academy }
+    fears: ["Being pitied", "Being a debt someone collects on"]
+    boundaries: ["Never accepts money or expensive gifts. Will accept a traded mill shift, if it costs you something real (training slots).", "Won't date someone who makes her feel bought."]
+    likes: { topics: [swordwork, home cooking, horses], gifts: [whetstone, sweet buns] }
+    dislikes: { topics: [noble gossip, family wealth] }
+    secrets:
+      - { id: sends_stipend_home, text: "At Thornwall she sends most of her stipend home and skips meals to do it.", reveal_at: { stage: friend }, era: academy }
+    ties:
+      - { npc: bryn_fenwick, kind: friend_and_rival }
+      - { npc: corisande_aubrecht, kind: rival, note: "First met when the Aubrecht retinue came through Lowbell; Corisande called the mill 'quaint'." }
+      - { npc: instructor_varen, kind: mentor_wanted }
+    schedule: tamsin_reed
+    moves:
+      - { year: 1199, home: thornwall_halls, note: "Enters Thornwall at sixteen with your cohort, after a year at the mill saving for the trial fee." }
+    # Relationship stages carry over from childhood: trust earned at eight still counts at sixteen.
+    arc:
+      - { id: tamsin_c1, when: { age: 5 }, beat: "Challenges you to a race to the stones; cheats; admits it." }
+      - { id: tamsin_c2, when: { age: 8, need_active: mill_debt }, beat: "The steward comes for the rent and Tamsin hides in the bell tower." }
+      - { id: tamsin_1, when: { era: academy, stage: acquaintance }, beat: "Catches you training at dawn on the island; grudging respect." }
+      - { id: tamsin_2, when: { era: academy, stage: friendly, need_active: keep_scholarship }, beat: "Admits she's failing Theory, angrily." }
+      - { id: tamsin_3, when: { era: academy, stage: friend, secret: sends_stipend_home }, beat: "You find out about the skipped meals." }
+      - { id: tamsin_4, when: { era: academy, stage: close_friend, want_progress: earn_commission }, beat: "Asks you to be her second at the commission trial." }
+
+  - id: maud_tenney
+    name: Maud Tenney
+    born: 1131
+    role: "Landlady of the Crossed Keys."
+    station: commoner
+    home: lowbell
+    hook: "The oldest woman in Lowbell and its best-informed."
+    traits: [nosy, generous, sharp-tongued]
+    voice: "Calls everyone 'duck'. Answers a question with three pieces of gossip."
+    facets: { sociability: 90, candor: 75 }
+    values: { community: 3, gossip: 2, tradition: 1 }
+    wants: [{ id: hear_everything, text: "Know everything that happens in Lowbell before it happens." }]
+    needs: [{ id: heir, text: "No child to leave the inn to.", status: active }]
+    ties: [{ npc: hesper_fenwick, kind: friend }]
+    schedule: maud_tenney
+    role_in_world: "Rumour hub: facts known to Maud spread to the whole village within two days."

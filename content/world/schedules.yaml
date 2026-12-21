@@ -1,0 +1,43 @@
+# Stardew-style NPC schedules (DESIGN.md §4), answered by code with no LLM call.
+# Lookup order: `days` (weekday name) > `seasons` (season name) > `default`.
+# Each entry maps slot -> location id. Childhood-era schedules for Lowbell.
+schedules:
+  hesper_fenwick:
+    default: { morning: fenwick_house, afternoon: heath, evening: fenwick_house }
+    days:
+      Marketday: { morning: green, afternoon: heath, evening: crossed_keys }
+      Stillday: { morning: lamp_shrine, afternoon: fenwick_house, evening: fenwick_house }
+    seasons:
+      Frosttide: { morning: fenwick_house, afternoon: fenwick_house, evening: fenwick_house }
+
+  oswin_fenwick:
+    default: { morning: bell_tower, afternoon: bell_tower, evening: fenwick_house }
+    days:
+      Lampday: { morning: bell_tower, afternoon: bell_tower, evening: lamp_shrine }
+      Stillday: { morning: lamp_shrine, afternoon: bell_tower, evening: fenwick_house }
+
+  bryn_fenwick:
+    default: { morning: lamp_shrine, afternoon: green, evening: fenwick_house }
+    days:
+      Ironday: { morning: lamp_shrine, afternoon: wardens_post, evening: fenwick_house }
+      Hearthday: { morning: heath, afternoon: boundary_stones, evening: fenwick_house }
+      Stillday: { morning: lamp_shrine, afternoon: heath, evening: fenwick_house }
+
+  sister_ilse:
+    default: { morning: lamp_shrine, afternoon: lamp_shrine, evening: lamp_shrine }
+    days:
+      Millday: { morning: lamp_shrine, afternoon: boundary_stones, evening: lamp_shrine }
+      Marketday: { morning: green, afternoon: lamp_shrine, evening: crossed_keys }
+
+  tamsin_reed:
+    default: { morning: lowe_mill, afternoon: green, evening: reed_farm }
+    days:
+      Lampday: { morning: lowe_mill, afternoon: green, evening: lamp_shrine }
+      Ironday: { morning: lowe_mill, afternoon: wardens_post, evening: reed_farm }
+    seasons:
+      Frosttide: { morning: lowe_mill, afternoon: lowe_mill, evening: reed_farm }
+
+  maud_tenney:
+    default: { morning: crossed_keys, afternoon: crossed_keys, evening: crossed_keys }
+    days:
+      Marketday: { morning: green, afternoon: crossed_keys, evening: crossed_keys }

@@ -4,6 +4,8 @@ A chat RPG set in a magic academy. An AI DM describes the world and asks what yo
 
 Companions, relationships and faction standing: [`docs/COMPANIONS.md`](COMPANIONS.md).
 
+World bible (the Bellreach) and the childhood reincarnation opening: [`docs/world/WORLD.md`](world/WORLD.md), [`docs/world/OPENING.md`](world/OPENING.md), data in [`content/world/`](../content/world/).
+
 Full research with sources: [`reports/AI DM academy RPG design.md`](../reports/AI%20DM%20academy%20RPG%20design.md). Raw notes: [`research_notes/`](../research_notes/).
 
 ## 1. Separation of powers
@@ -83,9 +85,11 @@ Memory is narrative recall only. The engine database is the authority. Order of 
 | Authoritative state (engine-rendered) | 0.5–1k | no |
 | Triggered entity sheets | 1.5–3k | no |
 | Retrieved verbatim snippets + dated facts | 1.5–3k | no |
-| Last 4–8 turns verbatim | 3–6k | no |
+| Last 4–8 turns verbatim | 3–5k | no |
 
-**Dream pass** (async, cheap model, after every session):
+The maximums above sum to 16k (5 + 2 + 1 + 3 + 3 + 5 = 19k was the earlier draft; the review caught it). Assembly fills authoritative state, present characters and unresolved commitments first, then trims retrieved snippets, then recap, and drops snippets that duplicate the recent turns. A test assembles a crowded scene and checks the cap.
+
+**Dream pass** (async, cheap model, after every session). **It has zero mechanical effect.** The dreamer gets a read-only snapshot of the engine state and log and may write only versioned memory drafts, summaries and reports. Dream output never feeds gates, witness lists, social evidence, faction standing or discovery. Closing the chat twice, or never, leaves every engine field identical; all elapsed-time work (schedules, faction turns, portents, relationship decay, promise outcomes) runs inside the engine's per-slot clock, the same for manual play and routines.
 
 1. Archive the raw transcript immutably, chunked by scene with in-game timestamps.
 2. Reconcile against the engine event log: narrated state changes with no engine event become flavor notes, never stats.
@@ -93,11 +97,22 @@ Memory is narrative recall only. The engine database is the authority. Order of 
 4. Merge duplicate entities; retire contradicted facts with `valid_to` instead of deleting.
 5. Per-NPC reflections for L0/L1 NPCs (Generative Agents style: importance-weighted insights citing memories).
 6. Rebuild the "Previously on" summary from canon facts + transcripts, never from the last summary.
-7. Simulate off-screen time: schedules, faction turns, front portents for the elapsed days.
+7. *(Moved to the engine.)* Off-screen time is simulated by the clock as slots pass, never here.
 8. Promote draft lore to canon or discard it; decay trivia priority (never delete).
 9. Validate, write a human-readable dream report, keep it roll-backable.
 
-**Memory tests**: an auto-generated canon quiz (who is dead, where is X, what does NPC Y know) run after each dream pass.
+Jobs are keyed by campaign, branch, session and final event sequence, recovered on startup, and published atomically only against the matching history; a rollback invalidates descendant memories. Retrieval filters by audience, discovery, time and branch **before** search, and extracted facts must cite source turns.
+
+**Memory tests**: an auto-generated canon quiz (who is dead, where is X, what does NPC Y know) run after each dream pass, with abstention required when evidence is absent, and a replay test: running a dream (or a duplicate, failed or malicious one) leaves the engine state, log and RNG position byte-identical.
+
+### Engine contracts added after the Astra review
+
+- **Ruleset binding.** Every campaign stores `ruleset` (for example `bellreach@1`). `resolve` throws if called with different content, so a world save can never fall back to demo gates. `expectedRevision` rejects stale writes.
+- **Strict intents.** Unknown kinds or fields, wrong types and inherited keys are refused without spending time.
+- **Routines and attend.** A `routine` intent plays up to 12 weeks of 21 slots through the exact per-slot transition manual play uses (tested identical, including RNG). Scheduled events fire once; a blocking event sets `pending`, stops the routine, and every action but `attend` is refused until it is resolved. Exams roll d20 + stat/10 against a DC; mentor reviews approve or decline with the missing gates.
+- **Step ladders.** Advanced paths [50, 200, 600, 1400, 3000] and elite [100, 600, 2400] cumulative steps before rarity. Drills above your tier are refused. A Mark earned at a held threshold waits in `reserve` and is paid when the gate opens.
+- **Maturation.** Children gain small yearly stat growth, plus a bonus for 40+ practice days on a path that year, so academy stat gates are reachable by legal play. `test/campaign.test.ts` plays both starts to graduation with routines alone and checks Blade VI, Circles VI and Wards, with the Hourglass still locked.
+- **Evidence proposals.** The narrator may only propose `evidence` (closed kinds, about someone present), `rumor` (unverified) or a `minor_npc` that doesn't reuse a canon name. No proposal carries a number.
 
 ## 6. Tech stack
 
@@ -122,10 +137,10 @@ content/          world bible YAML, paths, NPCs, schedules
 3. `packages/dm`: intent parser → engine → narrator loop in a CLI chat.
 4. Exams and mentors as engine-run scheduled events.
 5. Memory tiers + dream pass + canon quiz.
-6. World bible YAML, NPC schedules, fronts, faction turns.
+6. World bible YAML, NPC schedules, fronts, faction turns. *(Canon, schedules and fronts as data: done, `content/world/`. Next: season-long childhood time-skips, front clocks and faction turns in code.)*
 7. Web UI.
 
 ## Open questions
 
-- Setting details: name of the academy, departments, factions, starting character creation.
+- ~~Setting details: name of the academy, departments, factions, starting character creation.~~ First pass in `docs/world/`.
 - Share of XP from achievements vs training (no published guidance; tune in play).

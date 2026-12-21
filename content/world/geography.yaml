@@ -1,0 +1,94 @@
+# Regions and locations. `parent` builds the place tree. Ids are referenced by NPCs,
+# schedules and the opening; the loader rejects unknown ids.
+regions:
+  - id: lake_country
+    name: The Lake Country
+    text: >
+      Temperate river and lake land north of the Hollow. Lake Thorne sits at its heart, where
+      Arvenne, the Tessaline League and the Holds of Kaer Vael meet.
+
+  - id: arvenne
+    name: Kingdom of Arvenne
+    parent: lake_country
+    nation: arvenne
+    text: "Wheat valleys of the River Ves, west and south of the lake. Bells in every village."
+
+  - id: southern_march
+    name: The Southern March
+    parent: arvenne
+    nation: arvenne
+    text: >
+      Arvenne's frontier against the Hollow: heath, pine ridges and stone farms. Held by the
+      Marchwardens and the lords of House Aubrecht. Bells here are rung more carefully than
+      anywhere else.
+
+  - id: tessaline_coast
+    name: The Tessaline Coast
+    parent: lake_country
+    nation: tessaline
+    text: "Harbour cities, canals and counting houses east of the lake. Richer, newer, louder."
+
+  - id: kaer_vael
+    name: The Holds of Kaer Vael
+    parent: lake_country
+    nation: kaer_vael
+    text: "Mountain holds north of the lake. Cold, proud, old. Rune-carvers and herders."
+
+  - id: the_hollow
+    name: The Hollow
+    text: >
+      The ruin of the Sarethi empire, south of the March. Time runs wrong there: a day inside
+      can be an hour or a week outside. Grey dust, still rivers, cities frozen mid-collapse.
+      Unmade things (hollowkin) walk out of it, worst in Frosttide.
+
+locations:
+  # --- Lowbell: the opening village --------------------------------------------------------
+  - id: lowbell
+    name: Lowbell
+    region: southern_march
+    kind: village
+    text: >
+      A frontier village of about two hundred souls, a day's ride north of the Hollow's edge.
+      Grey stone houses with turf roofs, a mill on the Lowe brook, sheep on the heath, and a
+      squat bell tower that is older than the village. Nine boundary stones ring the fields;
+      the Lamp sister renews their wards each season.
+    public_facts:
+      - "The bell tower's bell is called Old Tamar and has never cracked."
+      - "The Grey Winter of 1178 AR reached the boundary stones and stopped there."
+  - { id: fenwick_house, name: The Fenwick house, parent: lowbell, kind: home, text: "Two rooms and a loft under the bell tower's shadow. Smells of oil, brass filings and bread. The family has kept the bell for four generations." }
+  - { id: bell_tower, name: The bell tower, parent: lowbell, kind: landmark, text: "Spiral stair, clockwork room, the bell Old Tamar. A child is not allowed up alone." }
+  - { id: lamp_shrine, name: The Lamp shrine, parent: lowbell, kind: shrine, text: "A one-room shrine with an ever-burning lamp, benches, a slate board for lessons on Lampday evenings." }
+  - { id: green, name: The village green, parent: lowbell, kind: outdoors, text: "Grass, a well, the market cross. Children everywhere." }
+  - { id: lowe_mill, name: Lowe mill, parent: lowbell, kind: work, text: "The Reed family's mill on the brook. Flour dust, a water wheel, a dog called Pell." }
+  - { id: reed_farm, name: Reed farm, parent: lowbell, kind: home, text: "Behind the mill: a crowded farmhouse with five children and never enough of anything." }
+  - { id: heath, name: The heath, parent: lowbell, kind: outdoors, text: "Heather and gorse south of the fields, out to the boundary stones. Children may go as far as the stones and no further." }
+  - { id: boundary_stones, name: The boundary stones, parent: lowbell, kind: landmark, text: "Nine standing stones carved with ward script that glows faintly blue at dusk. Beyond them, the moor runs south toward the Hollow." }
+  - { id: wardens_post, name: The Wardens' post, parent: lowbell, kind: military, text: "A watchtower and barracks for a squad of six Marchwardens on rotation." }
+  - { id: tannery_lane, name: Tannery Lane, parent: lowbell, kind: street, text: "The poorer end of the village, downwind." }
+  - { id: crossed_keys, name: The Crossed Keys, parent: lowbell, kind: inn, text: "The only inn. Travellers, gossip, a fire, a landlady who hears everything." }
+
+  # --- Elsewhere in the March -----------------------------------------------------------
+  - { id: harrowgate, name: Harrowgate, region: southern_march, kind: town, text: "The county town, two days north. House Aubrecht's keep, the county census office, the Midsun Fair and the March merit trials." }
+  - { id: aubrecht_keep, name: Aubrecht Keep, parent: harrowgate, kind: castle, text: "Seat of the Counts of the March. Black stone, banners of a silver hound on red." }
+  - { id: greywatch, name: Greywatch, region: southern_march, kind: fortress, text: "Marchwarden headquarters on the Hollow's edge, where the Grey Winter was turned." }
+
+  # --- Capitals and the academy ------------------------------------------------------------
+  - { id: sollen, name: Sollen, region: arvenne, kind: city, text: "Capital of Arvenne on the River Ves. The Great Bell, the royal palace, the Lampfaith cathedral of the Hours." }
+  - { id: cathedral_hours, name: The Cathedral of the Hours, parent: sollen, kind: shrine, text: "Seat of the Hierarch. Beneath it, the Quiet Choir keeps its cloister." }
+  - { id: varossa, name: Varossa, region: tessaline_coast, kind: city, text: "Largest city of the Tessaline League: canals, banks, the Exchange, the Saltash counting house." }
+  - { id: kaer_dun, name: Kaer Dun, region: kaer_vael, kind: city, text: "Moot-seat of the Holds, carved into a cliff above a glacier lake." }
+
+  - id: thornwall
+    name: Thornwall Academy
+    region: lake_country
+    kind: academy
+    text: >
+      An island fortress in Lake Thorne, reached by a single causeway. Built as a war fortress,
+      turned into a school by treaty. Its walls are still thorned with old iron spikes, which
+      the students decorate on festival days.
+  - { id: thornwall_gate, name: The Causeway Gate, parent: thornwall, kind: landmark, text: "Where entrance trials are held each Seedtide." }
+  - { id: thornwall_yard, name: The Training Yard, parent: thornwall, kind: training, text: "Sand yard, pells, the dueling ring." }
+  - { id: thornwall_spire, name: The Circle Spire, parent: thornwall, kind: training, text: "Tower of the Arts: meditation cells, glyph halls, the observatory." }
+  - { id: thornwall_chapel, name: The Lamp Chapel, parent: thornwall, kind: shrine, text: "Wards are taught here. The academy's bell hangs above it." }
+  - { id: thornwall_library, name: The Concord Library, parent: thornwall, kind: study, text: "Three nations' books under one roof. A locked lower stack holds Sarethi fragments." }
+  - { id: thornwall_halls, name: The Student Halls, parent: thornwall, kind: home, text: "Three halls, one per nation by tradition, though students are mixed by year since the Writ." }

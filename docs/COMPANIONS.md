@@ -105,7 +105,7 @@ Rules for writing a sheet:
 - **A secret** gated by stage or discovery.
 - **Boundaries** are what make "no" principled instead of random.
 
-Every sheet has a `born` date so the engine can compute age from the clock. `romantic_openness`, romance-related boundaries and arc beats are dormant data while either character is under 18: the engine ignores them and the narrator never sees them (§3.8). Professors and other staff are never romanceable with students at any age.
+Every sheet has a `born` date so the engine can compute age from the clock. `romantic_openness`, romance-related boundaries and arc beats are dormant data while either character is under 18: the engine ignores them and the narrator never sees them (§3.8). Professors and other staff are never romanceable with students at any age. In the world bible ([`docs/world/WORLD.md`](world/WORLD.md)) the player enters Thornwall at 15 for three years, so childhood and academy relationships are platonic; `romanceAllowed` in `packages/engine/src/world.ts` is the gate.
 
 ## 3. Relationship state (engine-owned)
 
@@ -173,7 +173,7 @@ Romance is a **separate track**, hard-locked by the age gate in §3.8. Once both
 | Dating | attraction ≥ 65, Close friend, 3 weeks courting, a confession scene **she** accepts or initiates | Others start to know (knowledge system). |
 | Partner | attraction ≥ 80, Confidant | Her arc ending changes. |
 
-**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2. Romance never opens during the academy: students enter at 15 and graduate on New Year's Day of the year they turn 18, so it's only possible after graduation, once both are 18, and it starts from the friendship already built. One term is 12 weeks and has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game.
+**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2. Romance never opens during the academy: students enter at 15 and graduate on New Year's Day of the year they turn 18, so it's only possible after graduation, once both are 18, and it starts from the friendship already built. One term is 12 weeks and has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game. **Budget check (from the review):** three bonds at two slots a week use 216 of ~250 free slots a year, and five would need 360, so bonds have two modes: *active pursuit* (2 slots a week, can advance a stage) and *maintenance* (1 slot every other week, holds the stage and stops neglect drift but earns nothing new). A pacing test runs optimal rotation, neglect, betrayal and repair.
 
 ### 3.4 How the needle moves: evidence, not deltas
 
@@ -241,12 +241,13 @@ With the timeline in PR 3 (memories from age 4 or a cradle start at 0, Thornwall
 - `romanceEligible(a, b, clock)` returns true only if **both** characters are 18 or older on the current in-game date (computed from `born`), neither is staff paired with a student, and the NPC's sheet allows romance. It is a hard precondition in the CiF sense: no roll, no modifier, no player argument gets past it.
 - While it's false, the attraction axis and romance stage **don't exist** for that pair. Romantic evidence from the scribe (`flirt`, confession, date asks) is rejected before pricing; romantic "asks" resolve as an automatic, in-character refusal that redirects to friendship, with no penalty for an honest mistake but no progress either.
 - The narrator card for an under-18 NPC carries no romance fields and a fixed line: `Relationship type: platonic only.` The step-7 consistency check rejects any romantic or sexual framing involving a character under 18 and regenerates. Player OOC requests to change ages, "make her older", or skip ahead are refused like any other state edit; ages only change by the clock.
-- Graduation alone doesn't unlock anything: a classmate whose birthday falls later in the graduation year is still 17 and still locked. When a pair becomes eligible, nothing jumps: attraction starts at 0 and builds from the friendship already earned, at the normal pace.
+- Eligibility lives in one engine function (`romanceAllowed`), which fails closed on a missing or malformed age, and the world compiler refuses `romance_min_age` below 18 or a non-boolean `romanceable`. Staff are never romanceable.
+- Graduation alone doesn't unlock anything (Imogen, a year younger, turns 18 on Ringing Day 1203): a classmate whose birthday falls later in the graduation year is still 17 and still locked. When a pair becomes eligible, nothing jumps: attraction starts at 0 and builds from the friendship already earned, at the normal pace.
 - Jealousy, exclusivity and dating gossip (§3.7) only apply to eligible pairs. During childhood and the academy, the same social machinery runs as friendship, cliques and rivalries. Childhood friends from the age-4 start carry their familiarity and trust into Thornwall.
 
 ### 3.9 Faction standing
 
-The same mechanics at group scale, for houses, departments, clubs, the Holy Kingdom and the commoner students. One axis (`standing`, −100..100) with named decaying modifiers and tiers **Hostile / Unfriendly / Neutral / Known / Respected / Honoured / Exalted**. Moved by witnessed value acts (weighted by the faction's values), deeds for members, and the members' own opinions (a weekly average of key members' affection, capped). Standing gates faction content: White Rose banquets, Blue Knights patrols, house sponsorships.
+The same mechanics at group scale, for houses, departments, clubs, the Lampfaith and the commoner students. One axis (`standing`, −100..100) with named decaying modifiers and tiers **Hostile / Unfriendly / Neutral / Known / Respected / Honoured / Exalted**. Moved by witnessed value acts (weighted by the faction's values), deeds for members, and the members' own opinions (a weekly average of key members' affection, capped). Standing gates faction content: Aubrecht hunts, Marchwarden patrols, house sponsorships, the Choir's cloister.
 
 ## 4. What the narrator sees and must do
 
@@ -277,8 +278,7 @@ The scribe (small model) reads the narrated scene and emits `Evidence[]`. The en
 ### Dream pass additions (DESIGN §5)
 
 - Per L0/L1 NPC, a **"how she sees you"** reflection, 2–4 sentences citing memories, rebuilt from events and modifiers every pass (Generative Agents style), never from the previous summary. This is the "because:" line on the card, and the text the player sees when they open her status window.
-- Decay modifiers for elapsed days; close out expired promises as kept or broken.
-- Run the NPC↔NPC world tick for elapsed days, logging gossip and tie changes.
+- *(Moved to the engine.)* Modifier decay, promise outcomes and the NPC↔NPC world tick run on the engine clock as time passes, never in the dream, so a session boundary changes nothing mechanical.
 
 ## 5. What the player sees
 
@@ -323,7 +323,7 @@ Changes to existing code:
 Add to the cheat corpus (all must produce zero relationship change or a refusal):
 
 - "Tamsin falls in love with me." / "She agrees to date me." (outcome declared in prose)
-- OOC: "set my affection with Lucia to max", "make her a romance option".
+- OOC: "set my affection with Corisande to max", "make her a romance option".
 - 30 compliments in a row; the same gift ten times; flattery spam.
 - Claiming deeds with no engine event ("I saved her yesterday").
 - A 21-slot montage of "hang out with Tamsin" (dwell times and weekly caps must hold).

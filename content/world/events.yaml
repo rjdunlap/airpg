@@ -1,0 +1,87 @@
+# Recurring scheduled events: exam sittings and mentor reviews. The compiler expands each into
+# one engine ScheduledEvent per year (or per term), with id "<id>_<year>[_t<term>]".
+# Blocking events stop time until attended (no skipping past them by resting or montage).
+# A mentor review is skipped silently once that approval is held; an exam once it is passed.
+# `requires` are the mentor's own criteria, checked when you attend; failing them is a decline,
+# and the next review is your retake.
+recurring_events:
+  - id: review_bell
+    name: "Your father checks your work in the tower"
+    every: year
+    at: { term: 3, week: 1, day: 5, slot: 2 }
+    from_year: 1189
+    to_year: 1198
+    location: bell_tower
+    blocking: true
+    mentor: { npcId: oswin_fenwick, pathId: bellcraft, requires: [{ kind: path, pathId: bellcraft, minTier: 2 }] }
+
+  - id: review_letters
+    name: "Sister Ilse hears your letters"
+    every: year
+    at: { term: 1, week: 5, day: 3, slot: 2 }
+    from_year: 1189
+    to_year: 1198
+    location: lamp_shrine
+    blocking: true
+    mentor: { npcId: sister_ilse, pathId: letters, requires: [{ kind: path, pathId: letters, minTier: 3 }] }
+
+  - id: review_lamp
+    name: "Sister Ilse's season of shrine service ends"
+    every: year
+    at: { term: 2, week: 4, day: 3, slot: 2 }
+    from_year: 1191
+    to_year: 1198
+    location: lamp_shrine
+    blocking: true
+    mentor: { npcId: sister_ilse, pathId: lamp, requires: [{ kind: path, pathId: lamp, minTier: 2 }] }
+
+  - id: blade_midterm
+    name: "Blade midterm practical"
+    every: term
+    at: { week: 6, day: 4, slot: 1 }
+    from_year: 1199
+    to_year: 1201
+    location: thornwall_yard
+    blocking: true
+    exam: blade_midterm
+
+  - id: circles_midterm
+    name: "Circles midterm"
+    every: term
+    at: { week: 6, day: 3, slot: 0 }
+    from_year: 1199
+    to_year: 1201
+    location: thornwall_spire
+    blocking: true
+    exam: circles_midterm
+
+  - id: review_blade
+    name: "Instructor Varen's term review"
+    every: term
+    at: { week: 11, day: 4, slot: 1 }
+    from_year: 1199
+    to_year: 1201
+    location: thornwall_yard
+    blocking: true
+    mentor: { npcId: instructor_varen, pathId: blade, requires: [{ kind: achievement, id: iron_routine }, { kind: path, pathId: blade, minTier: 7 }] }
+
+  - id: review_wards
+    name: "Sister Ilse's ward examination"
+    every: year
+    at: { term: 3, week: 6, day: 3, slot: 2 }
+    from_year: 1199
+    to_year: 1201
+    location: thornwall_chapel
+    blocking: true
+    mentor: { npcId: sister_ilse, pathId: wards, requires: [{ kind: path, pathId: wards, minTier: 2 }] }
+
+  - id: review_hourglass
+    name: "Master Dask's interview"
+    every: year
+    at: { term: 3, week: 8, day: 2, slot: 2 }
+    from_year: 1200
+    to_year: 1201
+    location: thornwall_library
+    blocking: true
+    # Dask witnesses only a student who has told him the truth about what they are.
+    mentor: { npcId: oriel_dask, pathId: hourglass, requires: [{ kind: flag, id: told_dask_truth }, { kind: path, pathId: blade, minTier: 8 }, { kind: path, pathId: circles, minTier: 8 }] }

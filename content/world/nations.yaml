@@ -1,0 +1,42 @@
+nations:
+  - id: arvenne
+    name: Kingdom of Arvenne
+    capital: sollen
+    government: "Monarchy bound by a Council of Great Houses."
+    ruler: "King Aldemar III, sixty-eight, childless; his heir is his grand-nephew, still a boy."
+    culture: >
+      Old, devout and hierarchical. Bells in every village, a knight in every county, a Lamp
+      sister in every shrine. Commoners rarely rise, but the Writ of Merit (1172 AR) lets any
+      child who passes the county merit trial sit Thornwall's entrance.
+    values: { tradition: 2, faith: 2, duty: 2, rank: 1, merit: 0 }
+    tensions:
+      - "Great Houses resent the Writ of Merit; the Crown needs it to fill the Marchwardens."
+      - "The March feels forgotten by Sollen; Sollen thinks the March exaggerates the Hollow."
+    faith: lampfaith
+    names: { given: [Aldric, Oswin, Tobin, Halvard, Hesper, Maud, Isolde, Edda, Corisande, Bryn], family: [Fenwick, Reed, Aubrecht, Castellane, Thale, Varen, Marsh] }
+
+  - id: tessaline
+    name: The Tessaline League
+    capital: varossa
+    government: "A league of seven harbour cities ruled by an elected Doge and the Exchange."
+    culture: >
+      Mercantile, secular in practice, fond of contracts and clever children. Magic is a trade
+      here: guild mages, licensed and paid. Banks fund half the wars they deplore.
+    values: { wealth: 2, cleverness: 2, freedom: 1, tradition: -1, faith: -1 }
+    tensions:
+      - "Holds Arvenne's war debts from the Lakeside War; the interest is a quiet leash."
+      - "Wants open trade through the Hollow's coast; Arvenne forbids it."
+    names: { given: [Imogen, Lucan, Ottavia, Marius, Severine, Dario], family: [Saltash, Brask, Vanteri, Morrow] }
+
+  - id: kaer_vael
+    name: The Holds of Kaer Vael
+    capital: kaer_dun
+    government: "Twelve clan holds; a Moot of hold-chiefs elects a War-Speaker in crisis."
+    culture: >
+      Mountain clans with long memories, oath-songs and rune-carving (a sister tradition to
+      Wards). They fought both neighbours in the Lakeside War. Sending heirs to Thornwall is
+      both an honour and, everyone remembers, how the treaty kept them honest.
+    values: { honour: 3, kin: 2, courage: 2, wealth: -1, rank: -1 }
+    tensions:
+      - "Hold-chiefs split between trading with the League and keeping the old ways."
+    names: { given: [Rhodri, Sigrun, Haldor, Eira, Torvald], family: [Iskarsson, Iskarsdottir, Brannsson] }

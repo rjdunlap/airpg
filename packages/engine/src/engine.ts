@@ -1,8 +1,8 @@
-// The turn resolver: validate -> resolve -> commit. Pure function of (state, intent).
+// The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
-import { advance, compare } from "./calendar.js";
-import { ACHIEVEMENTS, PATHS } from "./content.js";
+import { advance, compare, toSlotIndex } from "./calendar.js";
+import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
   checkGates,
   DAILY_EFFORT,
@@ -16,9 +16,24 @@ import {
   tierThreshold,
 } from "./progression.js";
 import { draw, rollDie } from "./rng.js";
-import { STAT_IDS, type Character, type Clock, type GameEvent, type GameState, type Intent, type PathDef, type StatId, type TurnResult } from "./types.js";
+import {
+  DAY_SLOTS,
+  STAT_IDS,
+  type Character,
+  type Clock,
+  type GameEvent,
+  type GameState,
+  type Intent,
+  type PathDef,
+  type PathProgress,
+  type RoutineSlot,
+  type StatId,
+  type TurnResult,
+} from "./types.js";
 
 export const MAX_MONTAGE_SLOTS = 21; // one week
+export const MAX_ROUTINE_WEEKS = 12; // one season
+export const MAX_FREE_TEXT = 280;
 
 export function newGame(seed: number, name = "Student"): GameState {
   const player: Character = {
@@ -37,8 +52,11 @@ export function newGame(seed: number, name = "Student"): GameState {
     mentorApprovals: [],
     effort: DAILY_EFFORT,
     injuredSlots: 0,
+    flags: [],
   };
   return {
+    ruleset: DEMO_CONTENT.id,
+    revision: 0,
     seed,
     rngCalls: 0,
     clock: { year: 1, term: 1, week: 1, day: 0, slot: 0 },
@@ -48,6 +66,8 @@ export function newGame(seed: number, name = "Student"): GameState {
       { id: "blade_midterm", name: "Blade midterm practical", at: { year: 1, term: 1, week: 6, day: 4, slot: 1 }, blocking: true },
       { id: "circles_midterm", name: "Circles midterm", at: { year: 1, term: 1, week: 6, day: 3, slot: 0 }, blocking: true },
     ],
+    fired: [],
+    practice: {},
     log: [],
   };
 }
@@ -56,9 +76,79 @@ export function activePathCount(c: Character): number {
   return Object.values(c.paths).filter((p) => p.status === "active").length;
 }
 
+/** Own-property lookup: "constructor", "__proto__" and friends are never ids. */
+function own<T>(rec: Record<string, T>, key: unknown): T | undefined {
+  return typeof key === "string" && Object.prototype.hasOwnProperty.call(rec, key) ? rec[key] : undefined;
+}
+
+const isStr = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 80;
+const isInt = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v);
+
+/**
+ * Strictly parse an intent from the parser model. Unknown kinds, missing or extra-typed fields
+ * are rejected before anything touches state, and only known fields are copied through.
+ */
+export function validateIntent(raw: unknown): { intent?: Intent; error?: string } {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { error: "intent must be an object" };
+  const o = raw as Record<string, unknown>;
+  const kind = o.kind;
+  switch (kind) {
+    case "train":
+      if (!isStr(o.pathId) || !isStr(o.drillId)) return { error: "train needs pathId and drillId" };
+      if (o.intensity !== undefined && o.intensity !== "normal" && o.intensity !== "hard") return { error: "bad intensity" };
+      return { intent: { kind, pathId: o.pathId, drillId: o.drillId, intensity: o.intensity as "normal" | "hard" | undefined } };
+    case "montage":
+      if (!isStr(o.pathId) || !isStr(o.drillId) || !isInt(o.slots)) return { error: "montage needs pathId, drillId and integer slots" };
+      return { intent: { kind, pathId: o.pathId, drillId: o.drillId, slots: o.slots } };
+    case "routine": {
+      if (!Array.isArray(o.week) || o.week.length < 1 || o.week.length > 21 || !isInt(o.weeks)) {
+        return { error: "routine needs a week of 1-21 slots and integer weeks" };
+      }
+      const week: RoutineSlot[] = [];
+      for (const w of o.week as unknown[]) {
+        if (w === "rest") week.push("rest");
+        else if (w && typeof w === "object" && isStr((w as Record<string, unknown>).pathId) && isStr((w as Record<string, unknown>).drillId)) {
+          const x = w as { pathId: string; drillId: string };
+          week.push({ pathId: x.pathId, drillId: x.drillId });
+        } else return { error: "each routine slot is \"rest\" or {pathId, drillId}" };
+      }
+      return { intent: { kind, week, weeks: o.weeks } };
+    }
+    case "breakthrough":
+    case "unlock_path":
+    case "drop_path":
+    case "reactivate_path":
+      if (!isStr(o.pathId)) return { error: `${kind} needs pathId` };
+      return { intent: { kind, pathId: o.pathId } };
+    case "allocate":
+      if (!isStr(o.target) || !isInt(o.amount)) return { error: "allocate needs target and integer amount" };
+      return { intent: { kind, target: o.target as StatId, amount: o.amount } };
+    case "free":
+      if (typeof o.description !== "string") return { error: "free needs a description" };
+      return { intent: { kind, description: o.description } };
+    case "ooc":
+      return { intent: { kind, text: String(o.text ?? "") } };
+    case "rest":
+    case "attend":
+      return { intent: { kind } };
+    default:
+      return { error: `unknown intent kind ${JSON.stringify(kind)?.slice(0, 40)}` };
+  }
+}
+
+type TrainRefusal = { reason: string; costsTime: boolean };
+
+const dayIndex = (c: Clock) => Math.floor(toSlotIndex(c) / DAY_SLOTS.length);
+
 class Turn {
   readonly events: GameEvent[] = [];
-  constructor(public s: GameState) {}
+  constructor(
+    public s: GameState,
+    readonly content: Content,
+  ) {
+    // Age is always derived from the clock, never trusted from the save.
+    if (this.player.bornYear !== undefined) this.player.age = this.s.clock.year - this.player.bornYear;
+  }
 
   get player() {
     return this.s.player;
@@ -71,13 +161,54 @@ class Turn {
     this.checkAchievements(e);
   }
 
+  /** The one slot transition used by every action, manual or batched. */
   spendSlots(n: number) {
-    const { clock, newDays } = advance(this.s.clock, n);
-    this.s.clock = clock;
-    this.player.injuredSlots = Math.max(0, this.player.injuredSlots - n);
-    if (newDays > 0) {
-      this.s.drillsToday = {};
-      this.player.effort = DAILY_EFFORT;
+    for (let i = 0; i < n; i++) {
+      const year = this.s.clock.year;
+      const { clock, newDays } = advance(this.s.clock, 1);
+      this.s.clock = clock;
+      this.player.injuredSlots = Math.max(0, this.player.injuredSlots - 1);
+      if (newDays > 0) {
+        this.s.drillsToday = {};
+        this.player.effort = DAILY_EFFORT;
+      }
+      if (clock.year !== year) this.newYear();
+      this.fireEvents();
+    }
+  }
+
+  newYear() {
+    const c = this.player;
+    if (c.bornYear === undefined) return;
+    c.age = this.s.clock.year - c.bornYear;
+    this.emit("birthday", { age: c.age });
+    const m = this.content.maturation;
+    if (m && c.age >= m.fromAge && c.age <= m.toAge) {
+      const grown: Partial<Record<StatId, number>> = {};
+      const add = (stats: Partial<Record<StatId, number>>) => {
+        for (const [k, v] of Object.entries(stats) as [StatId, number][]) {
+          const before = c.stats[k];
+          c.stats[k] = Math.min(100, before + v);
+          grown[k] = (grown[k] ?? 0) + (c.stats[k] - before);
+        }
+      };
+      add(m.perYear);
+      for (const e of m.earned) {
+        const days = Math.max(0, ...e.pathIds.map((p) => this.s.practice[practiceKey(p)]?.yearDays ?? 0));
+        if (days >= e.days) add(e.bonus);
+      }
+      this.emit("matured", { age: c.age, stats: grown });
+    }
+    for (const st of Object.values(this.s.practice)) st.yearDays = 0;
+  }
+
+  /** Every scheduled event fires exactly once, when the clock reaches it. */
+  fireEvents() {
+    for (const e of this.s.schedule) {
+      if (compare(e.at, this.s.clock) !== 0 || this.s.fired.includes(e.id)) continue;
+      this.s.fired.push(e.id);
+      this.emit("scheduled_event", { id: e.id, name: e.name, blocking: e.blocking });
+      if (e.blocking && !this.s.pending) this.s.pending = e.id;
     }
   }
 
@@ -99,28 +230,45 @@ class Turn {
   }
 
   /** Bank steps, then climb as many tiers as the steps and gates allow. */
-  addSteps(path: PathDef, amount: number, source: string) {
+  addSteps(path: PathDef, amount: number, source: string, fromMark = false) {
     const p = this.player.paths[path.id];
     if (!p || p.status !== "active" || amount <= 0) return;
     p.steps += amount;
     this.emit("steps", { pathId: path.id, source, steps: amount, total: p.steps });
-    this.climb(path);
+    this.climb(path, fromMark ? amount : 0);
   }
 
-  /** Advance tiers while thresholds are met. A failing tier gate holds steps at the threshold. */
-  climb(path: PathDef): boolean {
+  /** True when the path's steps sit at a threshold whose tier gates fail. */
+  isHeld(path: PathDef, p: PathProgress): boolean {
+    const next = p.tier + 1;
+    return next <= maxTier(path) && p.steps >= tierThreshold(path, next) && checkGates(this.player, path.tierGates?.[next], path.id).length > 0;
+  }
+
+  /**
+   * Advance tiers while thresholds are met. A failing tier gate holds steps at the threshold.
+   * Training steps past it are lost; Mark steps are kept in reserve and paid when the gate passes.
+   */
+  climb(path: PathDef, markSteps = 0): boolean {
     const p = this.player.paths[path.id]!;
     const top = maxTier(path);
     while (p.tier < top && p.steps >= tierThreshold(path, p.tier + 1)) {
       const next = p.tier + 1;
       const missing = checkGates(this.player, path.tierGates?.[next], path.id);
       if (missing.length) {
-        p.steps = tierThreshold(path, next); // excess steps are lost while bottlenecked
-        this.emit("bottleneck", { pathId: path.id, tier: next, missing });
+        const excess = p.steps - tierThreshold(path, next);
+        const reserved = Math.min(excess, markSteps);
+        p.steps = tierThreshold(path, next);
+        if (reserved > 0) p.reserve = (p.reserve ?? 0) + reserved;
+        this.emit("bottleneck", { pathId: path.id, tier: next, missing, reserved });
         return false;
       }
       p.tier = next;
       this.rewardTier(path, next);
+      if (p.reserve) {
+        p.steps += p.reserve;
+        this.emit("reserve_released", { pathId: path.id, steps: p.reserve });
+        p.reserve = 0;
+      }
     }
     return true;
   }
@@ -148,17 +296,21 @@ class Turn {
     if (tier === top) this.complete(path);
   }
 
+  /**
+   * A completed path frees its slot. Meta paths (stepsPerCompletion) gain steps for every
+   * completion, including the one that unlocked them, exactly once each.
+   */
   complete(path: PathDef) {
     const p = this.player.paths[path.id]!;
-    p.status = "dormant"; // completed paths free their slot
+    p.status = "dormant";
     this.emit("path_completed", { pathId: path.id });
-    for (const meta of Object.values(PATHS)) {
+    for (const meta of Object.values(this.content.paths)) {
       if (meta.stepsPerCompletion && meta.id !== path.id) this.addSteps(meta, meta.stepsPerCompletion, `completion:${path.id}`);
     }
   }
 
   checkAchievements(latest: GameEvent) {
-    for (const a of ACHIEVEMENTS) {
+    for (const a of this.content.achievements) {
       if (this.player.achievements.includes(a.id)) continue;
       if (!a.check(this.s, latest)) continue;
       this.player.achievements.push(a.id);
@@ -168,11 +320,11 @@ class Turn {
         this.emit("advanced_attribute", { attribute: a.grantsAdvanced.attribute, value: a.grantsAdvanced.value });
       }
       if (a.reward) {
-        const path = PATHS[a.reward.pathId];
-        if (path) this.addSteps(path, Math.round(a.reward.steps * talentMultiplier(this.player)), `achievement:${a.id}`);
+        const path = own(this.content.paths, a.reward.pathId);
+        if (path) this.addSteps(path, Math.round(a.reward.steps * talentMultiplier(this.player)), `achievement:${a.id}`, true);
       }
       // Meta paths unlocked by achievements open automatically if a slot is free.
-      for (const path of Object.values(PATHS)) {
+      for (const path of Object.values(this.content.paths)) {
         if (this.player.paths[path.id] || path.drills.length) continue;
         if (!path.unlockGates.some((g) => g.kind === "achievement" && g.id === a.id)) continue;
         if (checkGates(this.player, path.unlockGates, path.id).length === 0 && activePathCount(this.player) < MAX_ACTIVE_PATHS) {
@@ -183,36 +335,60 @@ class Turn {
   }
 
   refuse(reason: string, spendSlot: boolean): TurnResult {
-    this.emit("refused", { reason });
-    if (spendSlot) this.spendSlots(1); // no do-overs: an illegal attempt still costs the time
+    this.emit("refused", { reason, slotsCharged: spendSlot ? 1 : 0 });
+    if (spendSlot) this.spendSlots(1); // no do-overs: an in-world attempt that fails still costs the time
     return { state: this.s, events: this.events, refusal: reason };
   }
 
   achievementBonus(pathId: string): number {
-    return ACHIEVEMENTS.filter((a) => a.bonus?.pathId === pathId && this.player.achievements.includes(a.id)).reduce(
-      (sum, a) => sum + a.bonus!.pct,
-      0,
-    );
+    return this.content.achievements
+      .filter((a) => a.bonus?.pathId === pathId && this.player.achievements.includes(a.id))
+      .reduce((sum, a) => sum + a.bonus!.pct, 0);
   }
 
-  /** One training session. Returns a refusal reason instead of throwing. */
-  train(pathId: string, drillId: string, hard: boolean): string | undefined {
-    const path = PATHS[pathId];
-    if (!path) return `There is no path called ${pathId}.`;
+  recordPractice(pathId: string, drillId: string) {
+    const day = dayIndex(this.s.clock);
+    const slot = DAY_SLOTS[this.s.clock.slot]!;
+    for (const key of [practiceKey(pathId), practiceKey(pathId, drillId), practiceKey(pathId, undefined, slot), practiceKey(pathId, drillId, slot)]) {
+      const st = (this.s.practice[key] ??= { days: 0, yearDays: 0, streak: 0, lastDay: Number.NEGATIVE_INFINITY });
+      if (st.lastDay === day) continue;
+      st.streak = st.lastDay === day - 1 ? st.streak + 1 : 1;
+      st.days++;
+      st.yearDays++;
+      st.lastDay = day;
+    }
+  }
+
+  /**
+   * One training session. Known-state problems (no such path, drill not yet within reach,
+   * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
+   */
+  train(pathId: string, drillId: string, hard: boolean): TrainRefusal | undefined {
+    const path = own(this.content.paths, pathId);
+    if (!path) return { reason: `There is no path called ${pathId}.`, costsTime: false };
     const drill = path.drills.find((d) => d.id === drillId);
-    if (!drill) return `${path.name} has no drill called ${drillId}.`;
-    let progress = this.player.paths[pathId];
+    if (!drill) return { reason: `${path.name} has no drill called ${drillId}.`, costsTime: false };
+    let progress = own(this.player.paths, pathId);
     if (!progress) {
       // Basic paths with no prerequisites unlock by doing the activity.
       const autoUnlock = path.category === "basic" && path.unlockGates.length === 0;
-      if (!autoUnlock) return `You have not unlocked ${path.name}.`;
-      if (activePathCount(this.player) >= MAX_ACTIVE_PATHS) return `All ${MAX_ACTIVE_PATHS} path slots are full. Drop one first.`;
+      if (!autoUnlock) return { reason: `You have not unlocked ${path.name}.`, costsTime: false };
+      if (activePathCount(this.player) >= MAX_ACTIVE_PATHS) return { reason: `All ${MAX_ACTIVE_PATHS} path slots are full. Drop one first.`, costsTime: false };
     } else if (progress.status === "dormant") {
-      return progress.tier >= maxTier(path) ? `${path.name} is already complete.` : `${path.name} is dormant. Reactivate it first.`;
+      const done = progress.tier >= maxTier(path);
+      return { reason: done ? `${path.name} is already complete.` : `${path.name} is dormant. Reactivate it first.`, costsTime: false };
     }
-    if (this.player.injuredSlots > 0) return "You are injured and need to recover first.";
+    const tier = progress?.tier ?? 0;
+    if (tier < drill.designTier) {
+      return { reason: `${drill.name} is beyond you for now (needs ${path.name} tier ${roman(drill.designTier)}).`, costsTime: false };
+    }
+    if (progress && this.isHeld(path, progress)) {
+      const missing = checkGates(this.player, path.tierGates?.[progress.tier + 1], path.id);
+      return { reason: `${path.name} is held at its threshold: ${missing.join("; ")}.`, costsTime: false };
+    }
+    if (this.player.injuredSlots > 0) return { reason: "You are injured and need to recover first.", costsTime: true };
     const cost = hard ? 2 : 1;
-    if (this.player.effort < cost) return "You are out of effort for today. Rest until tomorrow.";
+    if (this.player.effort < cost) return { reason: "You are out of effort for today. Rest until tomorrow.", costsTime: true };
 
     if (!progress) {
       this.unlock(path);
@@ -233,51 +409,144 @@ class Turn {
     });
     this.player.effort -= cost;
     this.s.drillsToday[key] = repeats + 1;
-    this.emit("training", { pathId, drillId, roll, quality, repeatsToday: repeats, hard, steps });
+    this.recordPractice(pathId, drillId);
+    this.emit("training", { pathId, drillId, roll, quality, repeatsToday: repeats, hard, steps, slot: DAY_SLOTS[this.s.clock.slot] });
     this.addSteps(path, steps, `training:${drillId}`);
-    if (hard && this.chance(HARD_INJURY_CHANCE)) {
-      this.player.injuredSlots = INJURY_SLOTS;
+    const injured = hard && this.chance(HARD_INJURY_CHANCE);
+    this.spendSlots(1);
+    if (injured) {
+      this.player.injuredSlots = INJURY_SLOTS; // set after the session's own slot, so exactly 3 future slots
       this.emit("injury", { pathId, slots: INJURY_SLOTS });
     }
-    this.spendSlots(1);
     return undefined;
   }
 
-  nextBlockingEvent(after: Clock) {
-    return this.s.schedule
-      .filter((e) => e.blocking && compare(e.at, after) >= 0)
-      .sort((a, b) => compare(a.at, b.at))[0];
+  pendingEvent() {
+    return this.s.pending ? this.s.schedule.find((e) => e.id === this.s.pending) : undefined;
+  }
+
+  /** Resolve the pending blocking event: exams roll, mentors decide, flags change. */
+  attend(): TurnResult {
+    const ev = this.pendingEvent();
+    if (!ev) return this.refuse("Nothing is happening right now.", false);
+    this.s.pending = undefined;
+    this.emit("attended", { id: ev.id, name: ev.name });
+    const c = this.player;
+    if (ev.exam) {
+      const roll = this.roll(20);
+      const total = roll + Math.floor(c.stats[ev.exam.stat] / 10);
+      const passed = total >= ev.exam.dc;
+      if (passed && !c.examsPassed.includes(ev.exam.examId)) c.examsPassed.push(ev.exam.examId);
+      this.emit(passed ? "exam_passed" : "exam_failed", { examId: ev.exam.examId, roll, total, dc: ev.exam.dc });
+    }
+    if (ev.mentor) {
+      const key = `${ev.mentor.npcId}:${ev.mentor.pathId}`;
+      const missing = checkGates(c, ev.mentor.requires, ev.mentor.pathId);
+      if (!missing.length && !c.mentorApprovals.includes(key)) c.mentorApprovals.push(key);
+      this.emit(missing.length ? "mentor_declined" : "mentor_approved", { npcId: ev.mentor.npcId, pathId: ev.mentor.pathId, missing });
+    }
+    for (const f of ev.setFlags ?? []) if (!c.flags.includes(f)) c.flags.push(f);
+    for (const f of ev.clearFlags ?? []) c.flags = c.flags.filter((x) => x !== f);
+    // A newly passed gate releases any path held at it.
+    for (const p of Object.values(c.paths)) {
+      const path = own(this.content.paths, p.pathId);
+      if (path && p.status === "active") this.climb(path);
+    }
+    this.spendSlots(1);
+    return { state: this.s, events: this.events };
+  }
+
+  /** A batched season: the same per-slot transition as manual play, stopping at blocking events. */
+  routine(week: RoutineSlot[], weeks: number): TurnResult {
+    if (weeks < 1 || weeks > MAX_ROUTINE_WEEKS) return this.refuse(`A routine covers 1-${MAX_ROUTINE_WEEKS} weeks.`, false);
+    const total = weeks * 21;
+    const aligned = week.length === 21;
+    const skipped: Record<string, number> = {};
+    let trained = 0;
+    let rested = 0;
+    let used = 0;
+    let stopReason = "completed";
+    this.emit("routine_start", { weeks, slots: total });
+    while (used < total) {
+      const pending = this.pendingEvent();
+      if (pending) {
+        stopReason = `interrupted by ${pending.name}`;
+        break;
+      }
+      const entry = week[aligned ? this.s.clock.day * 3 + this.s.clock.slot : used % week.length]!;
+      let rest = entry === "rest" || this.player.effort < 1 || this.player.injuredSlots > 0;
+      if (!rest && entry !== "rest") {
+        const why = this.train(entry.pathId, entry.drillId, false);
+        if (!why) trained++;
+        else {
+          skipped[why.reason] = (skipped[why.reason] ?? 0) + 1;
+          if (why.costsTime) this.spendSlots(1);
+          else rest = true;
+        }
+      }
+      if (rest) {
+        this.player.effort = Math.min(DAILY_EFFORT, this.player.effort + 1);
+        this.spendSlots(1);
+        rested++;
+      }
+      used++;
+    }
+    this.emit("routine_end", { slotsUsed: used, trained, rested, skipped, stopReason });
+    return { state: this.s, events: this.events };
   }
 }
 
-export function resolve(input: GameState, intent: Intent): TurnResult {
+export interface ResolveOptions {
+  /** The save revision the caller last saw. A mismatch means a stale or doubled commit. */
+  expectedRevision?: number;
+}
+
+export function resolve(input: GameState, rawIntent: Intent | unknown, content: Content = DEMO_CONTENT, opts: ResolveOptions = {}): TurnResult {
+  // Caller errors throw: they are bugs in the host, never in-world outcomes.
+  if (input.ruleset !== content.id) {
+    throw new Error(`This save uses ruleset ${input.ruleset}; resolve() was given ${content.id}.`);
+  }
+  if (opts.expectedRevision !== undefined && opts.expectedRevision !== input.revision) {
+    throw new Error(`Stale turn: save is at revision ${input.revision}, caller expected ${opts.expectedRevision}.`);
+  }
+  const parsed = validateIntent(rawIntent);
+  if (!parsed.intent) return { state: input, events: [], refusal: `That isn't an action the game understands (${parsed.error}).` };
+  const intent = parsed.intent;
+
   // Out-of-character requests never touch state and never cost time.
   if (intent.kind === "ooc") {
     return { state: input, events: [], refusal: "Out-of-character requests cannot change the game." };
   }
 
-  const t = new Turn(structuredClone(input));
+  const t = new Turn(structuredClone(input), content);
+  const result = dispatch(t, intent);
+  result.state.revision++;
+  // Hand back copies so callers can't mutate the committed log through the event list.
+  return { ...result, events: structuredClone(result.events) };
+}
+
+function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>): TurnResult {
   const s = t.s;
   const c = s.player;
+  const content = t.content;
+
+  const pending = t.pendingEvent();
+  if (pending && intent.kind !== "attend") return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
 
   switch (intent.kind) {
     case "train": {
       const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard");
-      return why ? t.refuse(why, true) : { state: s, events: t.events };
+      return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
 
     case "montage": {
-      if (!Number.isInteger(intent.slots) || intent.slots < 1 || intent.slots > MAX_MONTAGE_SLOTS) {
-        return t.refuse(`A montage covers 1-${MAX_MONTAGE_SLOTS} slots.`, false);
-      }
-      const now = t.nextBlockingEvent(s.clock);
-      if (now && compare(now.at, s.clock) === 0) return t.refuse(`${now.name} is happening now.`, false);
+      if (intent.slots < 1 || intent.slots > MAX_MONTAGE_SLOTS) return t.refuse(`A montage covers 1-${MAX_MONTAGE_SLOTS} slots.`, false);
       t.emit("montage_start", { pathId: intent.pathId, drillId: intent.drillId, slots: intent.slots });
       let done = 0;
       let stopReason = "completed";
       while (done < intent.slots) {
-        const blocker = t.nextBlockingEvent(s.clock);
-        if (blocker && compare(blocker.at, s.clock) === 0) {
+        const blocker = t.pendingEvent();
+        if (blocker) {
           stopReason = `interrupted by ${blocker.name}`;
           break;
         }
@@ -289,7 +558,8 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
         const before = t.events.length;
         const why = t.train(intent.pathId, intent.drillId, false);
         if (why) {
-          stopReason = why;
+          if (why.costsTime) t.spendSlots(1);
+          stopReason = why.reason;
           break;
         }
         done++;
@@ -303,6 +573,12 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
       return { state: s, events: t.events };
     }
 
+    case "routine":
+      return t.routine(intent.week, intent.weeks);
+
+    case "attend":
+      return t.attend();
+
     case "rest": {
       c.effort = Math.min(DAILY_EFFORT, c.effort + 1);
       t.emit("rest", {});
@@ -311,13 +587,13 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
     }
 
     case "breakthrough": {
-      const path = PATHS[intent.pathId];
-      const p = c.paths[intent.pathId];
-      if (!path || !p) return t.refuse(`You have not unlocked ${intent.pathId}.`, true);
-      if (p.status !== "active") return t.refuse(`${path.name} is not active.`, true);
+      const path = own(content.paths, intent.pathId);
+      const p = own(c.paths, intent.pathId);
+      if (!path || !p) return t.refuse(`You have not unlocked ${intent.pathId}.`, false);
+      if (p.status !== "active") return t.refuse(`${path.name} is not active.`, false);
       const next = p.tier + 1;
       if (next > maxTier(path) || p.steps < tierThreshold(path, next)) {
-        return t.refuse(`You are not at a breakthrough point on ${path.name}.`, true);
+        return t.refuse(`You are not at a breakthrough point on ${path.name}.`, false);
       }
       const missing = checkGates(c, path.tierGates?.[next], path.id);
       if (missing.length) return t.refuse(`Breakthrough blocked: ${missing.join("; ")}.`, true);
@@ -327,9 +603,9 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
     }
 
     case "unlock_path": {
-      const path = PATHS[intent.pathId];
-      if (!path) return t.refuse(`There is no path called ${intent.pathId}.`, true);
-      if (c.paths[path.id]) return t.refuse(`You already have ${path.name}.`, false);
+      const path = own(content.paths, intent.pathId);
+      if (!path) return t.refuse(`There is no path called ${intent.pathId}.`, false);
+      if (own(c.paths, path.id)) return t.refuse(`You already have ${path.name}.`, false);
       const missing = checkGates(c, path.unlockGates, path.id);
       if (missing.length) return t.refuse(`${path.name} is not open to you: ${missing.join("; ")}.`, true);
       if (activePathCount(c) >= MAX_ACTIVE_PATHS) return t.refuse(`All ${MAX_ACTIVE_PATHS} path slots are full.`, false);
@@ -339,19 +615,20 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
     }
 
     case "drop_path": {
-      const path = PATHS[intent.pathId];
-      const p = c.paths[intent.pathId];
+      const path = own(content.paths, intent.pathId);
+      const p = own(c.paths, intent.pathId);
       if (!path || !p || p.status !== "active") return t.refuse(`${intent.pathId} is not an active path.`, false);
       const lost = p.steps - tierThreshold(path, p.tier);
       p.steps = tierThreshold(path, p.tier); // completed tiers are kept, partial progress is lost
+      p.reserve = 0;
       p.status = "dormant";
       t.emit("path_dropped", { pathId: path.id, tier: p.tier, stepsLost: lost });
       return { state: s, events: t.events };
     }
 
     case "reactivate_path": {
-      const path = PATHS[intent.pathId];
-      const p = c.paths[intent.pathId];
+      const path = own(content.paths, intent.pathId);
+      const p = own(c.paths, intent.pathId);
       if (!path || !p || p.status !== "dormant") return t.refuse(`${intent.pathId} is not a dormant path.`, false);
       if (p.tier >= maxTier(path)) return t.refuse(`${path.name} is already complete.`, false);
       if (activePathCount(c) >= MAX_ACTIVE_PATHS) return t.refuse(`All ${MAX_ACTIVE_PATHS} path slots are full.`, false);
@@ -362,14 +639,14 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
 
     case "allocate": {
       const n = intent.amount;
-      if (!Number.isInteger(n) || n < 1 || n > c.unallocated) {
-        return t.refuse(`You have ${c.unallocated} unallocated point(s).`, false);
-      }
+      if (n < 1 || n > c.unallocated) return t.refuse(`You have ${c.unallocated} unallocated point(s).`, false);
       if (intent.target === "talent") {
         if (c.advanced.talent === undefined) return t.refuse("You have not awakened Talent.", false);
         c.advanced.talent += n;
       } else if ((STAT_IDS as readonly string[]).includes(intent.target)) {
-        c.stats[intent.target] = Math.min(100, c.stats[intent.target] + n);
+        const room = 100 - c.stats[intent.target];
+        if (n > room) return t.refuse(`${intent.target} can only take ${room} more point(s).`, false);
+        c.stats[intent.target] += n;
       } else {
         return t.refuse(`Cannot allocate to ${String(intent.target)}.`, false);
       }
@@ -379,8 +656,8 @@ export function resolve(input: GameState, intent: Intent): TurnResult {
     }
 
     case "free": {
-      // Flavor only: the narrator may describe it, but nothing mechanical changes.
-      t.emit("free_action", { description: intent.description.slice(0, 500) });
+      // Flavor only. The text is the player's claim, never a fact: nothing mechanical changes.
+      t.emit("free_action", { description: intent.description.slice(0, MAX_FREE_TEXT), status: "player_claim" });
       t.spendSlots(1);
       return { state: s, events: t.events };
     }
