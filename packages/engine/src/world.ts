@@ -70,6 +70,7 @@ export interface NpcSheet extends Obj {
   schedule?: string;
   romanceable?: boolean;
   romantic_openness?: number;
+  relationship_preference?: import("./romance.js").RelationshipPreference;
   moves?: Move[];
 }
 
@@ -522,6 +523,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (n.home && !places[n.home]) err(`${where}: unknown home ${n.home}`);
     if (n.born !== undefined && !isInt(n.born)) err(`${where}: born must be an integer year`);
     if (n.romanceable !== undefined && n.romanceable !== true && n.romanceable !== false) err(`${where}: romanceable must be literally true or false`);
+    if (n.relationship_preference !== undefined && (n.romanceable !== true || !["exclusive","open","conditional"].includes(n.relationship_preference))) err(`${where}: invalid relationship preference`);
     if (n.romantic_openness !== undefined && (!isNum(n.romantic_openness,0,100) || n.romanceable !== true)) err(`${where}: invalid romantic openness`);
     if (n.romanceable === true) {
       if (!isInt(n.born)) err(`${where}: romanceable NPCs need an integer birth year`);

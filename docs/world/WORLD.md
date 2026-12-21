@@ -200,7 +200,7 @@ Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, w
 
 ### Companion candidates (your age-mates)
 
-All born 1183–1185, so they enter Thornwall around the same time as you. **Relationships are platonic through childhood and the academy** (Thornwall runs ages 15–17): friendship, rivalry, family. Romance is a hard engine gate (`romanceAllowed`: player and NPC both 18+, fails closed on unknown ages, content can't lower it), so it can only begin after graduation, only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Most will end up friends, rivals or nothing.
+All born 1183–1185, so they enter Thornwall around the same time as you. **Relationships are platonic through childhood and the academy** (Thornwall runs ages 15–17): friendship, rivalry, family. Romance is a hard engine gate (`romanceAllowed`: player and NPC both 18+, fails closed on unknown ages, content can't lower it), so it can only begin after graduation, only with those marked romanceable, and only through the earned stages in COMPANIONS.md. Multiple adult romances can develop when every companion involved agrees to a nonexclusive arrangement. Friendships and rivalries have their own arcs.
 
 | | Who | Hook | First meeting |
 |---|---|---|---|

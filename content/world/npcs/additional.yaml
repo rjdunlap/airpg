@@ -24,6 +24,7 @@ npcs:
       - { id: maren_4, when: { stage: close_friend }, beat: "Decides whether to share the design with every village." }
 
   - id: elsbeth_renn
+    relationship_preference: conditional
     name: Elsbeth Renn
     born: 1185
     role: "A bookbinder's daughter pursuing law, translation and Scholarly Studies."
@@ -48,6 +49,7 @@ npcs:
       - { id: elsbeth_4, when: { stage: close_friend }, beat: "Chooses whether to present the unaltered copy." }
 
   - id: finn_torran
+    relationship_preference: open
     name: Finn Torran
     born: 1183
     role: "A shepherd's son from the Holds who specialises in spearwork and field studies."

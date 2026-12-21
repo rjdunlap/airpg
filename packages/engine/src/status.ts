@@ -14,6 +14,15 @@ export function relationshipWindow(w: World, s: GameState) {
         axes: { ...b.axes },
         attitude: b.axes.trust <= -20 ? "distrustful" : b.axes.affection < 0 ? "wary" : b.stage.replaceAll("_", " "),
         reasons: b.modifiers.slice(-3).map((m) => ({ label: m.label, at: m.at, changes: { ...m.changes } })),
+        ...(adultRomanceAllowed(w, s, id) && b.romance?.nonexclusive
+          ? {
+              arrangement: {
+                kind: "nonexclusive",
+                agreedAt: b.romance.nonexclusive.agreedAt,
+                disclosedPartners: [...b.romance.nonexclusive.disclosedPartners],
+              },
+            }
+          : {}),
         ...(adultRomanceAllowed(w, s, id) && b.romance && b.romance.stage !== "none"
           ? {
               romance: { stage: b.romance.stage, attraction: b.romance.attraction },

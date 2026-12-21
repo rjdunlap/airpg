@@ -256,3 +256,34 @@ it("shows per-turn and session relationship progress, public standing, and never
   expect(chat.state).toEqual(before);
   mem.dispose();
 });
+
+it("keeps relationship preferences hidden for minors and exposes an adult agreement after the actual conversation", async () => {
+  const child = start();
+  expect(card(game.world, child, "tamsin_reed")).not.toHaveProperty("relationshipPreference");
+  let s = child;
+  s.clock.year = s.player.bornYear! + 19;
+  s.player.flags.push("enrolled", "graduated");
+  s.schedule = [];
+  s = resolve(s, { kind: "visit", npcId: "tamsin_reed", action: "talk" }, game.content).state;
+  const bond = s.bonds.tamsin_reed!;
+  bond.stage = "confidant";
+  bond.axes = { familiarity: 100, trust: 100, respect: 100, affection: 100 };
+  bond.deeds.push("keep_scholarship");
+  const reply = await play(
+    game,
+    s,
+    { text: "Discuss a nonexclusive relationship", revision: s.revision },
+    async (req) =>
+      req.tool.name === "parse"
+        ? { intent: { kind: "visit", npcId: "tamsin_reed", action: "discuss_partners" } }
+        : fake(req),
+  );
+  expect(reply.relationships.find((row) => row.npcId === "tamsin_reed")?.arrangement?.kind).toBe("nonexclusive");
+  const adultCard = card(game.world, reply.result.state, "tamsin_reed");
+  expect(adultCard).toMatchObject({
+    relationshipPreference: "conditional",
+    nonexclusiveAgreement: true,
+    disclosedPartners: [],
+  });
+  expect(adultCard).not.toHaveProperty("romanceStage");
+});

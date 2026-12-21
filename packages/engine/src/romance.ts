@@ -3,10 +3,13 @@ import type { Bond, Emit } from "./relationships.js";
 import type { GameState } from "./types.js";
 import { romanceAllowed, STAGES, type World } from "./world.js";
 
-export const ROMANCE_VISITS = ["court", "date", "confess", "commit", "end_romance"] as const;
+export const ROMANCE_VISITS = ["court", "date", "confess", "commit", "discuss_partners", "end_romance"] as const;
 export type RomanceVisit = (typeof ROMANCE_VISITS)[number];
 
+export type RelationshipPreference = "exclusive" | "open" | "conditional";
+
 export interface Romance {
+  nonexclusive?: { agreedAt: number; disclosedPartners: string[] };
   stage: "none" | "interested" | "courting" | "dating" | "partner";
   attraction: number;
   since: number;
@@ -16,6 +19,56 @@ export interface Romance {
 
 export function adultRomanceAllowed(w: World, s: GameState, id: string) {
   return s.player.flags.includes("graduated") && romanceAllowed(w, s, id).ok;
+}
+
+function activePartners(w: World, s: GameState, id: string): string[] {
+  return Object.entries(s.bonds)
+    .filter(
+      ([otherId, bond]) =>
+        otherId !== id &&
+        adultRomanceAllowed(w, s, otherId) &&
+        ["courting", "dating", "partner"].includes(bond.romance?.stage ?? ""),
+    )
+    .map(([otherId]) => otherId)
+    .sort();
+}
+
+function permitsNonexclusive(w: World, s: GameState, id: string): boolean {
+  const preference = w.npcs[id]?.relationship_preference;
+  return (
+    adultRomanceAllowed(w, s, id) &&
+    (preference === "open" || preference === "conditional") &&
+    !!s.bonds[id]?.romance?.nonexclusive
+  );
+}
+
+function discussPartners(
+  w: World,
+  s: GameState,
+  id: string,
+  b: Bond,
+  now: number,
+  week: number,
+  emit: Emit,
+): string | undefined {
+  const preference = w.npcs[id]?.relationship_preference;
+  if (preference !== "open" && preference !== "conditional") return "They want an exclusive relationship.";
+  const previous = b.romance?.nonexclusive;
+  // The initial agreement is an explicit choice by this companion based on trust and values.
+  if (
+    !previous &&
+    (b.axes.trust < 40 ||
+      (preference === "conditional" && (STAGES.indexOf(b.stage) < 4 || b.axes.trust < 60 || b.axes.affection < 50)))
+  )
+    return "They need more trust before agreeing to a nonexclusive relationship.";
+  const partners = activePartners(w, s, id);
+  if (previous && JSON.stringify(previous.disclosedPartners) === JSON.stringify(partners))
+    return "You have already discussed your current relationships.";
+  b.romance ??= { stage: "none", attraction: 0, since: now, lastWeek: week - 1 };
+  b.romance.nonexclusive = { agreedAt: previous?.agreedAt ?? now, disclosedPartners: partners };
+  b.lastContact = now;
+  s.player.effort--;
+  emit(previous ? "rel.partners_disclosed" : "rel.nonexclusive_agreed", { npcId: id, partners });
 }
 
 export function romanceVisit(w: World, s: GameState, id: string, action: RomanceVisit, emit: Emit): string | undefined {
@@ -28,7 +81,7 @@ export function romanceVisit(w: World, s: GameState, id: string, action: Romance
   const week = Math.floor(now / 21);
   let romance = b.romance;
   if (action === "end_romance") {
-    if (!romance || romance.stage === "none") return "There is no courtship to end.";
+    if (!romance || (romance.stage === "none" && !romance.nonexclusive)) return "There is no courtship to end.";
     b.romance = { stage: "none", attraction: 0, since: now, lastWeek: week, cooldownUntil: now + 84 };
     emit("rel.romance_ended", { npcId: id });
     return;
@@ -37,14 +90,16 @@ export function romanceVisit(w: World, s: GameState, id: string, action: Romance
   if (b.promise || s.player.effort < 1 || s.player.injuredSlots > 0) return "You need a free, healthy shift.";
   if (STAGES.indexOf(b.stage) < 3 || b.axes.trust < 30 || b.axes.affection < 30 || !b.deeds.length)
     return "Build a genuine friendship first.";
+  if (action === "discuss_partners") return discussPartners(w, s, id, b, now, week, emit);
   if (romance?.lastWeek === week) return "You have already made time for this courtship this week.";
-  const other = Object.entries(s.bonds).some(
-    ([npcId, other]) => npcId !== id && ["courting", "dating", "partner"].includes(other.romance?.stage ?? ""),
-  );
-  if (other && action !== "court") return "Resolve your existing romantic commitment first.";
+  const others = activePartners(w, s, id);
+  if (
+    others.length &&
+    (!permitsNonexclusive(w, s, id) || others.some((otherId) => !permitsNonexclusive(w, s, otherId)))
+  )
+    return "Every companion involved must agree to a nonexclusive relationship first.";
 
   if (action === "court") {
-    if (other) return "Resolve your existing romantic commitment first.";
     if (romance && !["none", "interested"].includes(romance.stage)) return "Spend time together on a date instead.";
     romance ??= { stage: "none", attraction: 0, since: now, lastWeek: -Infinity };
     b.romance = romance;
@@ -102,7 +157,7 @@ export function romanceVisit(w: World, s: GameState, id: string, action: Romance
 }
 
 export function strandRomance(b: Bond, now: number) {
-  if (b.romance && b.axes.trust < 20 && b.romance.stage !== "none") {
+  if (b.romance && b.axes.trust < 20 && (b.romance.stage !== "none" || b.romance.nonexclusive)) {
     b.romance = { stage: "none", attraction: 0, since: now, lastWeek: Math.floor(now / 21), cooldownUntil: now + 84 };
     return true;
   }

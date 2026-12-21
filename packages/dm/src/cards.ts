@@ -24,6 +24,19 @@ export function card(world: World, s: GameState, id: string) {
       date: s.log[callback.source] ? formatWorldDate(world, s.log[callback.source]!.at) : undefined,
     })),
     restriction: !adultRomanceAllowed(world, s, id) ? "Relationship type: platonic only." : undefined,
+    ...(adultRomanceAllowed(world, s, id)
+      ? {
+          relationshipPreference: world.npcs[id]!.relationship_preference ?? "exclusive",
+          ...(bond?.romance?.nonexclusive
+            ? {
+                nonexclusiveAgreement: true,
+                disclosedPartners: bond.romance.nonexclusive.disclosedPartners
+                  .map((otherId) => world.npcs[otherId]?.name)
+                  .filter(Boolean),
+              }
+            : {}),
+        }
+      : {}),
     ...(adultRomanceAllowed(world, s, id) && bond?.romance && bond.romance.stage !== "none"
       ? { romanceStage: bond.romance.stage }
       : {}),
