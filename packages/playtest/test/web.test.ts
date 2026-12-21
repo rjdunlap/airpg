@@ -57,6 +57,14 @@ it("requires the key and saves a phone turn across server restarts", async (test
     expect(reply.suggestions.length).toBeGreaterThan(0);
     expect(reply.suggestions.every((suggestion: unknown) => typeof suggestion === "string")).toBe(true);
     expect(reply.suggestions.join(" ")).not.toMatch(/Fenwick|Maren|Oswin/);
+    // Every Tally idea the opening offers must bring up the status card, streamed or not.
+    const tallyIdeas = (before.intro.ideas as string[]).filter(idea => /eyes|read/i.test(idea));
+    expect(tallyIdeas).toContain("Shut your eyes and try to read it.");
+    for (const idea of tallyIdeas) {
+      const read = await fetch(url + "/api/turn", { method: "POST", headers: { ...headers, Accept: "application/x-ndjson" }, body: JSON.stringify({ text: idea }) });
+      const done = (await read.text()).trim().split("\n").map(line => JSON.parse(line)).find(event => event.type === "done");
+      expect(done?.status?.name).toBe("Wren Ashby");
+    }
     const status = await (await fetch(url + "/api/status", { headers })).json();
     expect(status.name).toBe("Wren Ashby");
     expect(status.attributes).toHaveLength(5);
@@ -64,7 +72,7 @@ it("requires the key and saves a phone turn across server restarts", async (test
     app = createGameServer(fake, dir, "test-key");
     url = await listen();
     const resumed = await (await fetch(url + "/api/game", { headers })).json();
-    expect(resumed.history).toHaveLength(1);
+    expect(resumed.history).toHaveLength(2);
     expect(resumed.history[0].prose).toBe("Bryn smiles.");
     expect((await fetch(url + "/api/end", { method: "POST", headers })).status).toBe(200);
     await close();

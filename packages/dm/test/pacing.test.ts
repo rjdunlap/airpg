@@ -40,3 +40,10 @@ it("withdraws a streamed draft that the consistency check rejects", async () => 
   expect(turn.prose).toBe("Good draft.");
   expect(streamed).toEqual([{ type: "prose", text: "Bad draft." }, { type: "reset" }, { type: "prose", text: "Good draft." }]);
 });
+
+it("recognises the ways a player asks to read their Tally", async () => {
+  const { readsTally } = await import("../src/index.js");
+  for (const text of ["Shut your eyes and try to read it.", "Shut your eyes and read the text.", "close my eyes", "read the lines", "check my stats", "look at my status", "Read my Tally"])
+    expect(readsTally(text), text).toBe(true);
+  for (const text of ["Climb down", "I talk to Bryn.", "Ask what the bell is."]) expect(readsTally(text), text).toBe(false);
+});
