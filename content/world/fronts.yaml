@@ -32,7 +32,7 @@ fronts:
       - { year: 1188, term: 3, week: 12, day: 6, slot: 2, text: "Two stones go dark for an hour on the Long Night, then relight (temporary)." }
       - { not_before: 1191, text: "Sheep go missing beyond the south stones." }
       - { not_before: 1191, term: 2, text: "Something with too many joints is seen on the moor at Vesper. Bryn sees it." }
-      - { not_before: 1192, unless: stones_repaired, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9)." }
+      - { not_before: 1192, term: 2, week: 6, day: 4, slot: 2, unless: stones_repaired, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9)." }
     stakes:
       - "Does Sister Ilse find out why the stones are failing?"
       - "Does the child's presence have anything to do with it?"

@@ -131,7 +131,7 @@ beats:
   - { id: the_fever_1187, name: "The fever", at: { year: 0, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: fenwick_house,
       cast: [hesper_fenwick], set_flags: [memories_clear], clear_flags: [memories_fogged],
       text: "The night before you are counted four, you burn with fever while the bells ring. When it breaks, you remember everything." }
-  - { id: spring_census_1188, name: "The Spring Census", at: { year: 1, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: lamp_shrine,
+  - { id: spring_census_1188, choices: [protect_secret, tell_ilse], name: "The Spring Census", at: { year: 1, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: lamp_shrine,
       cast: [sister_ilse, hesper_fenwick, bryn_fenwick, tamsin_reed],
       text: "Sister Ilse counts the village children and reads each Tally with her glass. Yours shows a faint second line. What she writes in the register is decided at this beat by how you've behaved so far; it is not canon until then." }
   - { id: aubrecht_progress_1188, name: "The Count's progress", at: { year: 1, term: 2, week: 2, day: 4, slot: 1 }, blocking: true, location: green,
@@ -143,16 +143,21 @@ beats:
   - { id: long_night_1188, name: "The first Long Night", at: { year: 1, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: boundary_stones,
       cast: [sister_ilse, oswin_fenwick, hesper_fenwick, bryn_fenwick],
       text: "The bells ring all night. Two boundary stones go dark for an hour, then relight before dawn. Only you and Sister Ilse seem to see it. (This outage is temporary; the lasting failure is the Dimming Stones climax at 7-9.)" }
+  - { id: tower_1189, name: "A season at the escapement", choices: [decline_repair, repair_tower], at: { year: 2, term: 1, week: 1, day: 1, slot: 1 }, blocking: true, location: bell_tower, cast: [oswin_fenwick] }
+  - { id: sheep_1191, name: "Bryn and the missing sheep", choices: [stay_home, check_tracks], at: { year: 4, term: 2, week: 2, day: 1, slot: 1 }, blocking: true, location: green, cast: [bryn_fenwick] }
+  - { id: enlistment_1194, name: "Bryn signs the roll", choices: [side_with_hesper, back_bryn], at: { year: 7, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, location: wardens_post, cast: [hesper_fenwick, bryn_fenwick] }
+  - { id: courier_1194, name: "A letter to the Holds", choices: [keep_routes, carry_letters], at: { year: 7, term: 3, week: 4, day: 5, slot: 1 }, blocking: true, location: green, cast: [rhodri_iskarsson, warden_sergeant_pike] }
+  - { id: fees_1197, name: "The clerk asks for witnesses", choices: [prepare_trial, mill_wages, testify_fees], at: { year: 10, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate, cast: [tamsin_reed, corisande_aubrecht] }
   - { id: primer_school_1191, name: "Shrine school", at: { year: 4, term: 1, week: 1, day: 3, slot: 2 }, blocking: false, location: lamp_shrine,
       cast: [sister_ilse, tamsin_reed],
       text: "At seven you join Sister Ilse's Lampday lessons with Tamsin and the village children. The Path of the Lamp opens." }
-  - { id: midsun_fair_harrowgate, name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate,
+  - { id: midsun_fair_harrowgate, choices: [go_to_fair, watch_stones], name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate,
       cast: [imogen_saltash, hesper_fenwick, oswin_fenwick], escort: hesper_fenwick,
       text: "Your first journey off the March road, two days each way in the bell-repair cart with your parents. A merchant's girl named Imogen beats the card sharps and notices you counting." }
-  - { id: choir_census_1196, name: "The Choir comes to Harrowgate", at: { year: 9, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: harrowgate,
+  - { id: choir_census_1196, choices: [offer_kindness, ask_favor], name: "The Choir comes to Harrowgate", at: { year: 9, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: harrowgate,
       cast: [sister_ilse, aveline_marsh, mother_orsolya], escort: sister_ilse,
       text: "You're twelve, too old to be counted, so Sister Ilse brings you as her clerk to carry the March register. A Listener of the Quiet Choir sits beside the census table, with a grey-robed girl beside her. The girl stops when you pass." }
-  - { id: merit_trial_1198, name: "The March merit trial", at: { year: 11, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
+  - { id: merit_trial_1198, choices: [service_bond, house_sponsor], name: "The March merit trial", at: { year: 11, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
       escort: hesper_fenwick,
       text: "Pass, and the Crown pays your way to Thornwall's entrance trial. If the Writ has fallen by then, a Marchwarden service bond or a house sponsorship can still pay, at a cost." }
   - { id: thornwall_entrance_1199, name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, set_flags: [enrolled], location: thornwall_gate,

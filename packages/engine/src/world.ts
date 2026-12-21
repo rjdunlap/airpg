@@ -2,6 +2,7 @@
 // checks every reference and every number, and turns paths, Marks and maturation into the
 // engine's Content. Pure: no file system, no LLM. A world with any error can't start a game.
 
+import { choices } from "./decisions.js";
 import { initialWorld, type Project, type Portent } from "./worldTick.js";
 import { toSlotIndex, compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
@@ -515,12 +516,15 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
     const location = String(b.location);
     if (!places[location]) err(`beat ${id}: unknown location ${location}`);
+    const allowed = Object.hasOwn(choices,id) ? choices[id as keyof typeof choices] : [];
+    if (JSON.stringify(b.choices ?? []) !== JSON.stringify(allowed)) err("Invalid choices for " + id);
     for (const who of [...strs(b.cast), ...(b.escort ? [String(b.escort)] : [])]) if (!isPerson(who)) err(`beat ${id}: unknown person ${who}`);
     addEvent({
       id,
       name: String(b.name),
       at,
       blocking: b.blocking === true,
+      choices: strs(b.choices),
       location,
       text: String(b.text ?? ""),
       cast: strs(b.cast),

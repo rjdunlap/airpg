@@ -109,6 +109,7 @@ export interface ScheduledEvent {
   at: Clock;
   /** A blocking event stops time: every action but "attend" is refused until it is attended. */
   blocking: boolean;
+  choices?: string[];
   /** An exam: attending rolls d20 + stat/10 against dc. Failing schedules nothing; retakes are their own events. */
   exam?: { examId: string; stat: StatId; dc: number };
   /** A mentor review: attending grants "npcId:pathId" if every gate passes, else records a decline. */
@@ -165,7 +166,7 @@ export type Intent =
   | { kind: "allocate"; target: StatId | AdvancedAttribute; amount: number }
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
-  | { kind: "attend" }
+  | { kind: "attend"; choice?: string }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };
 

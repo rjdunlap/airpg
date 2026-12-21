@@ -1,3 +1,4 @@
+import { decide, options, finishRepairs } from "./decisions.js";
 import { tickWorld } from "./worldTick.js";
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
 // The narrator receives the TurnResult and describes it; it cannot change it.
@@ -134,8 +135,10 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       return { intent: { kind, description: o.description } };
     case "ooc":
       return { intent: { kind, text: String(o.text ?? "") } };
-    case "rest":
     case "attend":
+      if (o.choice !== undefined && !isStr(o.choice)) return {error:"Invalid choice"};
+      return {intent:{kind, choice:o.choice as string|undefined}};
+    case "rest":
       return { intent: { kind } };
     default:
       return { error: `unknown intent kind ${JSON.stringify(kind)?.slice(0, 40)}` };
@@ -178,6 +181,8 @@ class Turn {
         this.s.drillsToday = {};
         this.player.effort = DAILY_EFFORT;
       }
+      if (newDays && clock.term === 2 && clock.week === 1 && clock.day === 0)
+        finishRepairs(this.s, this.emit.bind(this));
       if (clock.year !== year) this.newYear();
       if (Object.keys(this.s.bonds).length) tickRelationships(this.s, this.emit.bind(this));
       if (this.content.world && this.s.offscreen) tickWorld(this.s, this.content.world, this.emit.bind(this));
@@ -434,12 +439,15 @@ class Turn {
   }
 
   /** Resolve the pending blocking event: exams roll, mentors decide, flags change. */
-  attend(): TurnResult {
+  attend(choice?: string): TurnResult {
     const ev = this.pendingEvent();
     if (!ev) return this.refuse("Nothing is happening right now.", false);
+    const available = options(this.s, ev);
+    if (choice !== undefined && !available.includes(choice)) return this.refuse("That choice is unavailable.", false);
     this.s.pending = undefined;
     this.emit("attended", { id: ev.id, name: ev.name });
     const c = this.player;
+    decide(this.s, ev, choice ?? available[0], this.emit.bind(this));
     if (ev.exam) {
       const roll = this.roll(20);
       const total = roll + Math.floor(c.stats[ev.exam.stat] / 10);
@@ -593,7 +601,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       return { state: s, events: t.events };
     }
     case "attend":
-      return t.attend();
+      return t.attend(intent.choice);
 
     case "rest": {
       c.effort = Math.min(DAILY_EFFORT, c.effort + 1);
