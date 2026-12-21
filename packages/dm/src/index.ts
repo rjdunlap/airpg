@@ -7,7 +7,7 @@ import {
   type CompiledWorld,
   type GameState,
 } from "@airpg/engine";
-import { play } from "./loop.js";
+import { play, type StreamEvent } from "./loop.js";
 import type { Memory, Session } from "./dream.js";
 import type { Model } from "./claude.js";
 
@@ -60,7 +60,7 @@ export class Chat {
     return structuredClone(this.current);
   }
 
-  async turn(text: string, revision: number) {
+  async turn(text: string, revision: number, stream?: (event: StreamEvent) => void) {
     if (this.busy || this.closed) throw new Error("Session unavailable");
     this.busy = true;
     try {
@@ -71,6 +71,7 @@ export class Chat {
           text,
           revision,
           recall: this.memory.recall(this.session, this.current, text),
+          ...(stream ? { stream } : {}),
         },
         this.model,
       );

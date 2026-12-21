@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Model, Request } from "@airpg/dm";
+import { partialProse, type Model, type Request } from "@airpg/dm";
 
 export const luna = "gpt-6-luna";
 export type Role = "dm" | "player" | "reviewer";
@@ -38,26 +38,48 @@ export const codex: Backend = async (model, req) => {
   }
 };
 
-/** Claude Code uses the signed-in account; every game request is a fresh, tool-free session. */
+/** Claude Code uses the signed-in account; every game request is a fresh, tool-free session.
+ *  With request.onProse it streams: partial structured output arrives as input_json_delta events. */
 export const claudeCode: Backend = async (model, req) => {
   const dir = await mkdtemp(join(tmpdir(), "airpg-claude-"));
+  const stream = req.onProse;
   try {
     const output = await new Promise<string>((resolve, reject) => {
-      const child = spawn("claude", ["--print", "--output-format", "json", "--json-schema",
-        JSON.stringify(req.tool.input_schema), "--model", model, "--tools", "", "--restricted",
+      const child = spawn("claude", ["--print", ...(stream ? ["--verbose", "--output-format", "stream-json", "--include-partial-messages"] : ["--output-format", "json"]),
+        "--json-schema", JSON.stringify(req.tool.input_schema), "--model", model, "--tools", "", "--restricted",
         "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"],
       { cwd: dir, timeout: 180_000 });
-      let out = "", err = "";
-      child.stdout.on("data", b => { out += b; });
+      let out = "", err = "", pending = "", partial = "", shown = "";
+      child.stdout.on("data", b => {
+        out += b;
+        if (!stream) return;
+        pending += b;
+        let nl;
+        while ((nl = pending.indexOf("\n")) >= 0) {
+          const line = pending.slice(0, nl);
+          pending = pending.slice(nl + 1);
+          let event: any;
+          try { event = JSON.parse(line); } catch { continue; }
+          const e = event?.type === "stream_event" ? event.event : undefined;
+          if (e?.type === "content_block_start") partial = "";
+          if (e?.type === "content_block_delta" && e.delta?.type === "input_json_delta" && typeof e.delta.partial_json === "string") {
+            partial += e.delta.partial_json;
+            const text = partialProse(partial);
+            if (text !== undefined && text !== shown) { shown = text; try { stream(text); } catch { /* a closed client must not fail the turn */ } }
+          }
+        }
+      });
       child.stderr.on("data", b => { err = (err + b).slice(-1200); });
       child.on("error", reject);
       child.stdin.on("error", reject);
       child.on("close", code => code === 0 ? resolve(out) : reject(new Error("Claude Code failed: " + (err || out.slice(-500)))));
       child.stdin.end(boundary + req.system + "\nTask: " + req.tool.name + "\nData:\n" + req.data);
     });
-    const result = JSON.parse(output);
-    if (result.is_error || !result.structured_output || typeof result.structured_output !== "object")
-      throw new Error("Claude Code returned no structured response: " + String(result.result ?? "").slice(0, 500));
+    const result = stream
+      ? output.trim().split("\n").map(line => { try { return JSON.parse(line); } catch { return undefined; } }).filter(e => e?.type === "result").at(-1)
+      : JSON.parse(output);
+    if (!result || result.is_error || !result.structured_output || typeof result.structured_output !== "object")
+      throw new Error("Claude Code returned no structured response: " + String(result?.result ?? "").slice(0, 500));
     return { text: JSON.stringify(result.structured_output), usage: {
       input_tokens: result.usage?.input_tokens ?? 0, output_tokens: result.usage?.output_tokens ?? 0,
     } };

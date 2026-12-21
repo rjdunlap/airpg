@@ -7,6 +7,32 @@ export interface Request {
   tool: Tool;
   /** An intimate scene between eligible adults. Providers may route it to a separate backend. */
   mature?: boolean;
+  /** Called with the prose written so far, for providers that can stream. Never part of the prompt. */
+  onProse?: (text: string) => void;
+}
+
+/** The value of "prose" in a partial JSON object, decoded as far as it has arrived. */
+export function partialProse(json: string): string | undefined {
+  const start = /"prose"\s*:\s*"/.exec(json);
+  if (!start) return undefined;
+  let out = "";
+  for (let i = start.index + start[0].length; i < json.length; i++) {
+    const c = json[i]!;
+    if (c === '"') return out;
+    if (c !== "\\") { out += c; continue; }
+    const n = json[i + 1];
+    if (n === undefined) return out;
+    if (n === "u") {
+      const hex = json.slice(i + 2, i + 6);
+      if (hex.length < 4) return out;
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += 5;
+      continue;
+    }
+    out += ({ n: "\n", t: "\t", r: "\r", b: "\b", f: "\f" } as Record<string, string>)[n] ?? n;
+    i++;
+  }
+  return out;
 }
 /** `explicitAdult` is set when mature requests go to a backend configured for explicit adult content. */
 export type Model = ((request: Request) => Promise<unknown>) & { explicitAdult?: boolean };
