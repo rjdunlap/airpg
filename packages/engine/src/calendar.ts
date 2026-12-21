@@ -72,6 +72,19 @@ export function actionMinutes(intent: { kind: string; action?: string; minutes?:
   return Math.min(FREE_MINUTES.max, Math.max(FREE_MINUTES.min, m));
 }
 
+/** A standard training session: this long earns one session's steps for one effort. */
+export const TRAINING_SESSION_MINUTES = 120;
+export const TRAINING_MINUTES = { min: 30, max: 240 };
+
+/**
+ * A timed session: steps scale with time at the standard rate, and every started two hours costs
+ * one effort, so short sessions are poorer value and long ones can't beat the daily effort limit.
+ */
+export function trainingSession(requested: number) {
+  const minutes = Math.min(TRAINING_MINUTES.max, Math.max(TRAINING_MINUTES.min, Math.round(requested)));
+  return { minutes, scale: minutes / TRAINING_SESSION_MINUTES, effort: Math.ceil(minutes / TRAINING_SESSION_MINUTES) };
+}
+
 /** Lumencia-style status header line shown at the top of each turn. */
 export function formatClock(c: Clock): string {
   return `Year ${c.year}, Term ${c.term}, Week ${c.week}, ${DAY_NAMES[c.day]} ${DAY_SLOTS[c.slot]}`;

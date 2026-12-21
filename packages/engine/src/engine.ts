@@ -14,7 +14,8 @@ import { socializeOffscreen } from "./npcBonds.js";
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
 import { tickRelationships, visit, VISITS, type Visit } from "./relationships.js";
-import { actionMinutes, MINUTE_VISITS, advance, compare, minutesLeftInSlot, toSlotIndex } from "./calendar.js";
+import { eat, exert, nap, NEEDS, passAwake, restSlot, sleepMinutes, sleepNight, trainingCondition } from "./needs.js";
+import { actionMinutes, trainingSession, MINUTE_VISITS, advance, compare, minutesLeftInSlot, toSlotIndex } from "./calendar.js";
 import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
   checkGates,
@@ -91,6 +92,11 @@ export function newGame(seed: number, name = "Student"): GameState {
   };
 }
 
+/** An optional, whole-minute duration the player stated for a session. */
+function minutesOf(o: Record<string, unknown>): { minutes?: number } {
+  return Number.isInteger(o.minutes) && Number(o.minutes) > 0 ? { minutes: Number(o.minutes) } : {};
+}
+
 export function manualTally(s: GameState): boolean {
   const born = s.player.bornYear;
   return born !== undefined && Number.isInteger(born) && s.clock.year - born >= 4;
@@ -141,12 +147,12 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       return { intent: { kind, classId: o.classId } };
     case "practice":
       if (!isStr(o.activity) || !activityId(o.activity)) return { error: "Expected a simple activity, such as brewing" };
-      return { intent: { kind, activity: o.activity } };
+      return { intent: { kind, activity: o.activity, ...minutesOf(o) } };
     case "train":
       if (!isStr(o.pathId) || !isStr(o.drillId)) return { error: "train needs pathId and drillId" };
       if (o.intensity !== undefined && o.intensity !== "normal" && o.intensity !== "hard") return { error: "bad intensity" };
       if (o.workId !== undefined && !validWorkId(o.workId)) return { error: "Invalid preparation." };
-      return { intent: { kind, pathId: o.pathId, drillId: o.drillId, workId: o.workId, intensity: o.intensity as "normal" | "hard" | undefined } };
+      return { intent: { kind, pathId: o.pathId, drillId: o.drillId, workId: o.workId, intensity: o.intensity as "normal" | "hard" | undefined, ...minutesOf(o) } };
     case "montage":
       if (!isStr(o.pathId) || !isStr(o.drillId) || !isInt(o.slots)) return { error: "montage needs pathId, drillId and integer slots" };
       return { intent: { kind, pathId: o.pathId, drillId: o.drillId, slots: o.slots } };
@@ -195,7 +201,10 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       return {intent:{kind, choice:o.choice as string|undefined}};
     case "rest":
     case "class_work":
+    case "eat":
       return { intent: { kind } };
+    case "sleep":
+      return { intent: { kind, ...minutesOf(o) } };
     default:
       return { error: `unknown intent kind ${JSON.stringify(kind)?.slice(0, 40)}` };
   }
@@ -251,6 +260,7 @@ class Turn {
     while (left > 0) {
       const room = minutesLeftInSlot(this.s.clock);
       if (left < room) {
+        this.awake(left);
         this.s.clock = { ...this.s.clock, minute: (this.s.clock.minute ?? 0) + left };
         return;
       }
@@ -258,6 +268,13 @@ class Turn {
       this.spendSlots(1, busyNpc);
       if (this.s.pending) return; // a blocking scene starts now
     }
+  }
+
+  /** Awake minutes passing for the player (only once the Tally is readable, so infancy is untouched). */
+  awake(minutes: number) {
+    // NPC learners reuse Turn for offscreen practice; only the player has needs.
+    if (minutes > 0 && this.player.id === "player" && (this.player.needs || (this.content.world && manualTally(this.s))))
+      passAwake(this.player, minutes);
   }
 
   /** The one slot transition used by every action, manual or batched. */
@@ -269,10 +286,14 @@ class Turn {
         socializeOffscreen(this.s, this.content.world, this.emit.bind(this), busyNpc);
       }
       const year = this.s.clock.year;
+      this.awake(minutesLeftInSlot(this.s.clock));
       const { clock, newDays } = advance(this.s.clock, 1);
       this.s.clock = clock;
       this.player.injuredSlots = Math.max(0, this.player.injuredSlots - 1);
       magicTick(this.player,clock);
+      // Mornings follow a night's sleep; every slot begins with a meal at home or the refectory.
+      if (newDays > 0 && this.player.needs) sleepNight(this.player);
+      if (this.player.needs) eat(this.player);
       if (newDays > 0) {
         this.s.drillsToday = {};
         this.player.effort = dailyEffort(this.player);
@@ -606,7 +627,9 @@ class Turn {
    * One training session. Known-state problems (no such path, drill not yet within reach,
    * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
    */
-  train(pathId: string, drillId: string, hard: boolean, incidental = false, aid?: Creation): TrainRefusal | "discovered" | undefined {
+  train(pathId: string, drillId: string, hard: boolean, incidental = false, aid?: Creation, minutes?: number): TrainRefusal | "discovered" | undefined {
+    // A timed session (the player said how long) uses minutes; otherwise it fills the slot.
+    const timed = minutes === undefined ? undefined : trainingSession(minutes);
     const hybrid = this.content.hybrids?.find(h => h.id === drillId && h.parts[0]?.pathId === pathId);
     const parts = hybrid?.parts ?? [{ pathId, drillId }];
     const ready = [];
@@ -658,8 +681,11 @@ class Turn {
       return;
     }
     if (this.player.injuredSlots > 0) return { reason: "You are injured and need to recover first.", costsTime: true };
-    const cost = hard ? 2 : 1;
-    if (this.player.effort < cost) return { reason: "You are out of effort for today. Rest until tomorrow.", costsTime: true };
+    const condition = this.player.id === "player" ? trainingCondition(this.player) : { penalty: 0 };
+    if (condition.refusal) return { reason: condition.refusal, costsTime: false };
+    const cost = (hard ? 2 : 1) * (timed?.effort ?? 1);
+    if (this.player.effort < cost)
+      return { reason: timed && this.player.effort >= (hard ? 2 : 1) ? "You don't have the energy left to train that long today. Try a shorter session." : "You are out of effort for today. Rest until tomorrow.", costsTime: !timed };
 
     if (!hybrid && !this.player.paths[pathId] && this.unlock(ready[0]!.path) === "dormant") {
       // Discovery occupies the activity slot. Only slotted practice earns steps or rolls.
@@ -668,7 +694,8 @@ class Turn {
     }
     const check = preparedRoll(this.s, () => this.roll(20), aid);
     if (aid) this.emit("preparation_used", check);
-    const roll = check.adjusted;
+    const roll = Math.max(1, check.adjusted - condition.penalty);
+    if (condition.penalty) this.emit("condition_penalty", { penalty: condition.penalty });
     // Both awards see the pre-session stats and mastery tax, even when the first earns a Mark.
     const awards = ready.filter(r => !r.outgrown).map(({ path, drill, tier }) => {
       const key = path.id + ":" + drill.id;
@@ -682,13 +709,14 @@ class Turn {
       const progress = this.player.paths[path.id]!;
       // Carry a fraction of a step, never raw work that could be cashed out
       // at a cheaper rate on a birthday or tier change.
-      const work = earned.steps / cost + (progress.work ?? 0);
+      const work = (earned.steps * (timed?.scale ?? 1)) / cost + (progress.work ?? 0);
       const steps = Math.floor(work + 1e-10);
       if (work - steps > 1e-10) progress.work = work - steps;
       else delete progress.work;
       return { path, drill, key, repeats, steps, quality: earned.quality, tierBefore: tier };
     });
     this.player.effort -= cost;
+    if (this.player.id === "player") exert(this.player, cost);
     for (const { path, drill, key, repeats, steps, quality, tierBefore } of awards) {
       this.s.drillsToday[key] = repeats + 1;
       if (hybrid && steps === 0) continue;
@@ -700,7 +728,10 @@ class Turn {
         progressClass(this.player, this.content, this.s.clock, path.id, this.emit.bind(this));
     }
     const injured = hard && this.chance(HARD_INJURY_CHANCE) && !absorbInjury(this.player,this.s.clock,this.emit.bind(this));
-    this.spendSlots(1);
+    if (timed) {
+      this.emit("training_time", { minutes: timed.minutes });
+      this.spendMinutes(timed.minutes);
+    } else this.spendSlots(1);
     if (injured) {
       this.player.injuredSlots = INJURY_SLOTS; // set after the session's own slot, so exactly 3 future slots
       this.emit("injury", { pathId, slots: INJURY_SLOTS });
@@ -906,7 +937,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
   if (pending && intent.kind !== "attend" && !(intent.kind === "free" && options(s, pending).length)) return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
 
   const automatic = content.world && !manualTally(s);
-  if (automatic && !["free", "rest", "attend", "routine"].includes(intent.kind))
+  if (automatic && !["free", "rest", "attend", "routine", "eat", "sleep"].includes(intent.kind))
     return t.refuse("The Tally is still hidden. Childhood practice happens on its own.", false);
 
   switch (intent.kind) {
@@ -960,13 +991,13 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     }
     case "practice": {
       const pathId = activityId(intent.activity)!;
-      const why = t.train(pathId, activityDrill(intent.activity)!, false, true);
+      const why = t.train(pathId, activityDrill(intent.activity)!, false, true, undefined, intent.minutes);
       return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
     case "train": {
       const aid = workFor(s, intent.workId);
       if (intent.workId && !aid) return t.refuse("That preparation is unavailable.", false);
-      const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard", false, aid);
+      const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard", false, aid, intent.minutes);
       return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
     }
 
@@ -1034,8 +1065,24 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     case "attend":
       return t.attend(intent.choice);
 
+    case "eat": {
+      eat(c);
+      t.emit("ate", { minutes: NEEDS.mealMinutes });
+      t.spendMinutes(NEEDS.mealMinutes);
+      return { state: s, events: t.events };
+    }
+
+    case "sleep": {
+      const minutes = sleepMinutes(intent.minutes);
+      nap(c, minutes);
+      t.emit("slept", { minutes });
+      t.spendMinutes(minutes);
+      return { state: s, events: t.events };
+    }
+
     case "rest": {
       c.effort = Math.min(dailyEffort(c), c.effort + 1);
+      if (c.needs) restSlot(c);
       t.emit("rest", {});
       t.spendSlots(1);
       return { state: s, events: t.events };

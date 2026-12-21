@@ -102,3 +102,46 @@ describe("minutes inside a slot", () => {
     expect(s.clock.minute).toBeUndefined();
   });
 });
+
+describe("timed training", () => {
+  const fresh = () => {
+    const s = newGameFromWorld(game, { seed: 3 });
+    s.schedule = [];
+    return s;
+  };
+  const drill = { kind: "train", pathId: "footing", drillId: "toddling" } as const;
+
+  it("trains for the time asked and earns steps at the standard two-hour rate", () => {
+    const untimed = resolve(fresh(), drill, game.content).state;
+    const two = resolve(fresh(), { ...drill, minutes: 120 }, game.content).state;
+    expect(formatWorldDate(game.world, two.clock)).toMatch(/morning 8:00 AM/);
+    expect(untimed.clock.slot).toBe(1); // without a stated time a session still fills the slot
+    expect(two.player.paths.footing!.steps).toBe(untimed.player.paths.footing!.steps);
+    expect(two.player.effort).toBe(untimed.player.effort);
+  });
+
+  it("charges an effort per started two hours and clamps the length", () => {
+    const four = resolve(fresh(), { ...drill, minutes: 240 }, game.content).state;
+    expect(fresh().player.effort - four.player.effort).toBe(2);
+    expect(formatWorldDate(game.world, four.clock)).toMatch(/10:00 AM/);
+    const huge = resolve(fresh(), { ...drill, minutes: 6000 }, game.content).state;
+    expect(huge.clock).toEqual(four.clock);
+    const tiny = resolve(fresh(), { ...drill, minutes: 1 }, game.content).state;
+    expect(formatWorldDate(game.world, tiny.clock)).toMatch(/6:30 AM/);
+  });
+
+  it("can't beat the daily effort limit with many short sessions", () => {
+    let s = fresh();
+    const start = s.player.paths.footing!.steps;
+    for (let i = 0; i < 10; i++) {
+      const r = resolve(s, { ...drill, minutes: 30 }, game.content);
+      if (r.refusal) break;
+      s = r.state;
+    }
+    expect(s.player.effort).toBe(0);
+    const long = resolve(fresh(), { ...drill, minutes: 240 }, game.content).state;
+    let full = long;
+    full = resolve(full, { ...drill, minutes: 240 }, game.content).state;
+    expect(s.player.paths.footing!.steps - start).toBeLessThanOrEqual(full.player.paths.footing!.steps - start);
+  });
+});
