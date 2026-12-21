@@ -81,11 +81,21 @@ export function createGameServer(model: Model, dir: string, token: string) {
         if (typeof input.text !== "string" || !input.text.trim() || input.text.length > 500) { json(res, 400, { error: "Enter an action of up to 500 characters." }); return; }
         if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
         busy = true;
+        // With Accept: application/x-ndjson the narration streams as {type:"prose"|"reset"} lines,
+        // then one {type:"done"} line carrying the same reply as the plain JSON response.
+        const streaming = String(req.headers.accept ?? "").includes("application/x-ndjson");
+        const send = (event: unknown) => { if (!res.writableEnded) res.write(JSON.stringify(event) + "\n"); };
+        if (streaming) res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
         try {
-          const reply = await live.turn(input.text.trim(), live.state.revision);
+          const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined);
           const now = live.state;
           const ideas = [...new Set(reply.suggestions.map(suggestion => describeSuggestion(suggestion, game, now)).filter((idea): idea is string => !!idea))];
-          json(res, 200, { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally.test(input.text) ? { status: statusCard(game, now) } : {}) });
+          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally.test(input.text) ? { status: statusCard(game, now) } : {}) };
+          if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
+        } catch (error) {
+          if (!streaming) throw error;
+          send({ type: "error", error: error instanceof Error ? error.message : "Request failed." });
+          res.end();
         } finally { busy = false; }
         return;
       }

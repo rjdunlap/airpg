@@ -36,3 +36,36 @@ it("routes adult scenes to a separate provider only when one is set", () => {
   expect(gameModel("claude", undefined, undefined, "claude").model.explicitAdult).toBeUndefined();
   expect(() => gameModel("claude", undefined, undefined, "grok")).toThrow(/AIRPG_ADULT_PROVIDER/);
 });
+
+it("streams prose from partial structured output and still returns the final result", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "airpg-claude-stream-"));
+  const oldPath = process.env.PATH;
+  const argsPath = join(dir, "args");
+  const lines = [
+    { type: "system" },
+    { type: "stream_event", event: { type: "content_block_start", index: 0 } },
+    { type: "stream_event", event: { type: "content_block_delta", delta: { type: "input_json_delta", partial_json: "" } } },
+    { type: "stream_event", event: { type: "content_block_delta", delta: { type: "input_json_delta", partial_json: "{\"prose\": \"The old" } } },
+    { type: "stream_event", event: { type: "content_block_delta", delta: { type: "input_json_delta", partial_json: " bell\\n\\\"rang\\\"" } } },
+    { type: "stream_event", event: { type: "content_block_delta", delta: { type: "input_json_delta", partial_json: ".\"}" } } },
+    { type: "result", structured_output: { prose: "The old bell\n\"rang\"." }, usage: { input_tokens: 2, output_tokens: 3 } },
+  ];
+  try {
+    writeFileSync(join(dir, "out.jsonl"), lines.map(l => JSON.stringify(l)).join("\n") + "\n");
+    const executable = join(dir, "claude");
+    writeFileSync(executable, `#!/bin/sh\nprintf '%s\\n' "$@" > '${argsPath}'\ncat >/dev/null\ncat '${join(dir, "out.jsonl")}'\n`);
+    chmodSync(executable, 0o700);
+    process.env.PATH = `${dir}:${oldPath}`;
+    const seen: string[] = [];
+    const result = await claudeCode("sonnet", { system: "Test", data: "Hi", tool: tool("narrate", { prose: string }), onProse: t => seen.push(t) });
+    expect(JSON.parse(result.text)).toEqual({ prose: "The old bell\n\"rang\"." });
+    expect(seen).toEqual(["The old", "The old bell\n\"rang\"", "The old bell\n\"rang\"."]);
+    const args = readFileSync(argsPath, "utf8").split("\n");
+    expect(args).toContain("stream-json");
+    expect(args).toContain("--include-partial-messages");
+    expect(args).toContain("--restricted");
+  } finally {
+    process.env.PATH = oldPath;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
