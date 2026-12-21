@@ -1,0 +1,73 @@
+import { it, expect } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AddressInfo } from "node:net";
+import { Memory, type Model } from "@airpg/dm";
+import { createGameServer } from "../src/web-server.js";
+
+const fake: Model = async request => {
+  if (request.tool.name === "parse") return { intent: { kind: "visit", npcId: "bryn_fenwick", action: "talk" }, observations: [] };
+  if (request.tool.name === "narrate") return { prose: "Bryn smiles." };
+  if (request.tool.name === "check") return { consistent: true };
+  if (request.tool.name === "dream") return { recap: "Bryn smiled.", facts: [{ text: "Bryn smiled", source: 1 }] };
+};
+
+it("requires the key and saves a phone turn across server restarts", async (test) => {
+  const dir = mkdtempSync(join(tmpdir(), "airpg-web-"));
+  let app = createGameServer(fake, dir, "test-key");
+  async function listen() {
+    await new Promise<void>((r, reject) => {
+      app.server.once("error", reject);
+      app.server.listen(0, "127.0.0.1", r);
+    });
+    return `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
+  }
+  async function close() {
+    await new Promise<void>((r, reject) => app.server.close(err => err ? reject(err) : r()));
+    app.dispose();
+  }
+  try {
+    let url: string;
+    try { url = await listen(); } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+      app.dispose();
+      test.skip();
+      return;
+    }
+    expect((await fetch(url + "/api/game")).status).toBe(401);
+    const headers = { Authorization: "Bearer test-key", "Content-Type": "application/json" };
+    const asked = await (await fetch(url + "/api/game", { headers })).json();
+    expect(asked.create.knacks.map((k: { id: string }) => k.id)).toContain("maker");
+    expect((await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "I look around." }) })).status).toBe(409);
+    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "<b>", knack: "maker" }) })).status).toBe(400);
+    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Wren Ashby", knack: "maker" }) })).status).toBe(200);
+    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Again", knack: "maker" }) })).status).toBe(409);
+    const before = await (await fetch(url + "/api/game", { headers })).json();
+    expect(before.history).toHaveLength(0);
+    expect(before.name).toBe("Wren Ashby");
+    expect(before.intro.guide).toMatch(/know nothing/);
+    expect(before.intro.scene).toContain("Wren Ashby");
+    expect(before.intro.scene).not.toMatch(/Fenwick|\{name\}/);
+    expect(before.intro.ideas.length).toBeGreaterThan(2);
+    const turn = await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "I talk to Bryn." }) });
+    expect(turn.status).toBe(200);
+    const reply = await turn.json();
+    expect(reply.prose).toBe("Bryn smiles.");
+    expect(reply.suggestions.length).toBeGreaterThan(0);
+    expect(reply.suggestions.every((suggestion: unknown) => typeof suggestion === "string")).toBe(true);
+    expect(reply.suggestions.join(" ")).not.toMatch(/Fenwick|Maren|Oswin/);
+    await close();
+    app = createGameServer(fake, dir, "test-key");
+    url = await listen();
+    const resumed = await (await fetch(url + "/api/game", { headers })).json();
+    expect(resumed.history).toHaveLength(1);
+    expect(resumed.history[0].prose).toBe("Bryn smiles.");
+    expect((await fetch(url + "/api/end", { method: "POST", headers })).status).toBe(200);
+    await close();
+    const memory = new Memory(join(dir, "campaign.sqlite"));
+    const session = { campaign: "campaign", branch: "main", session: "unused" };
+    expect(memory.recall(session, memory.loadSave(session)!, "Bryn").snippets).toContain("Bryn smiled");
+    memory.dispose();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

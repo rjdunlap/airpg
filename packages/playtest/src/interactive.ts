@@ -1,0 +1,85 @@
+import { randomUUID } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { createInterface } from "node:readline";
+import { Chat, Memory } from "@airpg/dm";
+import { newGameFromWorld } from "@airpg/engine";
+import { loadWorld } from "@airpg/engine/load";
+import { gameModel } from "./providers.js";
+import { creationQuestions, opening } from "./scenarios.js";
+import { describeSuggestion } from "./suggestions.js";
+
+async function main() {
+  if (process.argv.includes("--help")) {
+    console.log("npm run game -- [--help]\nSet AIRPG_MODEL, AIRPG_SMALL_MODEL, AIRPG_PROVIDER (codex, api or claude), AIRPG_NAME, AIRPG_KNACK, or AIRPG_DIR. Type /quit to save and exit; /status shows your current status.");
+    return;
+  }
+  const provider = process.env.AIRPG_PROVIDER ?? "codex";
+  const { model, narrator, small } = gameModel(provider, process.env.AIRPG_MODEL, process.env.AIRPG_SMALL_MODEL);
+  const dir = resolve(process.env.AIRPG_DIR ?? ".airpg");
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const memory = new Memory(resolve(dir, "campaign.sqlite"));
+  const session = { campaign: "campaign", branch: "main", session: randomUUID() };
+  let chat: Chat | undefined;
+  try {
+    const game = loadWorld("content/world");
+    await memory.recover(model);
+    const input = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
+    const lines = input[Symbol.asyncIterator]();
+    const ask = async (question: string) => {
+      process.stdout.write(question + "\n> ");
+      const next = await lines.next();
+      return next.done ? "" : String(next.value).trim();
+    };
+    let state = memory.loadSave(session);
+    const fresh = !state;
+    while (!state) {
+      // Ask who the player is, unless the environment already says.
+      const questions = creationQuestions(game);
+      const name = process.env.AIRPG_NAME ?? await ask(`\n${questions.name}\n(A first name alone keeps the family name Fenwick; add a family name to give it to your whole family.)`);
+      let knack = process.env.AIRPG_KNACK;
+      if (!knack) {
+        const list = questions.knacks.map((k, i) => `  ${i + 1}. ${k.label}`).join("\n");
+        const pick = await ask(`\n${questions.knack}\n${list}`);
+        knack = questions.knacks[Number(pick) - 1]?.id ?? questions.knacks.find(k => k.id === pick)?.id;
+      }
+      try {
+        state = newGameFromWorld(game, { seed: 7, name: name || "Wren", knack: knack ?? "maker" });
+        memory.createSave(session, state);
+      } catch (error) {
+        console.log(error instanceof Error ? error.message : error);
+        if (process.env.AIRPG_NAME) throw error;
+      }
+    }
+    if (state.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${state.ruleset}; loaded ${game.content.id}. Use matching content or migrate the save.`);
+    chat = new Chat(game, state, model, memory, session, { durable: true });
+    console.log(`Campaign: ${resolve(dir, "campaign.sqlite")}\nModel: ${narrator} (other tasks: ${small}; ${provider})`);
+    if (fresh) {
+      const intro = opening(game, state);
+      console.log(["", intro.guide, intro.prologue, intro.scene].filter(Boolean).join("\n\n"));
+      if (intro.ideas.length) console.log("\nIdeas: " + intro.ideas.join(" | "));
+    } else console.log(`\nResumed ${state.player.name}'s campaign.`);
+    console.log("\nEnter an action, /status, or /quit. Every completed turn is saved.");
+    if (process.stdin.isTTY) input.setPrompt("\n> "), input.prompt();
+    for (let next = await lines.next(); !next.done; next = await lines.next()) {
+      const line = String(next.value);
+      const text = line.trim();
+      if (text === "/quit" || text === "/exit") break;
+      if (text === "/status") console.log(JSON.stringify(chat.sessionStatus, null, 2));
+      else if (text) {
+        try {
+          const reply = await chat.turn(text, chat.state.revision);
+          console.log(`\n${reply.header}\n\n${reply.prose}`);
+          if (reply.result.refusal) console.log(`\n${reply.result.refusal}`);
+          const ideas = reply.suggestions.map(idea => describeSuggestion(idea, game, chat!.state)).filter(Boolean);
+          if (ideas.length) console.log("\nIdeas: " + ideas.join(" | "));
+        } catch (error) { console.error("Turn failed:", error instanceof Error ? error.message : error); }
+      }
+      if (process.stdin.isTTY) input.prompt();
+    }
+    input.close();
+    try { await chat.close(); } catch (error) { console.error("Memory consolidation will be retried next time:", error instanceof Error ? error.message : error); }
+  } finally { memory.dispose(); }
+}
+
+main().catch(error => { console.error(error instanceof Error ? error.message : error); process.exitCode = 1; });

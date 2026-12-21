@@ -38,6 +38,44 @@ export const codex: Backend = async (model, req) => {
   }
 };
 
+/** Claude Code uses the signed-in account; every game request is a fresh, tool-free session. */
+export const claudeCode: Backend = async (model, req) => {
+  const dir = await mkdtemp(join(tmpdir(), "airpg-claude-"));
+  try {
+    const output = await new Promise<string>((resolve, reject) => {
+      const child = spawn("claude", ["--print", "--output-format", "json", "--json-schema",
+        JSON.stringify(req.tool.input_schema), "--model", model, "--tools", "", "--restricted",
+        "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence"],
+      { cwd: dir, timeout: 180_000 });
+      let out = "", err = "";
+      child.stdout.on("data", b => { out += b; });
+      child.stderr.on("data", b => { err = (err + b).slice(-1200); });
+      child.on("error", reject);
+      child.stdin.on("error", reject);
+      child.on("close", code => code === 0 ? resolve(out) : reject(new Error("Claude Code failed: " + (err || out.slice(-500)))));
+      child.stdin.end(boundary + req.system + "\nTask: " + req.tool.name + "\nData:\n" + req.data);
+    });
+    const result = JSON.parse(output);
+    if (result.is_error || !result.structured_output || typeof result.structured_output !== "object")
+      throw new Error("Claude Code returned no structured response: " + String(result.result ?? "").slice(0, 500));
+    return { text: JSON.stringify(result.structured_output), usage: {
+      input_tokens: result.usage?.input_tokens ?? 0, output_tokens: result.usage?.output_tokens ?? 0,
+    } };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+};
+
+export function gameModel(provider: string, narrator?: string, small?: string) {
+  if (provider !== "codex" && provider !== "api" && provider !== "claude")
+    throw new Error("AIRPG_PROVIDER must be codex, api, or claude");
+  const backend = provider === "api" ? api : provider === "claude" ? claudeCode : codex;
+  const narratorModel = narrator ?? (provider === "claude" ? "sonnet" : luna);
+  const smallModel = small ?? narratorModel;
+  const model: Model = async request => JSON.parse((await backend(request.tool.name === "narrate" ? narratorModel : smallModel, request)).text);
+  return { model, narrator: narratorModel, small: smallModel };
+}
+
 export const api: Backend = async (model, req) => {
   if (!process.env.OPENAI_API_KEY) throw new Error("The API provider needs OPENAI_API_KEY");
   const reply = await fetch("https://api.openai.com/v1/responses", {

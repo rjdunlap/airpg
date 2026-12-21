@@ -816,9 +816,61 @@ export function worldYearOf(world: World, clock: Clock): number {
 
 export interface NewWorldGameOptions {
   seed: number;
+  /** The player's name. "Wren" keeps the default family; "Wren Ashby" renames the family to Ashby. */
   name?: string;
+  /** Family surname; overrides a surname given in `name`. Defaults to the world's own family name. */
+  familyName?: string;
   start?: string;
   knack?: string;
+}
+
+/** The surname the family YAML is written with. A player-chosen family name replaces it everywhere. */
+export const DEFAULT_FAMILY_NAME = "Fenwick";
+const NAME_PART = /^[\p{L}][\p{L}'’-]{0,23}$/u;
+
+/** Split and validate a player-supplied name. Throws on anything that isn't a plain name. */
+export function parsePlayerName(name: string | undefined, familyName?: string): { given: string; family: string } {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  const surname = familyName?.trim() || (words.length > 1 ? words.slice(1).join("-") : DEFAULT_FAMILY_NAME);
+  const given = words[0] ?? "Child";
+  for (const part of [given, ...surname.split("-")]) {
+    if (!NAME_PART.test(part)) throw new Error(`"${part}" isn't a name the game can use. Use letters, hyphens or apostrophes, up to 24 per name.`);
+  }
+  const cap = (w: string) => w.split("-").map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join("-");
+  return { given: cap(given), family: cap(surname) };
+}
+
+/**
+ * A copy of the world with the family surname replaced in every display string (names, roles,
+ * scene text). Ids never change, so saves, schedules and the engine are unaffected.
+ */
+export function personalizeWorld(compiled: CompiledWorld, player: { name: string; familyName?: string }): CompiledWorld {
+  const family = player.familyName ?? DEFAULT_FAMILY_NAME;
+  const swap = (text: string) =>
+    text.replace(/\bFenwick\b/g, family).replace(/\{name\}/g, player.name).replace(/\{family\}/g, family);
+  const seen = new Map<object, unknown>();
+  const walk = (v: unknown): unknown => {
+    if (typeof v === "string") return swap(v);
+    if (!v || typeof v !== "object") return v;
+    if (seen.has(v)) return seen.get(v);
+    if (Array.isArray(v)) {
+      const out: unknown[] = [];
+      seen.set(v, out);
+      for (const x of v) out.push(walk(x));
+      return out;
+    }
+    if (Object.getPrototypeOf(v) !== Object.prototype) return v;
+    const out: Record<string, unknown> = {};
+    seen.set(v, out);
+    for (const [k, x] of Object.entries(v)) out[k] = walk(x);
+    return out;
+  };
+  return walk(compiled) as CompiledWorld;
+}
+
+/** Whether the player has met this person by name. Saves from before introductions know everyone. */
+export function knows(s: GameState, npcId: string): boolean {
+  return s.known === undefined || s.known.includes(npcId);
 }
 
 /** Build a fresh GameState from an opening start option. Refuses a world with errors. */
@@ -827,6 +879,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   const { world, content } = compiled;
   const start = world.starts[opts.start ?? world.defaultStart];
   if (!start) throw new Error(`Unknown start option ${opts.start ?? world.defaultStart}`);
+  const { given, family } = parsePlayerName(opts.name, opts.familyName);
   const achievements: string[] = [];
   if (opts.knack !== undefined) {
     const k = world.knacks[opts.knack];
@@ -840,7 +893,8 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   }
   const player: Character = {
     id: "player",
-    name: opts.name ?? "Child",
+    name: given,
+    familyName: family,
     stats: { ...start.stats },
     advanced: {},
     unallocated: 0,
@@ -873,6 +927,8 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     practice: {},
     offscreen: initialWorld(world, content, start.clock, opts.seed),
     bonds: {},
+    // The child starts knowing only the people in the opening scene, who name themselves there.
+    known: [...(world.events.find((e) => e.id === "first_scene" && compare(e.at, start.clock) === 0)?.cast ?? [])],
     log: [],
   };
 }

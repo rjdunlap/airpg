@@ -81,6 +81,8 @@ export interface PathProgress {
 export interface Character {
   id: string;
   name: string;
+  /** The player's family surname (NPC learners leave it unset). */
+  familyName?: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades
   advanced: Partial<Record<AdvancedAttribute, number>>;
   talentOffered?: number;
@@ -160,6 +162,8 @@ export interface GameState {
   practice: Record<string, PracticeStat>;
   offscreen?: import("./worldTick.js").Offscreen;
   bonds: Record<string, import("./relationships.js").Bond>;
+  /** NPC ids the player has met and can name. Absent on older saves, which treat everyone as known. */
+  known?: string[];
   log: GameEvent[];
 }
 

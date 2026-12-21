@@ -412,3 +412,33 @@ it("keeps a named project across turns and exposes the newly available approach"
   expect(second.creations).toEqual([]);
   expect(second.result.state.pending).toBe(s.pending);
 });
+
+it("persists a campaign and its memories together across restarts and model changes", async () => {
+  const { mkdtempSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "airpg-save-"));
+  try {
+    const path = join(dir, "campaign.sqlite");
+    let memory = new Memory(path);
+    memory.createSave(key, start());
+    const first = new Chat(game, start(), fake, memory, key, { durable: true });
+    await first.turn(text, 0);
+    await first.close();
+    const saved = first.state;
+    memory.dispose();
+
+    memory = new Memory(path);
+    expect(memory.loadSave(key)).toEqual(saved);
+    expect(memory.recall(key, saved, "Bryn").snippets).toEqual(["Bryn visited"]);
+    let called = false;
+    const nextModel: Model = async request => { called = true; return fake(request); };
+    const second = new Chat(game, memory.loadSave(key)!, nextModel, memory, { ...key, session: "next" }, { durable: true });
+    await second.turn(text, saved.revision);
+    expect(called).toBe(true);
+    expect(memory.loadSave(key)).toEqual(second.state);
+    expect(() => memory.archive(key, { revision: 1, slot: 1, player: text, prose: "stale", events: [] }, saved)).toThrow(/changed/);
+    expect(memory.loadSave(key)).toEqual(second.state);
+    memory.dispose();
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
