@@ -87,6 +87,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
         if (streaming) res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
         try {
           const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined);
+          if (reply.narrationIssues.length) console.error(`[narrator] ${JSON.stringify(input.text.trim().slice(0, 80))}: ${reply.narrationIssues.join(" | ")}`);
           const now = live.state;
           const ideas = [...new Set(reply.suggestions.map(suggestion => describeSuggestion(suggestion, game, now)).filter((idea): idea is string => !!idea))];
           const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };

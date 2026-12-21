@@ -1,0 +1,84 @@
+import { expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { mkdtempSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { loadWorld } from "@airpg/engine/load";
+import { newGameFromWorld } from "@airpg/engine";
+import { Chat, Memory, NARRATION_FAILED, type Model, type Request } from "../src/index.js";
+
+const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+
+async function play(answer: (r: Request, n: { narrate: number; check: number }) => unknown) {
+  const dir = mkdtempSync(join(tmpdir(), "airpg-retry-"));
+  const memory = new Memory(join(dir, "c.sqlite"));
+  try {
+    const seen: Request[] = [];
+    const n = { narrate: 0, check: 0 };
+    const model: Model = async (r) => {
+      seen.push(r);
+      if (r.tool.name === "parse") return { intent: { kind: "free", minutes: 5 }, observations: [] };
+      if (r.tool.name === "narrate") n.narrate++;
+      if (r.tool.name === "check") n.check++;
+      const out = answer(r, n);
+      if (out instanceof Error) throw out;
+      return out ?? { recap: "", facts: [] };
+    };
+    const chat = new Chat(game, newGameFromWorld(game, { seed: 7, name: "Robert" }), model, memory, { campaign: "c", branch: "b", session: "s" }, { durable: false });
+    const reply = await chat.turn("Ask Bryn where you are.", chat.state.revision);
+    return { reply, seen };
+  } finally {
+    memory.dispose();
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// Robert's report: "Ask Bryn where you are." came back as a placeholder because both drafts were rejected.
+it("feeds the check's reason into a new draft instead of giving up", async () => {
+  const { reply, seen } = await play((r, n) => {
+    if (r.tool.name === "narrate") return { prose: n.narrate === 1 ? "Bryn is gone." : "\"Home, Pudding,\" Bryn says.", continuity: [] };
+    if (r.tool.name === "check") return n.check === 1 ? { consistent: false, problem: "Bryn was in the room and should answer." } : { consistent: true };
+  });
+  expect(reply.prose).toBe("\"Home, Pudding,\" Bryn says.");
+  const second = seen.filter(r => r.tool.name === "narrate")[1]!;
+  expect(second.data).toContain("Bryn was in the room and should answer.");
+  expect(reply.narrationIssues).toEqual(["draft 1 rejected: Bryn was in the room and should answer."]);
+});
+
+it("explains in plain words, and records why, when no draft is accepted", async () => {
+  const { reply } = await play((r) => {
+    if (r.tool.name === "narrate") return new Error("narrator timed out");
+  });
+  expect(reply.prose).toBe(NARRATION_FAILED);
+  expect(reply.prose).not.toMatch(/event log/);
+  expect(reply.narrationIssues).toEqual(["draft 1 failed: narrator timed out", "draft 2 failed: narrator timed out"]);
+});
+
+it("allows a third draft when the first two are rejected", async () => {
+  const { reply } = await play((r, n) => {
+    if (r.tool.name === "narrate") return { prose: `Draft ${n.narrate}.`, continuity: [] };
+    if (r.tool.name === "check") return { consistent: n.check === 3 };
+  });
+  expect(reply.prose).toBe("Draft 3.");
+});
+
+it("states the player's pronouns to the narrator and the check", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "airpg-pron-"));
+  const memory = new Memory(join(dir, "c.sqlite"));
+  try {
+    const seen: Request[] = [];
+    const model: Model = async (r) => {
+      seen.push(r);
+      if (r.tool.name === "parse") return { intent: { kind: "free", minutes: 5 }, observations: [] };
+      if (r.tool.name === "narrate") return { prose: "Bryn grins at her.", continuity: [] };
+      if (r.tool.name === "check") return { consistent: true };
+      return { recap: "", facts: [] };
+    };
+    const chat = new Chat(game, newGameFromWorld(game, { seed: 7, name: "Robin", pronouns: "she" }), model, memory, { campaign: "c", branch: "b", session: "s" }, { durable: false });
+    await chat.turn("Ask Bryn where you are.", chat.state.revision);
+    for (const name of ["narrate", "check"]) expect(seen.find(r => r.tool.name === name)!.system).toContain("uses she/her/her pronouns");
+  } finally {
+    memory.dispose();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
