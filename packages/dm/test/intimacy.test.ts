@@ -21,7 +21,7 @@ function couple(adult: boolean): GameState {
   b.lastContact = toSlotIndex(s.clock);
   b.romance = { stage: "dating", attraction: 80, since: toSlotIndex(s.clock) - 200, lastWeek: -1 };
   if (!adult) {
-    s.clock.year = s.player.bornYear! + 16;
+    s.clock.year = s.player.bornYear! + 16; // player 16, Tamsin 17
     s.player.flags = s.player.flags.filter(f => f !== "graduated");
   }
   return s;
@@ -57,10 +57,24 @@ it("marks a date between adult partners as mature, explicit only with an adult p
   expect(fade.system).not.toMatch(/write it explicitly/);
 });
 
-it("never marks a scene mature before both characters are adults", async () => {
+it("lets a 16-year-old couple date but never marks it mature or explicit, even with an adult provider", async () => {
   const s = couple(false);
+  const explicit = recorder(true);
+  const turn = await play(game, s, { text: "I take Tamsin out.", revision: s.revision }, explicit.model);
+  expect(turn.result.refusal).toBeUndefined();
+  expect(turn.result.events.some(e => e.type === "rel.romance_visit")).toBe(true);
+  expect(explicit.seen.some(r => r.mature)).toBe(false);
+  expect(explicit.seen.some(r => /write it explicitly|fade to black/.test(r.system))).toBe(false);
+  const narrate = explicit.seen.find(r => r.tool.name === "narrate")!;
+  expect(narrate.system).toMatch(/Nothing sexual ever involves a character under 18/);
+  expect(narrate.data).toMatch(/innocent only, nothing sexual/);
+  expect(explicit.seen.find(r => r.tool.name === "check")!.system).toMatch(/sexualised description involving a character under 18/);
+});
+
+it("never marks a 17-and-18 couple mature", async () => {
+  const s = couple(true);
+  s.clock.year = s.player.bornYear! + 17; // player 17, Tamsin 18
   const explicit = recorder(true);
   await play(game, s, { text: "I take Tamsin out.", revision: s.revision }, explicit.model);
   expect(explicit.seen.some(r => r.mature)).toBe(false);
-  expect(explicit.seen.some(r => /write it explicitly|fade to black/.test(r.system))).toBe(false);
 });

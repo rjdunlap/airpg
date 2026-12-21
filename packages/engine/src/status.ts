@@ -1,6 +1,6 @@
 import type { World } from "./world.js";
 import type { GameState } from "./types.js";
-import { adultRomanceAllowed } from "./romance.js";
+import { romanceEligible } from "./romance.js";
 
 export function relationshipWindow(w: World, s: GameState) {
   return Object.entries(s.bonds).flatMap(([id, b]) => {
@@ -14,7 +14,7 @@ export function relationshipWindow(w: World, s: GameState) {
         axes: { ...b.axes },
         attitude: b.axes.trust <= -20 ? "distrustful" : b.axes.affection < 0 ? "wary" : b.stage.replaceAll("_", " "),
         reasons: b.modifiers.slice(-3).map((m) => ({ label: m.label, at: m.at, changes: { ...m.changes } })),
-        ...(adultRomanceAllowed(w, s, id) && b.romance?.nonexclusive
+        ...(romanceEligible(w, s, id) && b.romance?.nonexclusive
           ? {
               arrangement: {
                 kind: "nonexclusive",
@@ -23,7 +23,7 @@ export function relationshipWindow(w: World, s: GameState) {
               },
             }
           : {}),
-        ...(adultRomanceAllowed(w, s, id) && b.romance && b.romance.stage !== "none"
+        ...(romanceEligible(w, s, id) && b.romance && b.romance.stage !== "none"
           ? {
               romance: { stage: b.romance.stage, attraction: b.romance.attraction },
             }

@@ -9,6 +9,8 @@ import {
   newGameFromWorld,
   resolve,
   romanceAllowed,
+  sexualContentAllowed,
+  SEXUAL_CONTENT_MIN_AGE,
   tierThreshold,
   whereIs,
   type GameState,
@@ -366,20 +368,40 @@ describe("romance age gate", () => {
     return s;
   };
 
-  it("keeps childhood and all three academy years platonic", () => {
-    for (const year of [1188, 1195, 1199, 1200, 1201]) {
+  it("keeps childhood platonic until 15", () => {
+    for (const year of [1188, 1195, 1198]) {
       for (const npc of ["tamsin_reed", "corisande_aubrecht", "rhodri_iskarsson", "aveline_marsh", "imogen_saltash"]) {
         expect(romanceAllowed(world, at(year), npc).ok).toBe(false);
+        expect(sexualContentAllowed(world, at(year), npc)).toBe(false);
       }
     }
   });
 
-  it("opens only when both are 18, by the same New Year reckoning", () => {
-    expect(romanceAllowed(world, at(1202), "tamsin_reed").ok).toBe(true); // player 18, Tamsin 19
-    expect(romanceAllowed(world, at(1202), "imogen_saltash")).toEqual({ ok: false, why: "Imogen Saltash is under 18" }); // 17
-    expect(romanceAllowed(world, at(1203), "imogen_saltash").ok).toBe(true); // both counted older on Ringing Day 1203
-    // Player 17, NPC 18: still locked.
-    expect(romanceAllowed(world, at(1201), "tamsin_reed")).toEqual({ ok: false, why: "the player is under 18" });
+  it("allows courtship from 15 between age-mates, by the same New Year reckoning", () => {
+    expect(romanceAllowed(world, at(1199), "tamsin_reed").ok).toBe(true); // player 15, Tamsin 16
+    expect(romanceAllowed(world, at(1199), "imogen_saltash")).toEqual({ ok: false, why: "Imogen Saltash is under 15" });
+    expect(romanceAllowed(world, at(1198), "tamsin_reed")).toEqual({ ok: false, why: "the player is under 15" });
+    // A 16-year-old and a 19-year-old are not age-mates.
+    const s = at(1202);
+    s.player.bornYear! += 2;
+    expect(romanceAllowed(world, s, "tamsin_reed")).toEqual({ ok: false, why: "Tamsin Reed is not an age-mate" });
+  });
+
+  it("allows nothing sexual until both are 18, whatever the courtship age", () => {
+    for (const year of [1199, 1200, 1201]) {
+      for (const npc of ["tamsin_reed", "corisande_aubrecht", "rhodri_iskarsson", "aveline_marsh", "imogen_saltash"]) {
+        expect(sexualContentAllowed(world, at(year), npc)).toBe(false);
+      }
+    }
+    expect(romanceAllowed(world, at(1201), "tamsin_reed").ok).toBe(true); // player 17, Tamsin 18: courting only
+    expect(sexualContentAllowed(world, at(1201), "tamsin_reed")).toBe(false);
+    expect(sexualContentAllowed(world, at(1202), "tamsin_reed")).toBe(true); // player 18, Tamsin 19
+    expect(sexualContentAllowed(world, at(1202), "imogen_saltash")).toBe(false); // Imogen 17
+    expect(sexualContentAllowed(world, at(1203), "imogen_saltash")).toBe(true);
+    // A world can't lower it: the 18 minimum is fixed.
+    const lowered = { ...world, romanceMinAge: 1 };
+    expect(sexualContentAllowed(lowered, at(1200), "tamsin_reed")).toBe(false);
+    expect(SEXUAL_CONTENT_MIN_AGE).toBe(18);
   });
 
   it("excludes family and staff at any age, and ignores a stale cached age", () => {
@@ -393,7 +415,7 @@ describe("romance age gate", () => {
   it("fails closed on malformed age data from the real YAML parser", () => {
     const r = raw();
     r.world = { ...r.world, content_notes: parse("romance_min_age: .nan") as Record<string, unknown> };
-    expect(compileWorld(r).errors).toContain("content_notes.romance_min_age must be an integer of at least 18");
+    expect(compileWorld(r).errors).toContain("content_notes.romance_min_age must be an integer of at least 15");
     const r2 = raw();
     r2.npcs = r2.npcs.map((n) => (n.id === "tamsin_reed" ? { ...n, romanceable: "false", born: parse(".nan") } : n));
     expect(compileWorld(r2).errors).toEqual(

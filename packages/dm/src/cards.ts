@@ -1,5 +1,6 @@
 import {
-  adultRomanceAllowed,
+  romanceEligible,
+  sexualContentAllowed,
   adultNpcEligible,
   bondCallbacks,
   formatWorldDate,
@@ -18,7 +19,7 @@ export function card(world: World, s: GameState, id: string) {
     const otherId = pair.people.find((person) => person !== id);
     const other = otherId && world.npcs[otherId];
     if (!other || pair.meetings < 3 || pair.rapport < 12) return [];
-    const adult = adultRomanceAllowed(world, s, id) && adultNpcEligible(world, s.clock, other.id).ok;
+    const adult = sexualContentAllowed(world, s, id) && adultNpcEligible(world, s.clock, other.id).ok;
     return [{
       name: other.name,
       ...(adult && pair.romance && pair.romance.stage !== "none" ? { romanceStage: pair.romance.stage } : {}),
@@ -37,8 +38,12 @@ export function card(world: World, s: GameState, id: string) {
       daysAgo: Math.floor(Math.max(0, toSlotIndex(s.clock) - callback.at) / 3),
       date: s.log[callback.source] ? formatWorldDate(world, s.log[callback.source]!.at) : undefined,
     })),
-    restriction: !adultRomanceAllowed(world, s, id) ? "Relationship type: platonic only." : undefined,
-    ...(adultRomanceAllowed(world, s, id)
+    restriction: !romanceEligible(world, s, id)
+      ? "Relationship type: platonic only."
+      : !sexualContentAllowed(world, s, id)
+        ? "Relationship type: young romance between age-mates; innocent only, nothing sexual."
+        : undefined,
+    ...(romanceEligible(world, s, id)
       ? {
           relationshipPreference: world.npcs[id]!.relationship_preference ?? "exclusive",
           ...(bond?.romance?.nonexclusive
@@ -51,7 +56,7 @@ export function card(world: World, s: GameState, id: string) {
             : {}),
         }
       : {}),
-    ...(adultRomanceAllowed(world, s, id) && bond?.romance && bond.romance.stage !== "none"
+    ...(romanceEligible(world, s, id) && bond?.romance && bond.romance.stage !== "none"
       ? { romanceStage: bond.romance.stage }
       : {}),
   };

@@ -133,8 +133,13 @@ export interface CompiledWorld {
   errors: string[];
 }
 
-/** Romance and attraction are never allowed below this age, whatever the content says. */
-export const ROMANCE_MIN_AGE = 18;
+/** Courtship (crushes, dates, going steady) is never allowed below this age, whatever the content says.
+ *  Below SEXUAL_CONTENT_MIN_AGE it stays innocent, and only between age-mates. */
+export const ROMANCE_MIN_AGE = 15;
+/** Anything sexual needs both characters to be at least this old. Fixed: content can't change it. */
+export const SEXUAL_CONTENT_MIN_AGE = 18;
+/** When either partner is under SEXUAL_CONTENT_MIN_AGE, their ages may differ by at most this much. */
+export const YOUNG_ROMANCE_MAX_GAP = 2;
 export const STAGES = ["stranger", "acquaintance", "friendly", "friend", "close_friend", "confidant"] as const;
 const LIMITS = { baseSteps: 50, markSteps: 500, markPct: 0.1, startTier: 2 };
 
@@ -976,21 +981,37 @@ export function npcAge(world: World, npcId: string, clock: Clock): number | unde
   return isInt(born) ? ageAt(clock, clockYearOf(world, born)) : undefined;
 }
 
-/** Shared hard gate for NPCs, regardless of whether their partner is the player or another NPC. */
-export function adultNpcEligible(world: World, clock: Clock, npcId: string): { ok: boolean; why?: string } {
+const romanceMin = (world: World) =>
+  isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
+
+/** Shared hard gate for NPCs: romanceable, not staff, and old enough (18+ unless a lower minimum is given). */
+export function adultNpcEligible(world: World, clock: Clock, npcId: string, min = SEXUAL_CONTENT_MIN_AGE): { ok: boolean; why?: string } {
   const npc = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId] : undefined;
   if (!npc || npc.romanceable !== true) return { ok: false, why: `${npcId} is not romanceable` };
   if (strs(npc.factions).includes("thornwall_faculty")) return { ok: false, why: `${npc.name} is staff` };
-  const min = isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
   const age = npcAge(world, npcId, clock);
   if (age === undefined || age < min) return { ok: false, why: `${npc.name} is under ${min}` };
   return { ok: true };
 }
 
-/** Both the player and the NPC must be eligible adults on the same clock. */
+/** Courtship between the player and an NPC: both at least the romance minimum (15), and age-mates
+ *  (at most two years apart) while either is under 18. This never permits anything sexual. */
 export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
-  const min = isInt(world.romanceMinAge) ? Math.max(ROMANCE_MIN_AGE, world.romanceMinAge) : ROMANCE_MIN_AGE;
+  const min = romanceMin(world);
   const playerAge = ageAt(state.clock, state.player.bornYear);
   if (playerAge === undefined || playerAge < min) return { ok: false, why: `the player is under ${min}` };
-  return adultNpcEligible(world, state.clock, npcId);
+  const npc = adultNpcEligible(world, state.clock, npcId, min);
+  if (!npc.ok) return npc;
+  const age = npcAge(world, npcId, state.clock)!;
+  if ((playerAge < SEXUAL_CONTENT_MIN_AGE || age < SEXUAL_CONTENT_MIN_AGE) && Math.abs(playerAge - age) > YOUNG_ROMANCE_MAX_GAP)
+    return { ok: false, why: `${world.npcs[npcId]!.name} is not an age-mate` };
+  return { ok: true };
+}
+
+/** Sexual content: courtship allowed AND both the player and the NPC at least 18. Fixed; not configurable. */
+export function sexualContentAllowed(world: World, state: GameState, npcId: string): boolean {
+  const playerAge = ageAt(state.clock, state.player.bornYear);
+  const age = npcAge(world, npcId, state.clock);
+  return romanceAllowed(world, state, npcId).ok && playerAge !== undefined && age !== undefined &&
+    playerAge >= SEXUAL_CONTENT_MIN_AGE && age >= SEXUAL_CONTENT_MIN_AGE;
 }

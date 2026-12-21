@@ -247,16 +247,15 @@ DF-style short-term state per NPC, updated by the world tick: `mood` (−3..+3) 
 - **Romantic friction** (future, eligible adults only). A companion may accept a nonexclusive arrangement and still feel tension about a rival, a missed promise or an imbalanced allocation of time. Reactions should be grounded in their values, ties and actual knowledge of events. Do not grant an NPC knowledge of a relationship merely because it exists in the engine.
 - **Ties propagate**: helping someone's rival lowers affection with her; defending a younger sister against her elder raises one and lowers the other.
 
-### 3.8 Age gate: platonic until 18 (hard rule)
+### 3.8 Age gates: courtship from 15, nothing sexual until 18 (hard rules)
 
-With the timeline in PR 3 (memories from age 4 or a cradle start at 0, Thornwall's entrance trial at 15, three academy years, graduation on New Year's Day of the year the class turns 18), **every relationship is platonic through childhood and the whole academy run**. The relationship model is friendship, rivalry, mentorship, respect and trust. Romance is a code-level lock, not a prompt instruction:
+Robert's decision (Dec 2026): romance can start at Thornwall, but anything sexual needs both characters to be 18 or older. These are two separate gates in code, not prompt instructions:
 
-- `romanceEligible(a, b, clock)` returns true only if **both** characters are 18 or older on the current in-game date (computed from `born`), neither is staff paired with a student, and the NPC's sheet allows romance. It is a hard precondition in the CiF sense: no roll, no modifier, no player argument gets past it.
-- While it's false, the attraction axis and romance stage **don't exist** for that pair. Romantic evidence from the scribe (`flirt`, confession, date asks) is rejected before pricing; romantic "asks" resolve as an automatic, in-character refusal that redirects to friendship, with no penalty for an honest mistake but no progress either.
-- The narrator card for an under-18 NPC carries no romance fields and a fixed line: `Relationship type: platonic only.` The step-7 consistency check rejects any romantic or sexual framing involving a character under 18 and regenerates. Player OOC requests to change ages, "make her older", or skip ahead are refused like any other state edit; ages only change by the clock.
-- Eligibility lives in one engine function (`romanceAllowed`), which fails closed on a missing or malformed age, and the world compiler refuses `romance_min_age` below 18 or a non-boolean `romanceable`. Staff are never romanceable.
-- Graduation alone doesn't unlock anything (Imogen, a year younger, turns 18 on Ringing Day 1203): a classmate whose birthday falls later in the graduation year is still 17 and still locked. When a pair becomes eligible, nothing jumps: attraction starts at 0 and builds from the friendship already earned, at the normal pace.
-- Jealousy, exclusivity and dating gossip (§3.7) only apply to eligible pairs. During childhood and the academy, the same social machinery runs as friendship, cliques and rivalries. Childhood friends from the age-4 start carry their familiarity and trust into Thornwall.
+- `romanceAllowed(world, state, npcId)`: courtship (court, date, confess, commit) needs both characters to be at least 15 (`ROMANCE_MIN_AGE`, raisable but never lowerable via `romance_min_age`). While either is under 18, they must be age-mates, at most two years apart (`YOUNG_ROMANCE_MAX_GAP`). Never staff or family; the NPC's sheet must allow romance. Below that it fails closed: no attraction, no romance stage, and romantic asks redirect to friendship.
+- `sexualContentAllowed(world, state, npcId)`: courtship allowed **and** both 18 or older (`SEXUAL_CONTENT_MIN_AGE`, fixed in code; content can't change it). Only this gate marks a scene mature, which is the only path to explicit narration (and to the adult provider, `AIRPG_ADULT_PROVIDER`).
+- Under 18, romance stays innocent: nerves, notes, holding hands, at most a brief kiss. The narrator card says `Relationship type: young romance between age-mates; innocent only, nothing sexual.` The step-7 consistency check rejects any sexual content or sexualised description involving a character under 18.
+- Ages come only from `born` and the clock; OOC requests to change ages or skip ahead are refused like any other state edit.
+- NPC-to-NPC romance offscreen still waits for graduation and 18+.
 
 ### 3.9 Faction standing
 
@@ -322,7 +321,7 @@ export function applyEvidence(state, evidence: Evidence[], clock): RelEvent[];
 export function resolveAsk(state, ask: Ask, rng): { accepted: boolean; roll?: number; reasons: string[] };
 export function tickRelationships(state, days: number): RelEvent[]; // decay, neglect, promises
 export function checkStageAdvance(state, npcId): RelEvent[];
-export function romanceEligible(a: Person, b: Person, clock: Clock): boolean; // both 18+, not staff-student, sheet allows
+export function romanceEligible(a: Person, b: Person, clock: Clock): boolean; // both 15+, age-mates under 18, not staff-student, sheet allows
 ```
 
 Changes to existing code:
@@ -366,6 +365,6 @@ Slot in after DESIGN.md roadmap step 3 (the CLI chat loop), alongside step 4 (me
 
 - **Lumencia's exact numbers.** The public guide page shows traits, voice, notes and ties but not the in-play relationship scale. A screenshot of the in-game `Relationships:` line or a character's status window after some play would let us match its scale and tier names.
 - **How much to show.** This doc recommends coarse bars plus labelled reasons, with exact numbers behind a toggle. Lumencia shows values directly; is that what you want by default?
-- **Decided:** childhood and academy relationships are platonic. The adult track opens only after graduation and when both are 18+ (§3.8).
+- **Decided (revised Dec 2026):** courtship can begin at 15 between age-mates and stays innocent; anything sexual needs both to be 18+ (§3.8).
 - **Decided (PR 3 timeline):** memories at 4 (or cradle start at 0), entrance trial at 15, three years, graduation on New Year's Day of the year the class turns 18. Romance can only appear after graduation.
 - **Post-graduation romance scope.** Multiple consensual adult partnerships are approved. Restrained adult emotional scenes are supported. Longer post-graduation story arcs and reactions to undisclosed events remain open decisions.
