@@ -1,5 +1,7 @@
 import {
   beatOptions,
+  checkGates,
+  manualTally,
   everydayPath,
   pathLibrary,
   MAX_ACTIVE_PATHS,
@@ -98,15 +100,25 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   const { world, content } = game;
   const pending = world.events.find((e) => e.id === state.pending);
   const local = Object.keys(world.npcs).filter((id) => reachable(world, state, id));
-  const catalog = Object.values(content.paths).map((p) => [p.id, p.drills.map((d) => d.id)]);
-  const active = Object.values(state.player.paths).filter((p) => p.status === "active");
+  // Let the parser recognize a newly eligible technique without publishing its prerequisites.
+  const actor = { ...state.player, age: state.clock.year - (state.player.bornYear ?? Infinity) };
+  const catalog = Object.values(content.paths)
+    .filter(
+      (p) =>
+        manualTally(state) &&
+        (p.category === "basic" ||
+          Object.hasOwn(actor.paths, p.id) ||
+          checkGates(actor, p.unlockGates, p.id).length === 0),
+    )
+    .map((p) => [p.id, p.drills.map((d) => d.id)]);
+  const active = Object.values(state.player.paths).filter((p) => manualTally(state) && p.status === "active");
   for (const p of active) {
     const path = everydayPath(p.pathId);
     if (path) catalog.push([path.id, path.drills.map((d) => d.id)]);
   }
   const request = assemble(
     rules +
-      " Parse only an explicit action. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Use a subject before the verb for a distinct language or tool variant (Sarethi reading, axe fighting). Reuse an existing skill for equivalent actions. Only use confide for explicitly telling Dask the truth about reincarnation. Use train for authored drills or explicit variations. Incidental movement and claims are free. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. Routine rest pathId is rest. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
+      " Parse only an explicit action. Before manual Tally access, describe ordinary actions as free. Trivial motions are free. Never infer requirements for unknown Paths. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Use a subject before the verb for a distinct language or tool variant (Sarethi reading, axe fighting). Reuse an existing skill for equivalent actions. Only use confide for explicitly telling Dask the truth about reincarnation. Use train for authored drills or explicit variations. Incidental movement and claims are free. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. Routine rest pathId is rest. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
     parse,
     {
       text: input.text,
@@ -115,17 +127,22 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       local,
       catalog,
       active,
-      dormant: pathLibrary(state.player, content)
-        .filter(
-          (p) =>
-            p.status === "dormant" &&
-            !p.complete &&
-            input.text.toLowerCase().includes(p.name.replace(/^Path of (the )?/, "").toLowerCase()),
-        )
-        .slice(0, 10)
-        .map((p) => p.pathId),
+      manualTally: manualTally(state),
+      dormant: !manualTally(state)
+        ? []
+        : pathLibrary(state.player, content)
+            .filter(
+              (p) =>
+                p.status === "dormant" &&
+                !p.complete &&
+                input.text.toLowerCase().includes(p.name.replace(/^Path of (the )?/, "").toLowerCase()),
+            )
+            .slice(0, 10)
+            .map((p) => p.pathId),
       maxActive: MAX_ACTIVE_PATHS,
-      hybrids: content.hybrids?.map((h) => ({ name: h.name, pathId: h.parts[0]!.pathId, drillId: h.id })),
+      hybrids:
+        manualTally(state) &&
+        content.hybrids?.map((h) => ({ name: h.name, pathId: h.parts[0]!.pathId, drillId: h.id })),
       visits: VISITS,
       kinds: EVIDENCE_KINDS,
     },
@@ -177,19 +194,20 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   const visible = result.events.filter(
     (e) => !["portent", "heard", "faction_turn", "rel.modifier_added", "free_action"].includes(e.type),
   );
+  const tally = manualTally(s);
   const core = {
     header,
     maxActive: MAX_ACTIVE_PATHS,
     choices,
     action: intent.kind,
     playerText: input.text,
-    stats: s.player.stats,
-    unallocated: s.player.unallocated,
-    seeds: s.player.seeds,
-    paths: Object.values(s.player.paths).filter((p) => p.status === "active"),
+    stats: tally ? s.player.stats : undefined,
+    unallocated: tally ? s.player.unallocated : undefined,
+    seeds: tally ? s.player.seeds : undefined,
+    paths: tally ? Object.values(s.player.paths).filter((p) => p.status === "active") : undefined,
     effort: s.player.effort,
     pending: s.pending,
-    outcome: visible.slice(-12),
+    outcome: visible.filter((e) => tally || ["attended", "scheduled_event", "birthday"].includes(e.type)).slice(-12),
     commitments: Object.entries(s.bonds)
       .filter(([, b]) => b.promise)
       .map(([id, b]) => [id, b.promise]),
@@ -200,6 +218,16 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   };
   // A refusal or an unavailable narrator must never re-run a roll.
   let prose = result.refusal;
+  if (
+    prose &&
+    intent.kind === "unlock_path" &&
+    !state.pending &&
+    manualTally(state) &&
+    !Object.hasOwn(state.player.paths, intent.pathId) &&
+    content.paths[intent.pathId]?.category !== "basic"
+  ) {
+    prose = "Your Tally shows no such Path yet. A teacher or an archive might offer a clue.";
+  }
   if (!prose) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
@@ -230,7 +258,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   }
   return {
     result,
-    library: pathLibrary(s.player, content),
+    library: tally ? pathLibrary(s.player, content) : [],
     header,
     prose: prose ?? "The turn is recorded. Check the event log.",
     suggestions,

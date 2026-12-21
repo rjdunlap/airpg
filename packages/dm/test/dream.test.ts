@@ -143,3 +143,44 @@ it("never silently drops progress on a parser's say-so", async () => {
     (await play(game, s, { text: "/drop letters", revision: 0 }, model)).result.state.player.paths.letters!.status,
   ).toBe("dormant");
 });
+
+it("keeps pre-awakening Paths and stats out of the narrator view and library", async () => {
+  const cradle = newGameFromWorld(game, { seed: 7, start: "cradle" });
+  const s = resolve(cradle, { kind: "routine", weeks: 12, week: ["rest"] }, game.content).state;
+  expect(s.player.paths.letters).toBeDefined();
+  let seen;
+  const r = await play(game, s, { text: "rest", revision: s.revision }, async (req) => {
+    if (req.tool.name === "parse") return { intent: { kind: "rest" } };
+    if (req.tool.name === "narrate") seen = JSON.parse(req.data).core;
+    return fake(req);
+  });
+  expect(seen).toBeDefined();
+  expect(seen).not.toHaveProperty("paths");
+  expect(seen).not.toHaveProperty("stats");
+  expect(r.library).toEqual([]);
+});
+it("keeps hidden unlock requirements out of the chat even with a guessed ID", async () => {
+  let catalog;
+  const r = await play(game, start(), { text: "Try Wards", revision: 0 }, async (req) => {
+    catalog = JSON.parse(req.data).core.catalog;
+    return { intent: { kind: "unlock_path", pathId: "wards" } };
+  });
+  expect(JSON.stringify(catalog)).not.toMatch(/wards|hourglass|vanguard/);
+  expect(r.prose).not.toMatch(/circles|spirit|25/i);
+  expect(r.result.state.player.paths.wards).toBeUndefined();
+});
+
+it("recognizes a qualified Advanced discovery without sending the checklist", async () => {
+  const s = start();
+  s.player.paths.circles = { pathId: "circles", tier: 5, steps: 375, status: "dormant" };
+  s.player.stats.spirit = 25;
+  let catalog;
+  const r = await play(game, s, { text: "Study Wards", revision: 0 }, async (req) => {
+    if (req.tool.name !== "parse") return fake(req);
+    catalog = JSON.parse(req.data).core.catalog;
+    return { intent: { kind: "unlock_path", pathId: "wards" } };
+  });
+  expect(JSON.stringify(catalog)).toContain('"wards"');
+  expect(JSON.stringify(catalog)).not.toContain("unlockGates");
+  expect(r.result.state.player.paths.wards!.status).toBe("active");
+});

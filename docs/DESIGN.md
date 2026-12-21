@@ -62,6 +62,24 @@ Rarity multiplies Basic thresholds. For Advanced Paths it scales training cost i
 
 **Pacing check.** Across seeds 1–20, a Spirit 30 character with the starting Walking and Letters tiers and one focused Wards session each day averaged 14.25 steps over 21 days at entry and 12.9 at III using the interlock drill. This measures a controlled practice schedule, not a full character build. See `packages/engine/test/rewards.test.ts`.
 
+### Discovery and practice
+
+Before age four the Tally records childhood gains automatically. Each week, Letters earns one step from age one and Walking earns one from age two, stopping at I. The same rule applies to young NPCs while the clock is running. The fever remains a blocking event. A pre-awakening routine advances time with no directed drills. The chat hides the library until manual access begins. Afterward a paid conversation adds at most one incidental Letters step a day until II, if slotted. This can trigger a separate one-time Mark.
+
+An explicit slot of ordinary practice can discover a Basic Path. Trivial motions such as wiggling or flailing are excluded. A familiar pot of tea can still occupy the morning after Brewing III, but improving now requires varying the technique. Each generated drill stops at three tiers above its starting level when a harder drill is available. Authored introductory drills follow the same rule. Other authored drills retain diminishing returns. An outgrown hybrid component earns neither steps nor practice credit. A solo drill prescribed by a pending Mark can still count toward the required days at normal effort, with no training steps. This keeps Iron Routine achievable even at the Blade VIII gate.
+
+The chat lists earned Paths. The parser can recognize eligible discoveries without receiving a checklist. The engine retains detailed eligibility failures for diagnostics. Render the DM's prose and library in player views, keeping raw engine events and saves private.
+
+### Further design proposals
+
+The supplied research suggests the following directions. These are proposals for later work.
+
+- **Skills.** Offer three choices tied to a seed's Path and grade. Award practice only for relevant engine-resolved use, independently of Path advancement. Test evolution at 100 through Superior before extending the scale.
+- **Development.** Evaluate a separate age-dependent physical baseline against the existing 0–100 stats and birthday growth. A migration must preserve the meaning of gates, exams and starting profiles without counting growth twice.
+- **Teachers.** Model scheduled lessons as paid opportunities for discovery and technique instruction. Compare trained and self-taught students on the same calendar. The research supplies no universal tutor multiplier.
+- **Magic.** Separate capacity, flow and potency. Require witnessed first contact for a future sensing discipline and allow solo experimentation afterward. Existing Breath and Circles rules remain in force.
+- **Discovery.** For future alternate routes, use authored feats or qualifying sets of Paths. A player's description alone cannot satisfy either condition.
+
 **Not built yet**: skills from Skill Seeds (choose 1 of 3, level by use, evolve at 100 uses through Minor → Lesser → Greater → Superior), tradeable seeds, affinities, and tutors with a teaching bonus.
 
 **Academy layer ideas** (Gifted's Songleaf, adapted): placement exams in week 1 that sort students into tiers; a ranked ladder with one challenge per week that can only reach a few places up; a merits currency earned from rank and service and spent on tutoring, study rooms and gear; real attrition after the early years.
