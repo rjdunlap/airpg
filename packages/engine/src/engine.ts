@@ -14,7 +14,7 @@ import { socializeOffscreen } from "./npcBonds.js";
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
 import { tickRelationships, visit, VISITS, type Visit } from "./relationships.js";
-import { advance, compare, toSlotIndex } from "./calendar.js";
+import { actionMinutes, MINUTE_VISITS, advance, compare, minutesLeftInSlot, toSlotIndex } from "./calendar.js";
 import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
   checkGates,
@@ -178,7 +178,7 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       return { intent: { kind, npcId: o.npcId, action: o.action as Visit } };
     case "free":
       if (typeof o.description !== "string") return { error: "free needs a description" };
-      return { intent: { kind, description: o.description } };
+      return { intent: { kind, description: o.description, ...(Number.isInteger(o.minutes) ? { minutes: Number(o.minutes) } : {}) } };
     case "ooc":
       return { intent: { kind, text: String(o.text ?? "") } };
     case "improvise": {
@@ -239,6 +239,24 @@ class Turn {
       if (progress && (progress.tier >= 1 || progress.status !== "active")) continue;
       if (!progress) this.unlock(path);
       this.addSteps(path, 1, "childhood");
+    }
+  }
+
+  /**
+   * Short actions use minutes. Time runs on inside the slot; crossing its end runs the normal
+   * slot transition (schedules, NPCs, events) and carries the remaining minutes over.
+   */
+  spendMinutes(m: number, busyNpc?: string) {
+    let left = m;
+    while (left > 0) {
+      const room = minutesLeftInSlot(this.s.clock);
+      if (left < room) {
+        this.s.clock = { ...this.s.clock, minute: (this.s.clock.minute ?? 0) + left };
+        return;
+      }
+      left -= room;
+      this.spendSlots(1, busyNpc);
+      if (this.s.pending) return; // a blocking scene starts now
     }
   }
 
@@ -1009,7 +1027,8 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
         t.recordPractice("letters", "conversation");
         t.addSteps(letters, 1, "conversation");
       }
-      t.spendSlots(1, intent.npcId);
+      if (Object.hasOwn(MINUTE_VISITS, intent.action)) t.spendMinutes(actionMinutes(intent), intent.npcId);
+      else t.spendSlots(1, intent.npcId);
       return { state: s, events: t.events };
     }
     case "attend":
@@ -1102,7 +1121,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       // Flavor only. The text is the player's claim, never a fact: nothing mechanical changes.
       t.emit("free_action", { description: intent.description.slice(0, MAX_FREE_TEXT), status: "player_claim" });
       // Questions within an unresolved decision never advance past its deadline.
-      if (!pending) t.spendSlots(1);
+      if (!pending) t.spendMinutes(actionMinutes(intent));
       return { state: s, events: t.events };
     }
   }

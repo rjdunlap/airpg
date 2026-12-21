@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
-import { knows, newGameFromWorld, parsePlayerName, personalizeWorld, resolve, romanceAllowed } from "../src/index.js";
+import { formatWorldDate, knows, newGameFromWorld, parsePlayerName, personalizeWorld, resolve, romanceAllowed } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 
@@ -60,5 +60,45 @@ describe("who the player has met", () => {
     const s = newGameFromWorld(game, { seed: 1 });
     delete s.known;
     expect(knows(s, "oswin_fenwick")).toBe(true);
+  });
+});
+
+describe("minutes inside a slot", () => {
+  it("a conversation takes fifteen minutes, not the whole morning", () => {
+    let s = newGameFromWorld(game, { seed: 1 });
+    expect(formatWorldDate(game.world, s.clock)).toMatch(/morning 6:00 AM/);
+    s = resolve(s, { kind: "visit", npcId: "bryn_fenwick", action: "talk" }, game.content).state;
+    expect(s.clock.slot).toBe(0);
+    expect(formatWorldDate(game.world, s.clock)).toMatch(/morning 6:15 AM/);
+    s = resolve(s, { kind: "free", description: "look out of the window", minutes: 5 }, game.content).state;
+    expect(formatWorldDate(game.world, s.clock)).toMatch(/6:20 AM/);
+  });
+
+  it("clamps the parser's estimate and rolls into the next slot when the morning runs out", () => {
+    let s = newGameFromWorld(game, { seed: 1 });
+    s = resolve(s, { kind: "free", description: "wander", minutes: 100000 }, game.content).state;
+    expect(formatWorldDate(game.world, s.clock)).toMatch(/8:00 AM/); // capped at two hours
+    for (let i = 0; i < 2; i++) s = resolve(s, { kind: "free", description: "wander", minutes: 120 }, game.content).state;
+    expect(s.clock.slot).toBe(1);
+    expect(formatWorldDate(game.world, s.clock)).toMatch(/afternoon 12:00 PM/);
+    s = resolve(s, { kind: "free", description: "nod", minutes: -5 }, game.content).state;
+    expect(formatWorldDate(game.world, s.clock)).toMatch(/12:05 PM/);
+  });
+
+  it("a bond moves at most once per person in the same part of the day", () => {
+    let s = newGameFromWorld(game, { seed: 1 });
+    const talk = { kind: "visit", npcId: "bryn_fenwick", action: "talk" } as const;
+    s = resolve(s, talk, game.content).state;
+    const once = structuredClone(s.bonds.bryn_fenwick!.axes);
+    for (let i = 0; i < 5; i++) s = resolve(s, talk, game.content).state;
+    expect(s.bonds.bryn_fenwick!.axes).toEqual(once);
+  });
+
+  it("whole-slot actions still start the next slot fresh", () => {
+    let s = newGameFromWorld(game, { seed: 1 });
+    s = resolve(s, { kind: "visit", npcId: "bryn_fenwick", action: "talk" }, game.content).state;
+    s = resolve(s, { kind: "rest" }, game.content).state;
+    expect(s.clock.slot).toBe(1);
+    expect(s.clock.minute).toBeUndefined();
   });
 });

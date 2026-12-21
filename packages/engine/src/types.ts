@@ -25,7 +25,13 @@ export interface Clock {
   week: number; // 1-based, WEEKS_PER_TERM per term
   day: number; // 0 = Monday ... 6 = Sunday
   slot: number; // index into DAY_SLOTS
+  /** Minutes already used inside the current slot. Absent means the slot has just begun. */
+  minute?: number;
 }
+
+/** When each slot starts, in minutes after midnight, and how long it lasts. */
+export const SLOT_START_MINUTES: readonly number[] = [6 * 60, 12 * 60, 18 * 60];
+export const SLOT_LENGTH_MINUTES: readonly number[] = [6 * 60, 6 * 60, 4 * 60];
 
 /** A condition that must hold before something unlocks or a gated tier is entered. */
 export type Gate =
@@ -197,7 +203,8 @@ export type Intent =
   | { kind: "study_spell" | "cast_spell"; spellId: string }
   | { kind: "class_work" }
   | { kind: "practice"; activity: string }
-  | { kind: "free"; description: string }
+  /** Minutes is the parser's estimate of how long it takes; the engine clamps it (see actionMinutes). */
+  | { kind: "free"; description: string; minutes?: number }
   | { kind: "ooc"; text: string };
 
 export interface TurnResult {

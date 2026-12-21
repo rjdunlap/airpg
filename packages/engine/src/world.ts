@@ -9,7 +9,7 @@ import { everydayPath } from "./everyday.js";
 
 import { choices } from "./decisions.js";
 import { initialWorld, type Project, type Portent } from "./worldTick.js";
-import { toSlotIndex, compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
+import { toSlotIndex, compare, formatTimeOfDay, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
 import { MAX_ACTIVE_PATHS, DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
@@ -943,7 +943,7 @@ export function formatWorldDate(world: World, clock: Clock, player?: Character):
   const day = world.weekdays[clock.day] ?? `Day ${clock.day}`;
   const season = world.seasons[clock.term - 1] ?? `Term ${clock.term}`;
   const era = String(((world.raw.world.calendar ?? {}) as Obj).era ?? "");
-  const date = `${day} ${DAY_SLOTS[clock.slot]}, Week ${clock.week} of ${season}, ${worldYearOf(world, clock)} ${era}`.trim();
+  const date = `${day} ${DAY_SLOTS[clock.slot]} ${formatTimeOfDay(clock)}, Week ${clock.week} of ${season}, ${worldYearOf(world, clock)} ${era}`.trim();
   const age = ageAt(clock, player?.bornYear);
   return age !== undefined ? `Age ${age} · ${date}` : date;
 }
