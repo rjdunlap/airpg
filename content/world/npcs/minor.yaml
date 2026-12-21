@@ -3,7 +3,7 @@ minor_npcs:
   - { id: halvard_thale, name: "Lord Examiner Halvard Thale", role: "Crown official who runs the merit trials; the Writ's champion.", factions: [crown] }
   - { id: lady_castellane, name: "Lady Ysolde Castellane", role: "Head of House Castellane; patron of commoner mages, for a price.", factions: [house_castellane] }
   - { id: count_aubrecht, name: "Count Edmund Aubrecht", role: "Count of the Southern March. Brave, proud, broke.", factions: [house_aubrecht] }
-  - { id: grandmaster_hale, name: "Grandmaster Brannoc Hale", role: "Lord Marshal of the Marchwardens, Blade Grandmaster.", factions: [marchwardens] }
+  - { id: grandmaster_hale, name: "Grandmaster Brannoc Hale", role: "Lord Marshal of the Marchwardens, renowned swordsman.", factions: [marchwardens] }
   - { id: mother_orsolya, name: "Mother Orsolya", role: "Precentor of the Quiet Choir. Gentle, certain, terrifying.", factions: [quiet_choir] }
   - { id: the_chamberlain, name: "The Chamberlain", role: "Unknown leader of the Last Court. Known only by title.", factions: [last_court], hidden: true }
   - { id: steward_corwin, name: "Steward Corwin", role: "House Aubrecht's rent collector for Lowbell. Not cruel, just tired.", factions: [house_aubrecht] }

@@ -14,7 +14,7 @@ export type Difficulty = "common" | "uncommon" | "rare" | "legendary";
  */
 export type PathCategory = "basic" | "advanced" | "elite";
 
-export type AdvancedAttribute = "talent";
+export type AdvancedAttribute = "talent" | "endurance" | "focus" | "channelcraft";
 
 export type DaySlot = "morning" | "afternoon" | "evening";
 export const DAY_SLOTS: readonly DaySlot[] = ["morning", "afternoon", "evening"];
@@ -53,11 +53,13 @@ export interface PathDef {
   id: string;
   name: string;
   category: PathCategory;
+  /** Inherited Path, present at birth and unavailable through ordinary discovery. */
+  inherited?: boolean;
   difficulty: Difficulty;
   drills: DrillDef[];
   /** Ordered fixed-stat rotation. Each entry has unit weight. */
   tierStats: Partial<Record<StatId, number>>;
-  /** Gates to unlock the path. Basic paths with no gates unlock the first time you train them. */
+  /** Gates to unlock the path. Basic paths unlock on first eligible practice. */
   unlockGates: Gate[];
   /** Gates to ENTER a given tier (1-based). Steps are held at the threshold until they pass. */
   tierGates?: Record<number, Gate[]>;
@@ -81,6 +83,8 @@ export interface Character {
   name: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades
   advanced: Partial<Record<AdvancedAttribute, number>>;
+  talentOffered?: number;
+  magic?: import("./magic.js").MagicState;
   unallocated: number;
   noviceGains?: Partial<Record<StatId, number>>;
   skillSeeds: number;
@@ -174,6 +178,8 @@ export type Intent =
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend"; choice?: string }
   | { kind: "choose_class"; classId: string }
+  | { kind: "accept_attribute"; target: AdvancedAttribute }
+  | { kind: "study_spell" | "cast_spell"; spellId: string }
   | { kind: "class_work" }
   | { kind: "practice"; activity: string }
   | { kind: "free"; description: string }

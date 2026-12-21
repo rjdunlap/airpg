@@ -184,6 +184,6 @@ chapters:
   - { ages: "4", title: "Wake", focus: "Learn the language, relearn walking, read the Tally, survive the Census without being noticed." }
   - { ages: "5-6", title: "The Edge of the World", focus: "Bellcraft with your father, Bryn and Tamsin, the stones. First Marks." }
   - { ages: "7-9", title: "Shrine School", focus: "Letters and Breath open properly. The Dimming Stones front comes to a head." }
-  - { ages: "10-12", title: "Roaming", focus: "The heath, the Wardens' drill yard, Blade opens. Bryn leaves for Greywatch. Rhodri. The Choir census." }
-  - { ages: "13-14", title: "Merit", focus: "Work, Harrowgate, the merit trial at 14, the Writ fight. Circles opens if you've earned it." }
+  - { ages: "10-12", title: "Roaming", focus: "The heath, the Wardens' drill yard, Swordsmanship opens. Bryn leaves for Greywatch. Rhodri. The Choir census." }
+  - { ages: "13-14", title: "Merit", focus: "Work, Harrowgate, the merit trial at 14, the Writ fight. Aether Shaping opens if you've earned it." }
   - { ages: "15-17", title: "The Causeway", focus: "Thornwall: nine terms (academy.yaml). Graduation the Ringing Day you turn 18." }

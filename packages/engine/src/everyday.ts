@@ -32,7 +32,16 @@ const authored: Record<string, [string, string]> = {
   observing: ["observation", "practice"],
   balancing: ["balance", "practice"],
   sparring: ["blade", "sparring"],
-  meditating: ["circles", "meditation"],
+  swordsmanship: ["blade", "forms"],
+  "sword fighting": ["blade", "forms"],
+  archery: ["archery", "target"],
+  "bow shooting": ["archery", "target"],
+  spearwork: ["spearwork", "stance"],
+  "spear fighting": ["spearwork", "stance"],
+  knifework: ["knifework", "grip"],
+  "knife fighting": ["knifework", "grip"],
+  meditating: ["breath", "counting_breaths"],
+  "aether shaping": ["circles", "meditation"],
   warding: ["wards", "warding"],
 };
 export function activityId(input: string) {
@@ -52,6 +61,10 @@ export function activityId(input: string) {
 function activityStat(verb: string): StatId {
   const action = verb.split(" ").at(-1);
   switch (action) {
+    case "fighting":
+    case "shooting":
+    case "throwing":
+    case "fencing":
     case "swimming":
     case "lifting":
     case "rowing":

@@ -88,7 +88,7 @@ locations:
       the students decorate on festival days.
   - { id: thornwall_gate, name: The Causeway Gate, parent: thornwall, kind: landmark, text: "Where entrance trials are held each Seedtide." }
   - { id: thornwall_yard, name: The Training Yard, parent: thornwall, kind: training, text: "Sand yard, pells, the dueling ring." }
-  - { id: thornwall_spire, name: The Circle Spire, parent: thornwall, kind: training, text: "Tower of the Arts: meditation cells, glyph halls, the observatory." }
+  - { id: thornwall_spire, name: The Glyph Spire, parent: thornwall, kind: training, text: "Tower of the Arts: meditation cells, glyph halls, the observatory." }
   - { id: thornwall_chapel, name: The Lamp Chapel, parent: thornwall, kind: shrine, text: "Wards are taught here. The academy's bell hangs above it." }
   - { id: thornwall_library, name: The Concord Library, parent: thornwall, kind: study, text: "Three nations' books under one roof. A locked lower stack holds Sarethi fragments." }
   - { id: thornwall_halls, name: The Student Halls, parent: thornwall, kind: home, text: "Three halls, one per nation by tradition, though students are mixed by year since the Writ." }

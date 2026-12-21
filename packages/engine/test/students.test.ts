@@ -52,6 +52,8 @@ it("graduates independent specialists even when the player never trains", () => 
     expect(c.skillSeeds).toBeGreaterThan(0);
     expect(c.seeds).toContainEqual({ pathId: "wards", grade: "minor" });
   }
+  expect(last.imogen_saltash!.character.magic?.spells.spell_lantern?.study).toBe(3);
+  expect(last.bryn_fenwick!.character.paths.spearwork?.tier).toBeGreaterThan(0);
   expect(s.player.paths.blade).toBeUndefined();
 });
 it("rejects fabricated plans and child starting mastery", () => {

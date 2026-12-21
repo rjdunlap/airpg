@@ -3,11 +3,14 @@ import { TIER_LADDERS } from "./progression.js";
 import type { Character, Clock } from "./types.js";
 import { toSlotIndex } from "./calendar.js";
 import type { Emit } from "./relationships.js";
+import { upgradeMagic } from "./magic.js";
 
 export interface ClassDef {
   id: string;
   name: string;
   duty: string;
+  basicFeature?: "capacity" | "channels";
+  adeptFeature?: "capacity" | "channels";
   qualifyingPaths: { pathId: string; minTier: number }[];
 }
 
@@ -62,10 +65,14 @@ export function progressClass(
     emit("class_tier_reached", { classId: def.id, rank: progress.rank, tier: progress.tier });
   }
   if (progress.tier !== 10) return;
+  const feature = progress.rank === "basic" ? def.basicFeature : def.adeptFeature;
   const grade = progress.rank === "basic" ? "lesser" : "greater";
-  character.seeds.push({ pathId: def.id, grade });
-  character.skillSeeds = character.seeds.length;
-  emit("class_completed", { classId: def.id, rank: progress.rank, seedGrade: grade });
+  if (feature) upgradeMagic(character, feature, emit);
+  else {
+    character.seeds.push({ pathId: def.id, grade });
+    character.skillSeeds = character.seeds.length;
+  }
+  emit("class_completed", { classId: def.id, rank: progress.rank, ...(feature ? { feature } : { seedGrade: grade }) });
   if (progress.rank === "basic") {
     progress.rank = "adept";
     progress.steps = 0;

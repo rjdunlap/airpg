@@ -3,7 +3,7 @@
 # and Lumencia Academy (academy of arms and arts, status header), with no names or text copied.
 id: bellreach
 name: The Bellreach
-canon_version: 4
+canon_version: 5
 tagline: "Every hour is rung. Some souls arrive between the bells."
 
 premise: >
@@ -71,7 +71,7 @@ magic:
     A Tally is private to its owner. A Tally glass detects echoes in the soul by touch,
     but reveals no Paths, stats, Marks, Skills or Class. Nobody can write to it but the soul itself.
   concepts:
-    - { term: Wellspring, engine: "stat mana", text: "The soul's inner reserve of power. Grows with breathwork and Circles." }
+    - { term: Wellspring, engine: "stat mana", text: "A measure of aether potency. Actual reserves depend on core capacity." }
     - { term: Anchor, engine: "stat spirit", text: "How firmly the soul is moored in its hour. Resists the Hollow; drives wards." }
     - { term: Tally, engine: "character sheet", text: "The soul's record of paths, steps and Marks. Private to the soul; Tally glasses detect echoes only." }
     - { term: Path, engine: "PathDef", text: "A discipline the soul can etch. Worn paths (common) are easy; narrow ways (rare, legendary) take far more steps." }
@@ -87,8 +87,8 @@ magic:
     - "Children's bodies set hard limits. Thresholds of bodily paths wait for age."
     - "A glass detects soul echoes, even under coercion. Other people can only judge competence by observation and voluntary disclosure."
   traditions:
-    - { id: blade, name: "The Blade", note: "Arvennish knightly forms, refined in the Marches. Worn path." }
-    - { id: circles, name: "The Circles", note: "Sarethi in origin: rings of intent etched into the Wellspring, one per tier. Scholars rebuilt them after the Sundering from fragments. Uncommon." }
+    - { id: blade, name: "Swordsmanship", note: "Arvennish sword forms, refined in the Marches. One of several martial disciplines." }
+    - { id: circles, name: "Aether Shaping", note: "The Sarethi craft of stabilising aether patterns, reconstructed from surviving fragments. Spell knowledge is a separate discipline." }
     - { id: wards, name: "The Wards", note: "Kept by the Order of the Lamp. Boundary stones, bell-wards, shields. Rare." }
     - { id: hourglass, name: "The Hourglass", note: "Time-working. Last openly walked by the sorcerer-kings. Study is licensed by the Lampfaith to a handful of sworn scholars; practice without licence is heresy. Legendary." }
   unmoored:
@@ -102,24 +102,11 @@ magic:
       is the key that would finish the old working.
     public_knowledge: "Folk tale and sermon. Most people think the Unmoored are a story."
 
-# --- Fixed power scale (DESIGN.md §3): published so growth means something -------------
-power_scale:
-  note: "Engine path levels 1-30 cover academy life. Higher tiers exist in the world but not yet in the engine."
-  blade:
-    - { tier: Novice,      levels: "1-10",  who: "village militia, most first-years" }
-    - { tier: Adept,       levels: "11-20", who: "a knight in good standing, a strong second-year" }
-    - { tier: Expert,      levels: "21-30", who: "a strong graduate, a Marchwarden sergeant" }
-    - { tier: Master,      levels: "31-50", who: "knight-captains, Instructor Varen" }
-    - { tier: Grandmaster, levels: "51+",   who: "perhaps a dozen living" }
-  circles:
-    - { tier: First Circle,   levels: "1-10" }
-    - { tier: Second Circle,  levels: "11-20" }
-    - { tier: Third Circle,   levels: "21-30", who: "a strong graduate" }
-    - { tier: Fourth to Fifth Circle, levels: "31-50", who: "court mages, most Thornwall faculty" }
-    - { tier: Sixth Circle,   levels: "51-60", who: "Provost Kest" }
-    - { tier: Seventh Circle, levels: "61+",   who: "three living archmages" }
+# --- Public qualifications ----------------------------------------------------------
+public_qualifications:
+  note: "Ability is judged through performance, examinations, reputation and earned licenses. Path tiers and attributes remain private."
   apex_figures:
-    - { npc: provost_kest, note: "Sixth Circle, the strongest mage most students will ever meet." }
-    - { name: "Archmage Selwyn Orrance", note: "Seventh Circle, Crown Mage of Arvenne, very old." }
-    - { name: "Grandmaster Brannoc Hale", note: "Blade Grandmaster, Lord Marshal of the Marchwardens." }
-    - { name: "The Weeping Abbess", note: "Ward-mistress who sealed the Grey Winter breach; nobody knows her rank." }
+    - { npc: provost_kest, note: "The strongest practising mage most students will ever meet." }
+    - { name: "Archmage Selwyn Orrance", note: "Crown Mage of Arvenne, renowned for powerful freecasting." }
+    - { name: "Grandmaster Brannoc Hale", note: "Lord Marshal of the Marchwardens, famed swordsman and field commander." }
+    - { name: "The Weeping Abbess", note: "Ward-mistress who sealed the Grey Winter breach. Her Tally is private." }

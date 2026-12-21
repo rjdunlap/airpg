@@ -1,3 +1,4 @@
+import { applyBirthProfile } from "./birth.js";
 import { everydayPath } from "./everyday.js";
 import type { Content } from "./content.js";
 import type { Character, Clock, GameState } from "./types.js";
@@ -48,6 +49,7 @@ export function learners(w: World, content: Content, clock: Clock, seed: number)
       injuredSlots: 0,
       flags: [],
     };
+    applyBirthProfile(character,content,n.birth);
     // Stable across changes in roster ordering. No draw from the player's stream.
     const personal = Array.from(n.id).reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), seed);
     roster[n.id] = { character, seed: personal, calls: 0, practice: {} };

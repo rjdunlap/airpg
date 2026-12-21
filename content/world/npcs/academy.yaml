@@ -3,11 +3,11 @@ npcs:
     training: { paths: [blade, footwork], prior: {blade: 8, footwork: 9} }
     name: Instructor Aldric Varen
     born: 1146
-    role: "Former Marchwarden sergeant. Head Blade instructor at Thornwall."
+    role: "Former Marchwarden sergeant. Head Swordsmanship instructor at Thornwall."
     station: commoner_knight
     home: thornwall
     factions: [thornwall_faculty, marchwardens]
-    hook: "A scarred, unshowy Blade master who thinks talent is cheap and showing up is everything."
+    hook: "A scarred, unshowy sword master who thinks talent is cheap and showing up is everything."
     traits: [stern, fair, laconic, unimpressed, secretly sentimental]
     voice: "One-word corrections. 'Again.' Praise is a nod; high praise is a second nod."
     facets: { candor: 85, warmth: 30, pride: 25 }
@@ -29,7 +29,7 @@ npcs:
     training: { paths: [circles, numeracy], prior: {circles: 6, numeracy: 8} }
     name: Provost Aurelian Kest
     born: 1129
-    role: "Provost of Thornwall. Sixth Circle."
+    role: "Provost of Thornwall. renowned freecaster."
     station: noble
     home: thornwall
     factions: [thornwall_faculty, house_castellane]

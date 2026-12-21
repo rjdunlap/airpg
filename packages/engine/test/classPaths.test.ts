@@ -35,6 +35,9 @@ it("offers Classes from actual age and earned tiers, including dormant Paths", (
   expect(classOptions(s.player, game.content, s.clock).map((c) => c.id)).toEqual(["class_marchguard", "class_clerk"]);
   expect(go(s, { kind: "choose_class", classId: "class_lampkeeper" }).refusal).toBeTruthy();
   expect(go(s, { kind: "choose_class", classId: "constructor" }).refusal).toBeTruthy();
+  delete s.player.paths.blade;
+  s.player.paths.archery = { pathId: "archery", tier: 3, steps: 50, status: "dormant" };
+  expect(classOptions(s.player, game.content, s.clock).map((c) => c.id)).toContain("class_marchguard");
 });
 
 it("uses an extra slot and refuses changing Classes or treating them as regular Paths", () => {
@@ -42,7 +45,7 @@ it("uses an extra slot and refuses changing Classes or treating them as regular 
   for (const id of Object.keys(game.content.paths).slice(0, 10))
     s.player.paths[id] = { ...s.player.paths[id], pathId: id, steps: 0, tier: 0, status: "active" };
   s.player.paths.blade = { pathId: "blade", steps: 250, tier: 5, status: "dormant" };
-  // Blade is outside the first ten, so all ten slots are still occupied.
+  // Swordsmanship is outside the first ten, so all ten slots are still occupied.
   expect(activePathCount(s.player)).toBe(10);
   const r = go(s, { kind: "choose_class", classId: "class_marchguard", tier: 10, steps: 10000 });
   expect(r.state.player.classPath).toEqual({ classId: "class_marchguard", rank: "basic", tier: 0, steps: 0 });

@@ -4,10 +4,11 @@
 # friends, rivals or nothing, as COMPANIONS.md intends.
 npcs:
   - id: corisande_aubrecht
+    birth: { capacity: 12, channels: 4, lineage: lineage_aubrecht, innate: { endurance: 10 } }
     training: { paths: [blade, footwork, balance, footing, observation] }
     name: Corisande Aubrecht
     born: 1184
-    role: "Daughter of the Count of the March. Later a Blade student at Thornwall and the face of the old houses."
+    role: "Daughter of the Count of the March. Later a Swordsmanship student at Thornwall and the face of the old houses."
     station: noble
     home: aubrecht_keep
     moves:
@@ -41,10 +42,11 @@ npcs:
       - { id: cori_4, when: { era: academy, stage: close_friend, secret: house_debt }, beat: "Asks you to help her read all the debt letters. Imogen wants them too; Corisande won't let her near them." }
 
   - id: imogen_saltash
+    birth: { capacity: 20, channels: 5, lineage: lineage_saltash }
     training: { paths: [circles, numeracy, breath, letters] }
     name: Imogen Saltash
     born: 1185
-    role: "Youngest child of the Saltash counting house of Varossa. Later a Circles prodigy at Thornwall."
+    role: "Youngest child of the Saltash counting house of Varossa. Later a Aether Shaping prodigy at Thornwall."
     station: merchant_noble
     home: varossa
     moves:
@@ -58,7 +60,7 @@ npcs:
     facets: { playfulness: 85, sociability: 25, ambition: 80 }
     values: { cleverness: 3, freedom: 2, wealth: 1, honesty: 1, tradition: -2 }
     wants:
-      - { id: something_unpriceable, text: "Find something the counting house can't buy. She suspects it's magic past the Third Circle." }
+      - { id: something_unpriceable, text: "Find something the counting house can't buy. She suspects it's a discovery no teacher has been able to reproduce." }
     needs:
       - { id: an_equal, text: "Someone who can keep up with her and doesn't want her money.", status: active }
     fears: ["Becoming her mother", "Being useful instead of loved"]
@@ -76,10 +78,11 @@ npcs:
       - { id: imo_4, when: { era: academy, stage: close_friend, secret: last_court_ledger }, beat: "Brings you her grandfather's ledger and asks what a 'Sarethi bell' is." }
 
   - id: rhodri_iskarsson
+    birth: { capacity: 14, channels: 4 }
     training: { paths: [wards, blade, circles, lamp, breath, letters, footing] }
     name: Rhodri Iskarsson
     born: 1184
-    role: "Son of a Kaer Vael hold-chief. Later a Blade and Wards student at Thornwall."
+    role: "Son of a Kaer Vael hold-chief. Later a Swordsmanship and Wards student at Thornwall."
     station: clan_noble
     home: kaer_dun
     moves:

@@ -10,3 +10,6 @@ export * from "./world.js";
 export { options as beatOptions } from "./decisions.js";
 export { reachable, VISITS, type Bond, type Visit } from "./relationships.js";
 export { activityId, everydayPath, pathLibrary } from "./everyday.js";
+
+export { attributeSlots, attributeOffers, type AttributeDef } from "./attributes.js";
+export { spellOptions, type SpellDef, type MagicState } from "./magic.js";

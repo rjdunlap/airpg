@@ -1,3 +1,5 @@
+import { ADVANCED_ATTRIBUTE_IDS, acceptAttribute, attributeOffers, grantTalent } from "./attributes.js";
+import { absorbInjury, applySpell, magicTick, spellOptions, spellUseful, studySpell } from "./magic.js";
 import { classOptions, chooseClass, progressClass } from "./classPaths.js";
 import { lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
@@ -12,6 +14,7 @@ import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
   checkGates,
   DAILY_EFFORT,
+  dailyEffort,
   HARD_INJURY_CHANCE,
   INJURY_SLOTS,
   MAX_ACTIVE_PATHS,
@@ -36,6 +39,7 @@ import {
   type PathProgress,
   type RoutineSlot,
   type StatId,
+  type AdvancedAttribute,
   type TurnResult,
 } from "./types.js";
 
@@ -72,8 +76,8 @@ export function newGame(seed: number, name = "Student"): GameState {
     player,
     drillsToday: {},
     schedule: [
-      { id: "blade_midterm", name: "Blade midterm practical", at: { year: 1, term: 1, week: 6, day: 4, slot: 1 }, blocking: true },
-      { id: "circles_midterm", name: "Circles midterm", at: { year: 1, term: 1, week: 6, day: 3, slot: 0 }, blocking: true },
+      { id: "blade_midterm", name: "Swordsmanship midterm practical", at: { year: 1, term: 1, week: 6, day: 4, slot: 1 }, blocking: true },
+      { id: "circles_midterm", name: "Aether Shaping midterm", at: { year: 1, term: 1, week: 6, day: 3, slot: 0 }, blocking: true },
     ],
     fired: [],
     practice: {},
@@ -108,6 +112,13 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
   const o = raw as Record<string, unknown>;
   const kind = o.kind;
   switch (kind) {
+    case "accept_attribute":
+      if (!ADVANCED_ATTRIBUTE_IDS.includes(o.target as AdvancedAttribute)) return { error: "Unknown advanced attribute" };
+      return { intent: {kind, target: o.target as AdvancedAttribute} };
+    case "study_spell":
+    case "cast_spell":
+      if (!isStr(o.spellId)) return { error: "Spell action needs spellId" };
+      return { intent: {kind, spellId:o.spellId} };
     case "choose_class":
       if (!isStr(o.classId)) return { error: "choose_class needs classId" };
       return { intent: { kind, classId: o.classId } };
@@ -215,9 +226,10 @@ class Turn {
       const { clock, newDays } = advance(this.s.clock, 1);
       this.s.clock = clock;
       this.player.injuredSlots = Math.max(0, this.player.injuredSlots - 1);
+      magicTick(this.player,clock);
       if (newDays > 0) {
         this.s.drillsToday = {};
-        this.player.effort = DAILY_EFFORT;
+        this.player.effort = dailyEffort(this.player);
       }
       if (newDays && clock.term === 2 && clock.week === 1 && clock.day === 0)
         finishRepairs(this.s, this.emit.bind(this));
@@ -252,7 +264,8 @@ class Turn {
     const clock = this.s.clock;
     const event = world.events.find(e => (e.mentor || e.exam || e.setFlags?.includes("enrolled")) && compare(e.at,clock) === 0);
     const birthday = clock.slot === 2 && clock.day === 6 && clock.week === 12 && clock.term === 3;
-    if (clock.slot !== 0 && !event && !birthday) return;
+    const spellLesson = clock.slot === 1 && clock.day === 5 && !event && !birthday;
+    if (clock.slot !== 0 && !event && !birthday && !spellLesson) return;
     for (const student of Object.values(this.s.offscreen!.learners)) {
       const c = student.character;
       const npc = world.npcs[c.id]!;
@@ -271,6 +284,11 @@ class Turn {
         local.earlyPractice();
         continue;
       }
+      if (spellLesson) {
+        const spell = spellOptions(c,content).find(def => (c.magic?.spells[def.id]?.study ?? 0) < def.study);
+        if (spell) local.studyMagic(spell.id);
+        continue;
+      }
       const studentHere = npc.moves?.some(m => m.home === "thornwall_halls" && m.year <= world.epochYear + clock.year - 1);
       if (studentHere && event?.setFlags?.includes("enrolled") && !c.flags.includes("enrolled")) c.flags.push("enrolled");
       const assessment = event && ((event.mentor && plan.includes(event.mentor.pathId) && event.mentor.npcId !== c.id) ||
@@ -281,11 +299,13 @@ class Turn {
         if (p.status === "active" && p.steps >= tierThreshold(content.paths[p.pathId]!,p.tier+1)) local.climb(content.paths[p.pathId]!);
       }
       if (clock.slot === 0 && !assessment) {
+        const attribute = attributeOffers(c, content)[0];
+        if (attribute) acceptAttribute(c,content,attribute.id,local.emit.bind(local));
         const offers = classOptions(c, content, clock);
         // NPCs prefer a calling supported by their first-listed specialty.
         const preferred = plan.map(id => offers.find(def => def.qualifyingPaths.some(g => g.pathId === id))).find(Boolean);
         if (preferred) chooseClass(c, content, clock, preferred.id, local.emit.bind(local));
-        c.effort = DAILY_EFFORT;
+        c.effort = dailyEffort(c);
         const next = lesson(c,plan,content,clock);
         if (next) {
           if (!c.paths[next.path.id]) local.unlock(next.path);
@@ -414,10 +434,7 @@ class Turn {
         c.noviceGains[stat] = (c.noviceGains[stat] ?? 0) + 1;
       }
     }
-    if (talent && c.advanced.talent === undefined) {
-      c.advanced.talent = 10;
-      this.emit("advanced_attribute", { attribute: "talent", value: 10 });
-    }
+    if (talent) grantTalent(c,this.content,10,this.emit.bind(this));
     c.unallocated += unallocated;
     if (grade) {
       c.seeds.push({ pathId: path.id, grade });
@@ -456,10 +473,7 @@ class Turn {
       if (!a.check(this.s, latest)) continue;
       this.player.achievements.push(a.id);
       this.emit("achievement", { id: a.id, name: a.name });
-      if (a.grantsAdvanced && this.player.advanced[a.grantsAdvanced.attribute] === undefined) {
-        this.player.advanced[a.grantsAdvanced.attribute] = a.grantsAdvanced.value;
-        this.emit("advanced_attribute", { attribute: a.grantsAdvanced.attribute, value: a.grantsAdvanced.value });
-      }
+      if (a.grantsAdvanced) grantTalent(this.player,this.content,a.grantsAdvanced.value,this.emit.bind(this));
       if (a.reward) {
         const path = own(this.content.paths, a.reward.pathId);
         if (path) this.addSteps(path, Math.round(a.reward.steps * talentMultiplier(this.player)), `achievement:${a.id}`, true);
@@ -518,8 +532,8 @@ class Turn {
       const progress = own(this.player.paths, pathId);
       if (!progress) {
         if (hybrid) return { reason: "Both paths must be active.", costsTime: false };
-        // Basic paths with no prerequisites unlock by doing the activity.
-        const autoUnlock = path.category === "basic" && path.unlockGates.length === 0;
+        // A qualifying Basic activity can be discovered by actual practice.
+        const autoUnlock = path.category === "basic" && checkGates(this.player,path.unlockGates,path.id).length === 0;
         if (!autoUnlock) return { reason: `You have not unlocked ${path.name}.`, costsTime: false };
       } else if (progress.status === "dormant") {
         const done = progress.tier >= maxTier(path);
@@ -595,7 +609,7 @@ class Turn {
       if (steps > 0 && tierBefore - drill.designTier < 3)
         progressClass(this.player, this.content, this.s.clock, path.id, this.emit.bind(this));
     }
-    const injured = hard && this.chance(HARD_INJURY_CHANCE);
+    const injured = hard && this.chance(HARD_INJURY_CHANCE) && !absorbInjury(this.player,this.s.clock,this.emit.bind(this));
     this.spendSlots(1);
     if (injured) {
       this.player.injuredSlots = INJURY_SLOTS; // set after the session's own slot, so exactly 3 future slots
@@ -634,6 +648,41 @@ class Turn {
     }
     this.spendSlots(1);
     return { state: this.s, events: this.events };
+  }
+
+  studyMagic(id: string): TrainRefusal | undefined {
+    const def = spellOptions(this.player,this.content).find(entry => entry.id === id);
+    if (!def) return {reason:"That spell pattern is not available to study.",costsTime:false};
+    const progress = this.player.magic?.spells[id];
+    if (progress && progress.study >= def.study) return {reason:"You already know this spell.",costsTime:false};
+    if (this.player.effort < 1 || this.player.injuredSlots > 0)
+      return {reason:"Rest before studying a spell.",costsTime:true};
+    this.player.effort--;
+    studySpell(this.player,def,this.emit.bind(this));
+    this.spendSlots(1);
+  }
+
+  castMagic(id: string): TrainRefusal | undefined {
+    const c = this.player;
+    const def = this.content.spells?.find(entry => entry.id === id);
+    const magic = c.magic;
+    const progress = magic?.spells[id];
+    if (!def || !magic || !progress || progress.study < def.study)
+      return {reason:"You have not learned that spell.",costsTime:false};
+    if (magic.remaining < def.cost || magic.channels < def.flow)
+      return {reason:"Your reserve or channels cannot sustain that spell.",costsTime:false};
+    if (c.effort < 1 || (c.injuredSlots > 0 && def.effect !== "mend"))
+      return {reason:"You need enough effort and a steady body to cast.",costsTime:true};
+    if (!spellUseful(c,def,this.s.clock))
+      return {reason:"There is no useful application for this spell right now.",costsTime:false};
+    c.effort--;
+    magic.remaining -= def.cost;
+    const roll = this.roll(20);
+    const total = roll + Math.floor(c.stats.mind/10) + Math.floor((c.advanced.channelcraft ?? 0)/10) + Math.floor(progress.familiarity/5);
+    const passed = total >= def.dc;
+    this.emit("spell_cast",{spellId:id,roll,total,dc:def.dc,passed,cost:def.cost});
+    if (passed) applySpell(c,def,this.s.clock,this.emit.bind(this));
+    this.spendSlots(1);
   }
 
   classWork(): TrainRefusal | undefined {
@@ -686,7 +735,7 @@ class Turn {
         }
       }
       if (rest) {
-        this.player.effort = Math.min(DAILY_EFFORT, this.player.effort + 1);
+        this.player.effort = Math.min(dailyEffort(this.player), this.player.effort + 1);
         this.spendSlots(1);
         rested++;
       }
@@ -742,6 +791,16 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     return t.refuse("The Tally is still hidden. Childhood practice happens on its own.", false);
 
   switch (intent.kind) {
+    case "accept_attribute":
+      if (!acceptAttribute(c,content,intent.target,t.emit.bind(t)))
+        return t.refuse("That attribute is unavailable or all slots are occupied.",false);
+      return {state:s,events:t.events};
+    case "study_spell":
+    case "cast_spell": {
+      const why = intent.kind === "study_spell" ? t.studyMagic(intent.spellId) : t.castMagic(intent.spellId);
+      return why ? t.refuse(why.reason,why.costsTime) : {state:s,events:t.events};
+    }
+
     case "choose_class": {
       if (!chooseClass(c, content, s.clock, intent.classId, t.emit.bind(t)))
         return t.refuse("That Class Path is unavailable.", false);
@@ -824,7 +883,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       return t.attend(intent.choice);
 
     case "rest": {
-      c.effort = Math.min(DAILY_EFFORT, c.effort + 1);
+      c.effort = Math.min(dailyEffort(c), c.effort + 1);
       t.emit("rest", {});
       t.spendSlots(1);
       return { state: s, events: t.events };
@@ -850,6 +909,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       const path = own(content.paths, intent.pathId);
       if (!path) return t.refuse(`There is no path called ${intent.pathId}.`, false);
       if (own(c.paths, path.id)) return t.refuse(`You already have ${path.name}.`, false);
+      if (path.inherited) return t.refuse("This lineage can only be inherited at birth.",false);
       const missing = checkGates(c, path.unlockGates, path.id);
       if (missing.length) return t.refuse(`${path.name} is not open to you: ${missing.join("; ")}.`, true);
       t.unlock(path);
@@ -885,15 +945,19 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     case "allocate": {
       const n = intent.amount;
       if (n < 1 || n > c.unallocated) return t.refuse(`You have ${c.unallocated} unallocated point(s).`, false);
-      if (intent.target === "talent") {
-        if (c.advanced.talent === undefined) return t.refuse("You have not awakened Talent.", false);
-        c.advanced.talent += n;
-      } else if ((STAT_IDS as readonly string[]).includes(intent.target)) {
-        const room = 100 - c.stats[intent.target];
-        if (n > room) return t.refuse(`${intent.target} can only take ${room} more point(s).`, false);
-        c.stats[intent.target] += n;
+      if (ADVANCED_ATTRIBUTE_IDS.includes(intent.target as AdvancedAttribute)) {
+        const attribute = intent.target as AdvancedAttribute;
+        const previous = c.advanced[attribute];
+        if (previous === undefined) return t.refuse(`You have not awakened ${attribute}.`, false);
+        if (n > 100 - previous) return t.refuse("Advanced attribute limit is 100.", false);
+        c.advanced[attribute] = previous + n;
+      } else if (STAT_IDS.includes(intent.target as StatId)) {
+        const stat = intent.target as StatId;
+        const room = 100 - c.stats[stat];
+        if (n > room) return t.refuse(`${stat} can only take ${room} more point(s).`, false);
+        c.stats[stat] += n;
       } else {
-        return t.refuse(`Cannot allocate to ${String(intent.target)}.`, false);
+        return t.refuse(`Cannot allocate to ${String(intent.target)}`, false);
       }
       c.unallocated -= n;
       t.emit("allocated", { target: intent.target, amount: n });

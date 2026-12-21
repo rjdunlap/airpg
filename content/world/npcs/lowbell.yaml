@@ -38,10 +38,11 @@ npcs:
       - { id: ilse_3, when: { stage: friend, front: dimming_stones }, beat: "Asks you, very quietly, whether you can see the stones' light when nobody else can." }
 
   - id: tamsin_reed
+    birth: { capacity: 10, channels: 3 }
     training: { paths: [blade, balance, footing, numeracy, letters] }
     name: Tamsin Reed
     born: 1183
-    role: "The miller's middle daughter, a year older than you. Later a scholarship student in Blade at Thornwall."
+    role: "The miller's middle daughter, a year older than you. Later a scholarship student in Swordsmanship at Thornwall."
     station: commoner
     home: lowbell
     romanceable: true

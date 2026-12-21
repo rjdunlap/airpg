@@ -137,3 +137,21 @@ it.each([
   back.player.paths[pathId]!.steps = 499;
   expect(resolve(back, drill, game.content).state.player.stats[stat]).toBe(before + 3);
 });
+
+it("discovers distinct weapon disciplines through eligible practice and keeps their tiers separate", () => {
+  const s = start();
+  expect(practice(s, "archery").refusal).toBeTruthy();
+  expect(practice(s, "archery").state.player.paths.archery).toBeUndefined();
+  s.clock.year = s.player.bornYear! + 12;
+  s.player.stats.body = 20;
+  s.player.paths.footing = { pathId: "footing", tier: 5, steps: 250, status: "active" };
+  const a = practice(s, "archery").state;
+  const b = practice(a, "spear fighting").state;
+  const c = practice(b, "knife fighting").state;
+  expect(c.player.paths.archery).toEqual(a.player.paths.archery);
+  expect(c.player.paths.spearwork).toEqual(b.player.paths.spearwork);
+  expect(c.player.paths.knifework?.steps).toBeGreaterThan(0);
+  expect(c.player.paths.blade).toBeUndefined();
+  expect(game.content.paths.blade?.name).toBe("Path of Swordsmanship");
+  expect(game.content.paths.circles?.name).toBe("Path of Aether Shaping");
+});
