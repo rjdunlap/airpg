@@ -15,3 +15,12 @@ it("builds a readable status sheet that only names people the player has met", (
   expect(names).toContain("Hesper Ashby");
   expect(names).not.toMatch(/Fenwick|Maren|Oswin/);
 });
+
+// Robert: the card listed Mam as "familiar" and Bryn as "stranger".
+it("shows family by who they are to you, and they start as close family in the engine", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const state = newGameFromWorld(game, { seed: 7, name: "Robert Dunlap" });
+  expect(statusCard(game, state).people.map(p => `${p.name}: ${p.attitude}`)).toEqual(["Hesper Dunlap: your mother", "Bryn Dunlap: your older sister"]);
+  expect(state.bonds.bryn_fenwick!.stage).toBe("close_friend");
+  expect(state.bonds.bryn_fenwick!.axes.affection).toBeGreaterThanOrEqual(70);
+});

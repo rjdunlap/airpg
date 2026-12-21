@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
-import { newGameFromWorld, resolve, toSlotIndex, type Visit } from "../src/index.js";
+import { isFamily, newGameFromWorld, resolve, toSlotIndex, type Visit } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 const npcId = "tamsin_reed";
@@ -33,7 +33,7 @@ it("prices one observation per visit and ignores forged deeds, distant NPCs and 
   a.visit("talk", [talk, talk, { ...talk, kind: "insult" }]);
   b.visit("talk");
   expect(a.state()).toEqual(b.state());
-  expect(before.bonds).toEqual({});
+  expect(Object.keys(before.bonds).every((id) => isFamily(game.world.npcs[id]))).toBe(true);
   expect(a.bond().axes.affection).toBe(6);
   expect(() =>
     resolve(a.state(), { kind: "visit", npcId, action: "talk" }, game.content, { expectedRevision: 0 }),

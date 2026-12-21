@@ -52,7 +52,7 @@ export function ideasFor(narrated: string[], intents: Intent[], game: CompiledWo
   const names = unmet.map(n => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"));
   const fromEngine = (keep: (i: Intent) => boolean) =>
     intents.filter(keep).map(i => describeSuggestion(i, game, state)).filter((idea): idea is string => !!idea);
-  const told = narrated.filter(idea => !names.some(n => n.test(idea)));
+  const told = narrated.filter(idea => !names.some(n => n.test(idea)) && !asksWhatAWordMeans(idea));
   const list = told.length >= 2 ? [...fromEngine(i => i.kind !== "rest" && i.kind !== "visit"), ...needIdeas(state), ...told] : [...needIdeas(state), ...fromEngine(() => true)];
   return [...new Set(list)].slice(0, 7);
 }
@@ -66,4 +66,11 @@ export function needIdeas(state: GameState): string[] {
   else if (fatigue === "Tired") ideas.push("Lie down for a nap");
   if (state.player.injuredSlots > 0 && fatigue !== "Exhausted") ideas.push("Rest and let it heal");
   return ideas;
+}
+
+/** "Ask what 'die' means", "Ask what noon is": the player knows ordinary words. Ideas that ask what a
+ *  single lowercase word means are dropped; capitalised names (Ringing Day, the Keeper) stay. */
+export function asksWhatAWordMeans(idea: string): boolean {
+  const m = /^ask (?:\w+ )?what (?:["'“‘]?)(?:a |an |the )?([a-z][a-z-]*)(?:["'”’]?)(?: means| is| are)?[.?!]?$/.exec(idea.trim().replace(/^Ask/, "ask"));
+  return !!m || /\bwhat (?:the word )?["'“‘][a-z][a-z-]*["'”’] means\b/i.test(idea);
 }

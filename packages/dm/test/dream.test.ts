@@ -240,6 +240,8 @@ it("exposes available spell study and private attribute offers without an NPC's 
 it("shows per-turn and session relationship progress, public standing, and never leaks a private faction", async () => {
   const mem = new Memory(":memory:");
   const initial = start();
+  // Family start with a lifetime bond that talk alone can't raise; test the mechanics from scratch.
+  initial.bonds = {};
   const chat = new Chat(game, initial, fake, mem, key);
   const reply = await chat.turn(text, 0);
   const row = reply.relationships.find((r) => r.npcId === "bryn_fenwick")!;

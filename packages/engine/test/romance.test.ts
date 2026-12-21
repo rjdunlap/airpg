@@ -28,7 +28,9 @@ it("fails closed until graduation and both birthdays, and excludes staff and fam
   expect(visit(s, "court", "imogen_saltash").refusal).toBeTruthy();
   expect(visit(s, "court", "instructor_varen").refusal).toBeTruthy();
   expect(visit(s, "court", "bryn_fenwick").refusal).toBeTruthy();
-  expect(s.bonds).toEqual({});
+  // Only the family bonds seeded at the start exist; nobody was courted.
+  expect(Object.keys(s.bonds).sort()).toEqual(["bryn_fenwick", "hesper_fenwick", "oswin_fenwick"]);
+  expect(Object.values(s.bonds).every((b) => !b.romance)).toBe(true);
 });
 it("requires earned friendship and sustained adult courtship before a committed relationship", () => {
   let s = go(start(), talk).state;
