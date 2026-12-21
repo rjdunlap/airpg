@@ -4,7 +4,7 @@
 export type StatId = "body" | "mana" | "mind" | "spirit" | "presence";
 export const STAT_IDS: readonly StatId[] = ["body", "mana", "mind", "spirit", "presence"];
 
-/** How rare a path is. Multiplies every tier threshold. */
+/** How rare a path is. Scales Basic thresholds and Advanced practice costs. */
 export type Difficulty = "common" | "uncommon" | "rare" | "legendary";
 
 /**
@@ -55,7 +55,7 @@ export interface PathDef {
   category: PathCategory;
   difficulty: Difficulty;
   drills: DrillDef[];
-  /** Stat points granted on reaching each tier. */
+  /** Ordered fixed-stat rotation. Each entry has unit weight. */
   tierStats: Partial<Record<StatId, number>>;
   /** Gates to unlock the path. Basic paths with no gates unlock the first time you train them. */
   unlockGates: Gate[];
@@ -72,6 +72,8 @@ export interface PathProgress {
   status: "active" | "dormant";
   /** Mark (achievement) steps earned while held at a gate. Paid out when the gate passes. */
   reserve?: number;
+  /** Fraction of the next whole step (0 <= work < 1). Lost on drop or a held gate. */
+  work?: number;
 }
 
 export interface Character {
@@ -80,7 +82,9 @@ export interface Character {
   stats: Record<StatId, number>; // 0..100, shown as letter grades
   advanced: Partial<Record<AdvancedAttribute, number>>;
   unallocated: number;
+  noviceGains?: Partial<Record<StatId, number>>;
   skillSeeds: number;
+  seeds: { pathId: string; grade: "minor" | "lesser" | "greater" }[];
   paths: Record<string, PathProgress>;
   achievements: string[];
   examsPassed: string[];
@@ -109,6 +113,7 @@ export interface ScheduledEvent {
   at: Clock;
   /** A blocking event stops time: every action but "attend" is refused until it is attended. */
   blocking: boolean;
+  choices?: string[];
   /** An exam: attending rolls d20 + stat/10 against dc. Failing schedules nothing; retakes are their own events. */
   exam?: { examId: string; stat: StatId; dc: number };
   /** A mentor review: attending grants "npcId:pathId" if every gate passes, else records a decline. */
@@ -142,6 +147,8 @@ export interface GameState {
   /** A blocking event that has been reached and not yet attended. */
   pending?: string;
   practice: Record<string, PracticeStat>;
+  offscreen?: import("./worldTick.js").Offscreen;
+  bonds: Record<string, import("./relationships.js").Bond>;
   log: GameEvent[];
 }
 
@@ -162,7 +169,9 @@ export type Intent =
   | { kind: "reactivate_path"; pathId: string }
   | { kind: "allocate"; target: StatId | AdvancedAttribute; amount: number }
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
-  | { kind: "attend" }
+  | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
+  | { kind: "attend"; choice?: string }
+  | { kind: "practice"; activity: string }
   | { kind: "free"; description: string }
   | { kind: "ooc"; text: string };
 

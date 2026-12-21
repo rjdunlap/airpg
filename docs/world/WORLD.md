@@ -94,7 +94,7 @@ Every engine rule has an in-world reason, so the narrator never has to explain a
 
 | Path | Difficulty | What it is | Thresholds |
 |---|---|---|---|
-| **Footing** | worn | Crawling, walking, climbing, running | Tier III needs age 5, V age 8, VII age 12 |
+| **Walking** (`footing`) | worn | Crawling, walking, climbing, running | Tier III needs age 5, V age 8, VII age 12 |
 | **Letters** | worn | Listening, speaking, reading. An Unmoored child knows what a language *is*, but not this one. | III needs the Mark *A Whole Sentence*, IV Sister Ilse's witness, VI age 10 |
 | **Breath** | uncommon | Stillness, the first feel of the Wellspring. The Lampfaith teaches a child's well opens at seven. | III needs age 7, V age 10 |
 | **The Bell** | worn | The Fenwick trade: clockwork, sun-lines, ringing the hours true. Opens at age 5. | III needs your father's witness, VI age 12 |
@@ -102,9 +102,11 @@ Every engine rule has an in-world reason, so the narrator never has to explain a
 
 **Academy paths** (as in the engine, now resting on childhood ones):
 
+Balance, Numeracy, Observation, Herbalism and Footwork have dedicated childhood drills. At twelve, Observation VIII and Herbalism VIII can open Fieldcraft. From thirteen, Balance VIII, Footwork VIII and Blade V can open Vanguard. The Tally also records everyday practice such as brewing tea or weaving on demand.
+
 | Path | Difficulty | Opens when | Tradition |
 |---|---|---|---|
-| **Blade** | worn | Footing 5 and age 10. VI needs the midterm practical and Body 25; VIII needs *Iron Routine* and Instructor Varen | Arvennish knightly forms, hardened in the March |
+| **Blade** | worn | Walking 5 and age 10. VI needs the midterm practical and Body 25; VIII needs *Iron Routine* and Instructor Varen | Arvennish knightly forms, hardened in the March |
 | **Circles** | uncommon | Breath 5 and Letters 5. VI needs the midterm and Mana 25; VIII needs *First Light* and Mind 40 | Rings of intent etched into the Wellspring, one per tier; rebuilt from Sarethi fragments |
 | **Wards** | rare, advanced (5 tiers) | Circles 5 and Spirit 25; III needs Ilse | Kept by the Order of the Lamp: boundary stones, bell-wards, shields |
 | **Hourglass** | legendary, elite (3 tiers) | Blade 8, Circles 8, *Dual Foundations*, age 15, and Master Dask's approval, which he gives only to someone who told him the truth about what they are | Time-working. Heresy without a Lampfaith licence. |

@@ -14,4 +14,4 @@ npm install
 npm test
 ```
 
-Requires Node 20+.
+Use Node 22.13+ for the built-in SQLite memory store. See the [DM integration guide](packages/dm/README.md).

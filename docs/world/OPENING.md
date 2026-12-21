@@ -107,7 +107,4 @@ Working now (`packages/engine`, tests in `test/world.test.ts`):
 - `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Because Thornwall runs from 15 to 17, both childhood and academy relationships are platonic; romance can only begin after graduation. The relationship module must call it before moving attraction or a romance stage.
 - `formatWorldDate` prints the childhood status header; `whereIs(world, npcId, clock)` answers where any Lowbell NPC is from their schedule, with no LLM call.
 
-Not yet:
-
-- **Choices at beats.** Beats block and set flags, and the decisions list in `opening.yaml` names the choices, but resolving a choice's consequences (the Census reading, Bryn's enlistment) still needs the DM layer.
-- **Relationships and front clocks** from COMPANIONS.md and DESIGN §4. The data (values, facets, wants, portents) is in place for them.
+The DM presents the available choices at blocking beats. The engine applies the selected outcome, including the Census reading and Bryn’s enlistment. Direct engine callers that omit a choice take the first available option. Visits, promise deadlines, faction turns, NPC practice and dated portents run on the same clock during routines.

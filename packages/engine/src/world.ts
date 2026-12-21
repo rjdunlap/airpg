@@ -1,10 +1,13 @@
+import { everydayPath } from "./everyday.js";
 // World bible compiler. Takes the parsed YAML canon from content/world/ (see load.ts),
 // checks every reference and every number, and turns paths, Marks and maturation into the
 // engine's Content. Pure: no file system, no LLM. A world with any error can't start a game.
 
-import { compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
+import { choices } from "./decisions.js";
+import { initialWorld, type Project, type Portent } from "./worldTick.js";
+import { toSlotIndex, compare, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
-import { DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
+import { MAX_ACTIVE_PATHS, DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
   DAY_SLOTS,
   STAT_IDS,
@@ -57,6 +60,7 @@ export interface NpcSheet extends Obj {
   id: string;
   name: string;
   born?: number;
+  training?: { paths: string[]; prior?: Record<string, number> };
   home?: string;
   schedule?: string;
   romanceable?: boolean;
@@ -105,6 +109,8 @@ export interface World {
   knacks: Record<string, string>; // knack id -> achievement id
   /** Opening beats plus every expanded recurring event, sorted by time. */
   events: Beat[];
+  projects: Record<string, Project>;
+  portents: Record<string, Portent[]>;
   raw: RawWorld;
 }
 
@@ -117,8 +123,8 @@ export interface CompiledWorld {
 
 /** Romance and attraction are never allowed below this age, whatever the content says. */
 export const ROMANCE_MIN_AGE = 18;
-const STAGES = ["stranger", "acquaintance", "friendly", "friend", "close_friend", "confidant"] as const;
-const LIMITS = { baseSteps: 50, tierStat: 3, markSteps: 500, markPct: 0.1, startTier: 2 };
+export const STAGES = ["stranger", "acquaintance", "friendly", "friend", "close_friend", "confidant"] as const;
+const LIMITS = { baseSteps: 50, markSteps: 500, markPct: 0.1, startTier: 2 };
 
 const arr = (v: unknown): Obj[] => (Array.isArray(v) ? (v as Obj[]) : []);
 const strs = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
@@ -204,13 +210,22 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (n.capital && !places[String(n.capital)]) err(`nation ${String(n.id)}: unknown capital ${String(n.capital)}`);
   }
 
-  // ---- factions ----
+  const projects: Record<string, Project> = {};
   for (const f of Object.values(factions)) {
     const id = String(f.id);
     if (f.nation && !nations[String(f.nation)]) err(`faction ${id}: unknown nation ${String(f.nation)}`);
     if (f.parent && !factions[String(f.parent)]) err(`faction ${id}: unknown parent ${String(f.parent)}`);
     const st = (f.stats ?? {}) as Obj;
     for (const k of ["force", "cunning", "wealth"]) if (!isInt(st[k]) || (st[k] as number) < 1 || (st[k] as number) > 8) err(`faction ${id}: ${k} must be an integer 1-8`);
+    const project = (f.project ?? {}) as Obj;
+    const skill = String(project.skill);
+    if (!Object.hasOwn(places, String(project.target)) || !["force","cunning","wealth"].includes(skill) || !str(project.news))
+      err("Invalid faction project for " + id);
+    projects[id] = {
+      target: String(project.target), news: String(project.news), skill: Number(st[skill]),
+      wealth: Number(st.wealth), standing: Number(f.start_standing ?? 0), hidden: f.hidden === true,
+      members: [...new Set([...strs(f.members), ...strs(f.leaders), ...Object.values(npcs).filter(n=>strs(n.factions).includes(id)).map(n=>n.id)])],
+    };
     if (f.start_standing !== undefined && !isNum(f.start_standing, -100, 100)) err(`faction ${id}: start_standing must be -100..100`);
     for (const who of [...strs(f.leaders), ...strs(f.members)]) if (!isPerson(who)) err(`faction ${id}: unknown person ${who}`);
   }
@@ -242,6 +257,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   const pathIds = new Set<string>();
   for (const p of rawPaths) {
     const id = String(p.id);
+    if (id.startsWith("everyday_")) err("Reserved everyday path id " + id);
     if (pathIds.has(id)) err(`paths: duplicate id ${id}`);
     pathIds.add(id);
   }
@@ -312,9 +328,11 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     };
     const top = TIER_LADDERS[category].length;
     if (!["common", "uncommon", "rare", "legendary"].includes(def.difficulty)) err(`path ${id}: bad difficulty ${String(def.difficulty)}`);
+    const count = Object.keys(def.tierStats).length;
+    if (category === "elite" ? count !== 0 : count < 1 || count > 3) err(`path ${id}: invalid stat rotation`);
     for (const [k, v] of Object.entries(def.tierStats)) {
       if (!STAT_IDS.includes(k as StatId)) err(`path ${id}: tierStats on unknown stat ${k}`);
-      if (!isNum(v, 0, LIMITS.tierStat)) err(`path ${id}: tierStats.${k} must be 0-${LIMITS.tierStat}`);
+      if (v !== 1) err(`path ${id}: tierStats.${k} must be 1`);
     }
     const drillIds = new Set<string>();
     for (const d of def.drills) {
@@ -324,7 +342,8 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       if (!isNum(d.baseSteps, 1, LIMITS.baseSteps)) err(`path ${id}: drill ${d.id} baseSteps must be 1-${LIMITS.baseSteps}`);
       if (!isInt(d.designTier) || d.designTier < 0 || d.designTier >= top) err(`path ${id}: drill ${d.id} designTier must be 0-${top - 1}`);
     }
-    if (!def.drills.length) err(`path ${id}: no drills`);
+    if (category === "elite" && def.drills.length) err(`path ${id}: elite paths require milestones`);
+    if (category !== "elite" && !def.drills.length) err(`path ${id}: no drills`);
     checkGates(def.unlockGates, `path ${id} unlock`, id);
     if (p.tierGates !== undefined) {
       const tg: Record<number, Gate[]> = {};
@@ -337,6 +356,20 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       def.tierGates = tg;
     }
     paths[id] = def;
+  }
+
+  const hybrids: NonNullable<Content["hybrids"]> = [];
+  for (const h of arr(raw.paths.hybrids)) {
+    const id = str(h.id);
+    const parts = arr(h.parts).map(d => ({ pathId: String(d?.pathId), drillId: String(d?.drillId) }));
+    if (!id || !str(h.name) || hybrids.some(other => other.id === id) ||
+        parts.length !== 2 || parts[0]!.pathId === parts[1]!.pathId ||
+        parts.some(d => !Object.hasOwn(paths, d.pathId) || !paths[d.pathId]!.drills.some(drill => drill.id === d.drillId)) ||
+        paths[parts[0]!.pathId]!.drills.some(d => d.id === id)) {
+      err("Invalid hybrid drill " + id);
+      continue;
+    }
+    hybrids.push({ id, name: String(h.name), parts });
   }
 
   // ---- Marks ----
@@ -379,6 +412,17 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   // ---- NPC sheets ----
   for (const n of Object.values(npcs)) {
     const where = `npc ${n.id}`;
+    if (n.training !== undefined) {
+      const plan = n.training?.paths;
+      if (!isInt(n.born) || !Array.isArray(plan) || !plan.length || plan.length > MAX_ACTIVE_PATHS ||
+          new Set(plan).size !== plan.length || plan.some(id => typeof id !== "string" ||
+            (!Object.hasOwn(paths, id) && !everydayPath(id)))) err(where + ": invalid training plan");
+      for (const [id, tier] of Object.entries(n.training?.prior ?? {})) {
+        const def = everydayPath(id) ?? paths[id];
+        if (!Array.isArray(plan) || !plan.includes(id) || !def || !isInt(tier) || tier < 1 || tier >= maxTier(def) ||
+            !isInt(n.born) || epochYear - n.born < 18) err(where + ": invalid prior training " + id);
+      }
+    }
     if (n.home && !places[n.home]) err(`${where}: unknown home ${n.home}`);
     if (n.born !== undefined && !isInt(n.born)) err(`${where}: born must be an integer year`);
     if (n.romanceable !== undefined && n.romanceable !== true && n.romanceable !== false) err(`${where}: romanceable must be literally true or false`);
@@ -427,8 +471,22 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     for (const fac of strs(f.factions)) if (!factions[fac]) err(`minor npc ${String(f.id)}: unknown faction ${fac}`);
   }
 
-  // ---- fronts ----
+  const portents: Record<string, Portent[]> = {};
   for (const f of arr(raw.fronts.fronts)) {
+    const id = String(f.id);
+    if (!str(f.id) || id in portents) { err("Invalid or duplicate front " + id); continue; }
+    const steps: Portent[] = [];
+    for (const p of arr(f.portents)) {
+      const year = p.year ?? p.not_before;
+      const at = isInt(year) && clockOf({ year: clockYearOfWorld(year), term: p.term ?? 1, week: p.week ?? 1, day: p.day ?? 0, slot: p.slot ?? 0 });
+      if (!at || !str(p.text) || toSlotIndex(at) <= (steps.at(-1)?.at ?? -Infinity) ||
+          ["requires","unless","flag"].some(k=>p[k] !== undefined && !str(p[k]))) {
+        err("Invalid or unordered portent in " + id);
+        continue;
+      }
+      steps.push({at: toSlotIndex(at), text: String(p.text), requires: str(p.requires), unless: str(p.unless), flag: str(p.flag)});
+    }
+    portents[id] = steps;
     for (const d of arr(f.dangers)) if (d.faction && !factions[String(d.faction)]) err(`front ${String(f.id)}: unknown faction ${String(d.faction)}`);
   }
 
@@ -446,6 +504,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     const stats = (s.stats ?? {}) as Record<StatId, number>;
     for (const k of STAT_IDS) if (!isNum(stats[k], 0, 100)) err(`start ${id}: stat ${k} must be 0-100`);
     const startPaths = (s.paths ?? {}) as Record<string, number>;
+    if (Object.keys(startPaths).length > MAX_ACTIVE_PATHS) err("Too many starting paths for " + id);
     for (const [p, tier] of Object.entries(startPaths)) {
       const def = paths[p];
       if (!def) err(`start ${id}: unknown path ${p}`);
@@ -489,12 +548,15 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
     const location = String(b.location);
     if (!places[location]) err(`beat ${id}: unknown location ${location}`);
+    const allowed = Object.hasOwn(choices,id) ? choices[id as keyof typeof choices] : [];
+    if (JSON.stringify(b.choices ?? []) !== JSON.stringify(allowed)) err("Invalid choices for " + id);
     for (const who of [...strs(b.cast), ...(b.escort ? [String(b.escort)] : [])]) if (!isPerson(who)) err(`beat ${id}: unknown person ${who}`);
     addEvent({
       id,
       name: String(b.name),
       at,
       blocking: b.blocking === true,
+      choices: strs(b.choices),
       location,
       text: String(b.text ?? ""),
       cast: strs(b.cast),
@@ -581,11 +643,12 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     starts,
     defaultStart,
     knacks,
+    projects, portents,
     events,
     raw,
   };
   const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
-  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation }, errors };
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */
@@ -669,6 +732,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     advanced: {},
     unallocated: 0,
     skillSeeds: 0,
+    seeds: [],
     paths,
     achievements,
     examsPassed: [],
@@ -693,6 +757,8 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     schedule,
     fired: [],
     practice: {},
+    offscreen: initialWorld(world, content, start.clock, opts.seed),
+    bonds: {},
     log: [],
   };
 }

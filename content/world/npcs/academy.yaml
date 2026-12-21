@@ -1,5 +1,6 @@
 npcs:
   - id: instructor_varen
+    training: { paths: [blade, footwork], prior: {blade: 8, footwork: 9} }
     name: Instructor Aldric Varen
     born: 1146
     role: "Former Marchwarden sergeant. Head Blade instructor at Thornwall."
@@ -25,6 +26,7 @@ npcs:
       - { id: varen_c1, when: { age: 4, event: varen_visit_1188 }, beat: "Visits Hesper in Frosttide; watches the child fall off the fence and get up, and says nothing at all." }
 
   - id: provost_kest
+    training: { paths: [circles, numeracy], prior: {circles: 6, numeracy: 8} }
     name: Provost Aurelian Kest
     born: 1129
     role: "Provost of Thornwall. Sixth Circle."
@@ -43,6 +45,7 @@ npcs:
     ties: [{ npc: oriel_dask, kind: protects }]
 
   - id: oriel_dask
+    training: { paths: [hourglass, circles], prior: {hourglass: 1, circles: 8} }
     name: Master Oriel Dask
     born: 1137
     role: "Licensed Hourglass scholar at Thornwall. One of four living people allowed to study time-working."

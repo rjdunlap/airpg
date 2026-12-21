@@ -6,3 +6,6 @@ export * from "./content.js";
 export * from "./engine.js";
 export * from "./proposals.js";
 export * from "./world.js";
+export { options as beatOptions } from "./decisions.js";
+export { reachable, VISITS, type Bond, type Visit } from "./relationships.js";
+export { activityId, everydayPath, pathLibrary } from "./everyday.js";

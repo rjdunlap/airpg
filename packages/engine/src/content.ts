@@ -62,20 +62,20 @@ export const PATHS: Record<string, PathDef> = {
     name: "Path of the Hourglass",
     category: "elite",
     difficulty: "legendary",
-    tierStats: { mind: 2, spirit: 2 },
+    tierStats: {},
     unlockGates: [
       { kind: "path", pathId: "blade", minTier: 8 },
       { kind: "path", pathId: "circles", minTier: 8 },
       { kind: "achievement", id: "dual_foundations" },
     ],
-    drills: [{ id: "stillness", name: "Moment stillness", baseSteps: 6, designTier: 0, stat: "mind" }],
+    drills: [],
   },
   steadfast: {
     id: "steadfast",
     name: "Path of the Steadfast",
     category: "elite",
     difficulty: "common",
-    tierStats: { spirit: 1 },
+    tierStats: {},
     unlockGates: [{ kind: "achievement", id: "first_completion" }],
     stepsPerCompletion: 100, // grows only when you finish other paths: I at 1, II at 6, III at 24 completions
     drills: [],
@@ -148,7 +148,9 @@ export interface Content {
   id: string;
   paths: Record<string, PathDef>;
   achievements: AchievementDef[];
+  hybrids?: { id: string; name: string; parts: { pathId: string; drillId: string }[] }[];
+  world?: import("./world.js").World;
   maturation?: Maturation;
 }
 
-export const DEMO_CONTENT: Content = { id: "demo@1", paths: PATHS, achievements: ACHIEVEMENTS };
+export const DEMO_CONTENT: Content = { id: "demo@2", paths: PATHS, achievements: ACHIEVEMENTS };

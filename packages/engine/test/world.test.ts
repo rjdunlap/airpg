@@ -51,7 +51,7 @@ function restUntilYear(s: GameState, year: number): GameState {
 describe("world bible", () => {
   it("compiles with every reference and number checked", () => {
     expect(compileWorld(raw()).errors).toEqual([]);
-    expect(content.id).toBe("bellreach@1");
+    expect(content.id).toBe("bellreach@3");
   });
 
   it("catches broken references", () => {
@@ -73,7 +73,7 @@ describe("world bible", () => {
     expect(errors).toEqual(
       expect.arrayContaining([
         "paths: duplicate id footing",
-        "path footing: tierStats.body must be 0-3",
+        "path footing: tierStats.body must be 1",
         "mark free_win: reward needs a known path and 1-500 steps",
         "mark free_win: path_tiers needs at least one entry (an empty list would always be true)",
         "start awakening: blade has unlock gates, so it can't be a starting path",
@@ -103,7 +103,7 @@ describe("world bible", () => {
 describe("ruleset binding", () => {
   it("throws if a world save is resolved without its ruleset, instead of using demo rules", () => {
     const s = start();
-    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@1/);
+    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@3/);
     expect(go(s, { kind: "unlock_path", pathId: "blade" }).refusal).toMatch(/not open to you/);
   });
 

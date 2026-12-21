@@ -1,0 +1,145 @@
+import { expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { loadWorld } from "@airpg/engine/load";
+import { newGameFromWorld, resolve } from "@airpg/engine";
+import { assemble, card, Chat, Memory, play, tool, type Model } from "../src/index.js";
+
+const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+const start = () => newGameFromWorld(game, { seed: 7 });
+const key = { campaign: "test", branch: "one", session: "visit" };
+const text = "I talk to Bryn.";
+const action = { kind: "visit", npcId: "bryn_fenwick", action: "talk" };
+const fake: Model = async (r) => {
+  switch (r.tool.name) {
+    case "parse":
+      return {
+        intent: action,
+        observations: [{ type: "evidence", kind: "conversation", npcId: "bryn_fenwick", delta: 100 }],
+      };
+    case "narrate":
+      return { prose: "Bryn leans over the blankets." };
+    case "check":
+      return { consistent: true };
+    case "dream":
+      return {
+        recap: "A visit.",
+        facts: [
+          { text: "Bryn visited", source: 1 },
+          { text: "Bryn left", source: 99 },
+        ],
+        stats: { body: 100 },
+      };
+  }
+};
+
+it("protects private cards, retains core state and budgets a crowded scene", () => {
+  const s = start();
+  const cast = Object.keys(game.world.npcs).map((id) => card(game.world, s, id));
+  expect(JSON.stringify(cast)).not.toMatch(/romance|attraction|stipend|house_debt|smudged/i);
+  expect(cast.every((c) => c?.restriction === "Relationship type: platonic only.")).toBe(true);
+  const r = assemble(
+    "rules",
+    tool("test", {}),
+    { cast, commitments: ["promise"] },
+    {
+      recap: "z".repeat(30000),
+      recent: ["recent"],
+      snippets: ["recent", ...Array.from({ length: 30 }, (_, i) => i + "雪".repeat(500))],
+    },
+  );
+  expect(Buffer.byteLength(JSON.stringify(r))).toBeLessThan(16000);
+  expect(JSON.parse(r.data).core.commitments).toEqual(["promise"]);
+  expect(JSON.parse(r.data).snippets).not.toContain("recent");
+});
+
+it("retries narration without rerolling and filters numeric proposals", async () => {
+  let calls = 0;
+  const reply = await play(game, start(), { text, revision: 0 }, async (r) =>
+    r.tool.name === "check" ? { consistent: ++calls === 2 } : fake(r),
+  );
+  expect(calls).toBe(2);
+  expect(reply.result.state).toEqual(resolve(start(), action, game.content).state);
+  expect(reply.suggestions.every((i) => !resolve(reply.result.state, i, game.content).refusal)).toBe(true);
+  await expect(play(game, start(), { text, revision: 1 }, fake)).rejects.toThrow(/Stale/);
+});
+
+it("replays unchanged after failed, recovered, duplicate and malicious dreams", async () => {
+  const memory = new Memory(":memory:");
+  const chat = new Chat(
+    game,
+    start(),
+    async (r) => {
+      if (r.tool.name === "dream") throw Error("offline");
+      return fake(r);
+    },
+    memory,
+    key,
+  );
+  await chat.turn(text, 0);
+  const before = JSON.stringify(chat.state);
+  await expect(chat.close()).rejects.toThrow("offline");
+  await memory.recover(fake);
+  await memory.closeSession(key, chat.state, async () => {
+    throw Error("duplicate");
+  });
+  expect(JSON.stringify(chat.state)).toBe(before);
+  expect(JSON.stringify(resolve(start(), action, game.content).state)).toBe(before);
+  expect(memory.recall(key, chat.state, "Bryn").snippets).toEqual(["Bryn visited"]);
+  expect(memory.recall({ ...key, branch: "other" }, chat.state, "Bryn").recap).toBeUndefined();
+  memory.rollback(key, 0);
+  expect(memory.recall(key, chat.state, "Bryn").recent).toEqual([]);
+  memory.dispose();
+});
+
+it("does not publish an in-flight report after rollback", async () => {
+  const memory = new Memory(":memory:");
+  const s = resolve(start(), action, game.content).state;
+  memory.archive(key, { revision: 1, slot: 1, player: text, prose: "hello", events: [] });
+  await memory.closeSession(key, s, async (r) => {
+    memory.rollback(key, 0);
+    return fake(r);
+  });
+  memory.archive(key, { revision: 1, slot: 1, player: "rest", prose: "rest", events: [] });
+  expect(memory.recall(key, s, "Bryn").recap).toBeUndefined();
+  memory.dispose();
+});
+
+it("consolidates early scenes outside the recent window and retrieves them in a later session", async () => {
+  const m = new Memory(":memory:");
+  let s = start();
+  for (let i = 1; i <= 11; i++) {
+    s = resolve(s, { kind: "rest" }, game.content).state;
+    m.archive(key, { revision: i, slot: i, player: "rest", prose: "morning", events: ["rest"] });
+  }
+  await m.closeSession(key, s, fake);
+  const next = { ...key, session: "next" };
+  s = resolve(s, { kind: "rest" }, game.content).state;
+  m.archive(next, { revision: 12, slot: 12, player: "rest", prose: "evening", events: ["rest"] });
+  await m.closeSession(next, s, fake);
+  expect(m.recall(next, s, "Bryn").snippets).toEqual(["Bryn visited"]);
+  m.dispose();
+});
+
+it("offers only the live decision options at the Census", async () => {
+  const s = resolve(start(), { kind: "routine", weeks: 3, week: ["rest"] }, game.content).state;
+  const reply = await play(game, s, { text: "rest", revision: s.revision }, async () => ({ intent: { kind: "rest" } }));
+  expect(reply.suggestions).toEqual([
+    { kind: "attend", choice: "protect_secret" },
+    { kind: "attend", choice: "tell_ilse" },
+  ]);
+  const chosen = await play(game, s, { text: "tell Ilse", revision: s.revision }, async (r) =>
+    r.tool.name === "parse" ? { intent: { kind: "attend", choice: "tell_ilse" } } : fake(r),
+  );
+  expect(chosen.result.state.player.flags).toContain("glass_smudged");
+});
+
+it("never silently drops progress on a parser's say-so", async () => {
+  const model: Model = async (r) =>
+    r.tool.name === "parse" ? { intent: { kind: "drop_path", pathId: "letters" } } : fake(r);
+  const s = start();
+  s.player.paths.letters!.steps += 5;
+  await expect(play(game, s, { text: "I brew tea", revision: 0 }, model)).rejects.toThrow(/loses 5 steps/);
+  expect(
+    (await play(game, s, { text: "/drop letters", revision: 0 }, model)).result.state.player.paths.letters!.status,
+  ).toBe("dormant");
+});
