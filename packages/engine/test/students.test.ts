@@ -53,6 +53,9 @@ it("graduates independent specialists even when the player never trains", () => 
     expect(c.seeds).toContainEqual({ pathId: "wards", grade: "minor" });
   }
   expect(last.imogen_saltash!.character.magic?.spells.spell_lantern?.study).toBe(3);
+  expect(last.imogen_saltash!.character.economy?.items.elixir_rite_saltash_2).toBe(0); // bought, mixed and attempted, but success is not guaranteed
+  expect(last.corisande_aubrecht!.character.paths.lineage_aubrecht?.tier).toBeGreaterThanOrEqual(2);
+  expect(last.imogen_saltash!.character.economy?.merits).toBeGreaterThanOrEqual(0);
   expect(last.bryn_fenwick!.character.paths.spearwork?.tier).toBeGreaterThan(0);
   expect(s.player.paths.blade).toBeUndefined();
 });

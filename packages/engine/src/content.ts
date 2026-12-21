@@ -152,6 +152,9 @@ export interface Content {
   classPaths?: import("./classPaths.js").ClassDef[];
   attributeOffers?: import("./attributes.js").AttributeDef[];
   spells?: import("./magic.js").SpellDef[];
+  economy?: import("./economy.js").EconomyDef;
+  affinities?: import("./rituals.js").AffinityDef[];
+  rituals?: import("./rituals.js").RitualDef[];
   achievements: AchievementDef[];
   hybrids?: { id: string; name: string; parts: { pathId: string; drillId: string }[] }[];
   world?: import("./world.js").World;

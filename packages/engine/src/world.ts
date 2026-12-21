@@ -1,3 +1,5 @@
+import { compileRituals } from "./rituals.js";
+import { compileEconomy } from "./economy.js";
 import { applyBirthProfile, type BirthProfile } from "./birth.js";
 import { ADVANCED_ATTRIBUTE_IDS } from "./attributes.js";
 import { everydayPath } from "./everyday.js";
@@ -67,6 +69,7 @@ export interface NpcSheet extends Obj {
   home?: string;
   schedule?: string;
   romanceable?: boolean;
+  romantic_openness?: number;
   moves?: Move[];
 }
 
@@ -365,6 +368,9 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     paths[id] = def;
   }
 
+  const economy=compileEconomy(raw.academy.economy,paths,factions,err);
+  const {affinities,rituals}=compileRituals(raw.paths,paths,economy,err);
+
   const classPaths: NonNullable<Content["classPaths"]> = [];
   const classIds = new Set<string>();
   if (raw.paths.classes !== undefined && !Array.isArray(raw.paths.classes)) err("classes must be a list");
@@ -407,17 +413,17 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   const spells: NonNullable<Content["spells"]> = [];
   if (raw.paths.spells !== undefined && !Array.isArray(raw.paths.spells)) err("spells must be a list");
   for (const entry of arr(raw.paths.spells)) {
-    const {id,name,effect,pathId,minTier,study,cost,flow,dc} = entry ?? {};
+    const {id,name,effect,pathId,minTier,study,cost,flow,dc,affinity} = entry ?? {};
     if (typeof id !== "string" || !/^spell_[a-z_]+$/.test(id) || spells.some(spell => spell.id === id) ||
         typeof name !== "string" || !name.trim() || (effect !== "light" && effect !== "guard" && effect !== "mend") ||
         typeof pathId !== "string" || !Object.hasOwn(paths,pathId) || !isInt(minTier) || minTier < 1 ||
         minTier > maxTier(paths[pathId]!) || !isInt(study) || study < 1 || study > 30 ||
         !isInt(cost) || cost < 1 || cost > 12 || !isInt(flow) || flow < 1 || flow > 8 ||
-        !isInt(dc) || dc < 5 || dc > 24) {
+        !isInt(dc) || dc < 5 || dc > 24 || (affinity !== undefined && !affinities.some(a=>a.id===affinity))) {
       err("Invalid spell " + String(id));
       continue;
     }
-    spells.push({id,name,effect,pathId,minTier,study,cost,flow,dc});
+    spells.push({id,name,effect,pathId,minTier,study,cost,flow,dc,...(typeof affinity==="string"?{affinity}:{})});
   }
 
   const hybrids: NonNullable<Content["hybrids"]> = [];
@@ -481,17 +487,19 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       err(where + ": invalid birth profile");
       return;
     }
-    const { capacity, channels, lineage, innate } = profile as Obj;
+    const { capacity, channels, lineage, innate, affinity } = profile as Obj;
+    const initialAffinity=affinity as {id?:unknown;grade?:unknown}|undefined;
     const entries = innate && typeof innate === "object" && !Array.isArray(innate) ? Object.entries(innate) : [];
     if (!isInt(capacity) || capacity < 8 || capacity > 24 || !isInt(channels) || channels < 2 || channels > 6 ||
         (lineage !== undefined && (typeof lineage !== "string" || !Object.hasOwn(paths,lineage) || !paths[lineage]!.inherited)) ||
+        (affinity !== undefined && (!initialAffinity || !affinities.some(a=>a.id===initialAffinity.id) || !isInt(initialAffinity.grade) || initialAffinity.grade<1 || initialAffinity.grade>4)) ||
         (innate !== undefined && (!innate || typeof innate !== "object" || Array.isArray(innate))) ||
         entries.length > 2 || entries.some(([id,value]) => !ADVANCED_ATTRIBUTE_IDS.includes(id as typeof ADVANCED_ATTRIBUTE_IDS[number]) ||
             !isInt(value) || value < 1 || value > 20)) {
       err(where + ": invalid birth profile");
       return;
     }
-    return {capacity, channels, ...(lineage ? {lineage:lineage as string} : {}), ...(entries.length ? {innate:Object.fromEntries(entries)} : {})};
+    return {capacity, channels, ...(lineage ? {lineage:lineage as string} : {}), ...(entries.length ? {innate:Object.fromEntries(entries)} : {}), ...(affinity ? {affinity:affinity as BirthProfile["affinity"]} : {})};
   };
 
   // ---- NPC sheets ----
@@ -514,6 +522,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (n.home && !places[n.home]) err(`${where}: unknown home ${n.home}`);
     if (n.born !== undefined && !isInt(n.born)) err(`${where}: born must be an integer year`);
     if (n.romanceable !== undefined && n.romanceable !== true && n.romanceable !== false) err(`${where}: romanceable must be literally true or false`);
+    if (n.romantic_openness !== undefined && (!isNum(n.romantic_openness,0,100) || n.romanceable !== true)) err(`${where}: invalid romantic openness`);
     if (n.romanceable === true) {
       if (!isInt(n.born)) err(`${where}: romanceable NPCs need an integer birth year`);
       if (strs(n.factions).includes("thornwall_faculty")) err(`${where}: staff can never be romanceable`);
@@ -738,7 +747,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     raw,
   };
   const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
-  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids, classPaths, attributeOffers, spells }, errors };
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids, classPaths, attributeOffers, spells, economy, affinities, rituals }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */

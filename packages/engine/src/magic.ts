@@ -13,6 +13,7 @@ export interface SpellDef {
   cost: number;
   flow: number;
   dc: number;
+  affinity?: string;
 }
 
 export interface SpellProgress {
@@ -64,7 +65,7 @@ export function spellUseful(c: Character, def: SpellDef, clock: Clock): boolean 
 }
 
 /** Applies a successful, relevant cast. The caller owns costs, checks, and elapsed time. */
-export function applySpell(c: Character, def: SpellDef, clock: Clock, emit: Emit) {
+export function applySpell(c: Character, def: SpellDef, clock: Clock, emit: Emit, affinity=0) {
   const m = c.magic!;
   const now = toSlotIndex(clock);
   const p = m.spells[def.id]!;
@@ -73,7 +74,7 @@ export function applySpell(c: Character, def: SpellDef, clock: Clock, emit: Emit
     p.lastPracticeDay = day;
     p.familiarity = Math.min(20, p.familiarity + 1);
   }
-  const power = 1 + Math.floor(c.stats.mana / 25);
+  const power = 1 + Math.floor(c.stats.mana / 25) + Math.floor(affinity/2);
   switch (def.effect) {
     case "light":
       m.lightUntil = now + 3 + power;

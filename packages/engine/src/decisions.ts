@@ -1,6 +1,7 @@
 import type { GameState, ScheduledEvent } from "./types.js";
 import { modify, type Emit } from "./relationships.js";
-import { gossip } from "./worldTick.js";
+import { changeStanding, gossip } from "./worldTick.js";
+import type { World } from "./world.js";
 import { practiceKey } from "./content.js";
 
 export const choices = {
@@ -20,11 +21,12 @@ export function options(s: GameState, ev: ScheduledEvent) {
   return ev.choices ?? [];
 }
 
-export function decide(s: GameState, ev: ScheduledEvent, selected: string | undefined, emit: Emit) {
+export function decide(s: GameState, ev: ScheduledEvent, selected: string | undefined, emit: Emit, world?: World) {
   const flags = s.player.flags;
   const mark = (flag: string) => {
     if (!flags.includes(flag)) flags.push(flag);
   };
+  const standing = (id:string,label:string,amount:number) => { if(world) changeStanding(s,world,id,label,amount,ev.id,emit); };
   const trust = (who: string, amount: number, label: string) => modify(s, who, label, { trust: amount }, emit);
   if (ev.id === "merit_trial_1198" && !flags.includes("writ_repealed")) mark("crown_funding");
   if (!selected) return;
@@ -54,7 +56,7 @@ export function decide(s: GameState, ev: ScheduledEvent, selected: string | unde
       const support = selected === "back_bryn";
       trust("hesper_fenwick", support ? -5 : 5, "Bryn's enlistment");
       trust("bryn_fenwick", support ? 7 : -4, "Bryn's enlistment");
-      if (support) mark("greywatch_letters");
+      if (support) { mark("greywatch_letters"); standing("marchwardens","Supported Bryn’s service",8); }
       gossip(s, selected);
       break;
     }
@@ -72,13 +74,17 @@ export function decide(s: GameState, ev: ScheduledEvent, selected: string | unde
       break;
     case "testify_fees":
       mark("testified_fees");
+      standing("crown","Testified for merit students",12);
+      standing("house_aubrecht","Testified against higher fees",-15);
       gossip(s, selected);
       break;
     case "service_bond":
       mark("four_years_service");
+      standing("marchwardens","Signed the service bond",15);
       break;
     case "house_sponsor":
       mark(flags.includes("mill_wages") ? "saltash_debt" : "aubrecht_pledge");
+      standing(flags.includes("mill_wages")?"counting_houses":"house_aubrecht","Accepted sponsorship",15);
       break;
   }
 }

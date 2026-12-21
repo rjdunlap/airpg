@@ -1,0 +1,137 @@
+# Original classmates and adults. Each has an independent training plan and public role.
+npcs:
+  - id: maren_wick
+    name: Maren Wick
+    born: 1184
+    role: "An apprentice joiner from Lowbell taking the merit route into Craft Studies."
+    home: lowbell
+    moves: [{ year: 1199, home: thornwall_halls }]
+    station: commoner
+    factions: [crown]
+    romanceable: false
+    training: { paths: [bellcraft, numeracy, letters, observation] }
+    traits: [practical, patient, blunt, inventive]
+    voice: "Plain words, precise measurements, jokes about things that fall apart."
+    values: { merit: 3, craft: 3, wealth: -1 }
+    wants: [{ id: build_works, text: "Earn a place designing public works for villages." }]
+    needs: [{ id: workbench, text: "Needs help sorting a borrowed workbench after another student damages it.", status: active }]
+    likes: { topics: [tools, repairs, village jobs] }
+    ties: [{ npc: tamsin_reed, kind: friend }, { npc: imogen_saltash, kind: rival }]
+    arc:
+      - { id: maren_1, when: { stage: acquaintance }, beat: "Offers to show how the damaged bench was built." }
+      - { id: maren_2, when: { stage: friendly }, beat: "Explains the design of a cheap bridge for flood-prone villages." }
+      - { id: maren_3, when: { stage: friend }, beat: "Admits a noble patron wants sole ownership of the bridge design." }
+      - { id: maren_4, when: { stage: close_friend }, beat: "Decides whether to share the design with every village." }
+
+  - id: elsbeth_renn
+    name: Elsbeth Renn
+    born: 1185
+    role: "A bookbinder's daughter pursuing law, translation and Scholarly Studies."
+    home: harrowgate
+    moves: [{ year: 1199, home: thornwall_halls }]
+    station: commoner
+    factions: [crown]
+    romanceable: true
+    romantic_openness: 45
+    training: { paths: [letters, numeracy, observation] }
+    traits: [inquisitive, reserved, tenacious, fair]
+    voice: "Careful sentences, dry asides, frequent requests for sources."
+    values: { learning: 3, merit: 2, honesty: 3 }
+    wants: [{ id: archive_access, text: "Publish a reliable account of the old border treaties." }]
+    needs: [{ id: archive_notes, text: "Needs someone to help reconcile conflicting copies of a treaty.", status: active }]
+    likes: { topics: [books, history, contracts] }
+    ties: [{ npc: oriel_dask, kind: mentor_wanted }, { npc: maren_wick, kind: friend }]
+    arc:
+      - { id: elsbeth_1, when: { stage: acquaintance }, beat: "Asks which copy of a disputed text you would trust and why." }
+      - { id: elsbeth_2, when: { stage: friendly }, beat: "Shares the work of comparing the treaties." }
+      - { id: elsbeth_3, when: { stage: friend }, beat: "Reveals that a family patron wants a crucial passage suppressed." }
+      - { id: elsbeth_4, when: { stage: close_friend }, beat: "Chooses whether to present the unaltered copy." }
+
+  - id: finn_torran
+    name: Finn Torran
+    born: 1183
+    role: "A shepherd's son from the Holds who specialises in spearwork and field studies."
+    home: kaer_dun
+    moves: [{ year: 1199, home: thornwall_halls }]
+    station: commoner
+    factions: [holds_moot]
+    romanceable: true
+    romantic_openness: 55
+    training: { paths: [spearwork, footing, observation, fieldcraft, herbalism] }
+    traits: [quiet, competitive, loyal, stubborn]
+    voice: "Short, understated sentences with mountain expressions."
+    values: { honour: 3, kin: 3, merit: 2 }
+    wants: [{ id: return_home, text: "Become a surveyor who can keep new roads away from dangerous ground." }]
+    needs: [{ id: missed_drills, text: "Needs a partner to catch up on drills after missing a week of studies.", status: active }]
+    likes: { topics: [maps, mountain paths, spearwork] }
+    ties: [{ npc: rhodri_iskarsson, kind: rival }, { npc: tamsin_reed, kind: friend }]
+    arc:
+      - { id: finn_1, when: { stage: acquaintance }, beat: "Challenges you to a distance-reading drill." }
+      - { id: finn_2, when: { stage: friendly }, beat: "Asks for help retracing a difficult survey route." }
+      - { id: finn_3, when: { stage: friend }, beat: "Admits his family is losing access to summer grazing." }
+      - { id: finn_4, when: { stage: close_friend }, beat: "Plans to petition the Moot using his own survey." }
+
+  - id: vera_mallin
+    name: Vera Mallin
+    born: 1184
+    role: "A scholarship student whose family runs a coastal apothecary, specialising in herbs and wards."
+    home: varossa
+    moves: [{ year: 1199, home: thornwall_halls }]
+    station: merchant
+    factions: [counting_houses]
+    romanceable: false
+    training: { paths: [herbalism, observation, lamp, breath, letters, circles, wards] }
+    traits: [brisk, generous, sceptical, ambitious]
+    voice: "Fast, specific questions; refuses to dress up an uncertain diagnosis."
+    values: { learning: 3, mercy: 2, contracts: 1 }
+    wants: [{ id: field_medic, text: "Run a dispensary that charges frontier families fairly." }]
+    needs: [{ id: specimen_book, text: "Needs help replacing examples ruined by damp.", status: active }]
+    likes: { topics: [herbs, alchemy, field medicine] }
+    ties: [{ npc: imogen_saltash, kind: acquaintance }, { npc: sister_ilse, kind: mentor }]
+    arc:
+      - { id: vera_1, when: { stage: acquaintance }, beat: "Insists you distinguish two similar herbs by scent." }
+      - { id: vera_2, when: { stage: friendly }, beat: "Asks you to catalogue her replacement specimens." }
+      - { id: vera_3, when: { stage: friend }, beat: "Describes how her family's contracts keep them in debt." }
+      - { id: vera_4, when: { stage: close_friend }, beat: "Works out a cheaper dispensary supply route." }
+
+  - id: master_iria_holt
+    name: Master Iria Holt
+    born: 1149
+    role: "Thornwall instructor in practical craft and materials."
+    home: thornwall_spire
+    factions: [thornwall_faculty]
+    romanceable: false
+    training: { paths: [bellcraft, numeracy, letters], prior: { bellcraft: 8, numeracy: 7 } }
+    traits: [meticulous, direct, demanding, protective]
+    voice: "Explains by demonstration and asks apprentices to repeat the procedure."
+    values: { craft: 3, duty: 2, honesty: 3 }
+    wants: [{ id: safer_workshops, text: "Build affordable, safe equipment for every apprentice." }]
+    needs: [{ id: tool_inventory, text: "Needs a volunteer to reconcile the workshop tool inventory.", status: active }]
+    likes: { topics: [clockwork, tools, practical safety] }
+    ties: [{ npc: provost_kest, kind: colleague }, { npc: maren_wick, kind: mentor }]
+    arc:
+      - { id: iria_1, when: { stage: acquaintance }, beat: "Demonstrates a faulty fitting and asks how you would repair it." }
+      - { id: iria_2, when: { stage: friendly }, beat: "Explains why faulty materials caused a previous accident." }
+      - { id: iria_3, when: { stage: friend }, beat: "Invites your written suggestions for workshop procedures." }
+      - { id: iria_4, when: { stage: close_friend }, beat: "Presents the improved procedures to the Provost." }
+
+  - id: auditor_cassian_mere
+    name: Auditor Cassian Mere
+    born: 1163
+    role: "A Crown auditor seconded to Thornwall to report on the merit-student programme."
+    home: thornwall_gate
+    factions: [crown]
+    romanceable: false
+    training: { paths: [numeracy, letters, observation], prior: { numeracy: 8, letters: 6 } }
+    traits: [suspicious, methodical, courteous, exacting]
+    voice: "Formal and calm, always asks for receipts and names of witnesses."
+    values: { duty: 3, honesty: 2, merit: 1 }
+    wants: [{ id: audit_report, text: "Find where patronage and fraud are distorting admissions." }]
+    needs: [{ id: reconcile_receipts, text: "Needs independent corroboration of a disputed tuition entry.", status: active }]
+    likes: { topics: [records, duty, accounts] }
+    ties: [{ npc: halvard_thale, kind: colleague }, { npc: provost_kest, kind: official }]
+    arc:
+      - { id: cassian_1, when: { stage: acquaintance }, beat: "Asks how you paid for your place at Thornwall." }
+      - { id: cassian_2, when: { stage: friendly }, beat: "Shows you a discrepancy in two admissions lists." }
+      - { id: cassian_3, when: { stage: friend }, beat: "Explains pressure to suppress a politically awkward entry." }
+      - { id: cassian_4, when: { stage: close_friend }, beat: "Submits a report that could anger both sponsors and rivals." }

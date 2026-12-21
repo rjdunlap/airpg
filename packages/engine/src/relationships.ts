@@ -2,8 +2,9 @@ import { toSlotIndex } from "./calendar.js";
 import { validateProposals } from "./proposals.js";
 import type { GameState } from "./types.js";
 import { STAGES, whereIs, type World, type NpcSheet } from "./world.js";
+import { ROMANCE_VISITS, romanceVisit, strandRomance, type Romance, type RomanceVisit } from "./romance.js";
 
-export const VISITS = ["talk", "promise", "help", "maintain", "confide"] as const;
+export const VISITS = ["talk", "promise", "help", "maintain", "confide", ...ROMANCE_VISITS] as const;
 export type Visit = (typeof VISITS)[number];
 type Stage = (typeof STAGES)[number];
 type Axis = "familiarity" | "trust" | "respect" | "affection";
@@ -25,6 +26,7 @@ export interface Bond {
   deeds: string[];
   beats: string[];
   promise?: { from: number; until: number };
+  romance?: Romance;
 }
 
 const zero = (): Scores => ({ familiarity: 0, trust: 0, respect: 0, affection: 0 });
@@ -104,6 +106,7 @@ export function tickRelationships(s: GameState, emit: Emit) {
       emit("rel.promise_broken", { npcId: id, previous, stage: b.stage });
     }
     if (s.clock.slot === 0) project(b, now);
+    if (strandRomance(b,now)) emit("rel.romance_ended",{npcId:id,reason:"lost trust"});
   }
 }
 
@@ -154,6 +157,7 @@ function advanceBond(s: GameState, npc: NpcSheet, b: Bond, now: number, emit: Em
 export function visit(s: GameState, w: World, id: string, action: Visit, proposals: unknown[], emit: Emit) {
   if (!Object.hasOwn(w.npcs, id) || !reachable(w, s, id) || !s.player.flags.includes("memories_clear"))
     return "That person is unavailable.";
+  if (ROMANCE_VISITS.includes(action as RomanceVisit)) return romanceVisit(w,s,id,action as RomanceVisit,emit);
   const npc = w.npcs[id]!;
   const now = toSlotIndex(s.clock);
   const old = s.bonds[id];

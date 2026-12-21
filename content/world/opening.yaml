@@ -163,7 +163,7 @@ beats:
   - { id: thornwall_entrance_1199, name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, set_flags: [enrolled], location: thornwall_gate,
       cast: [tamsin_reed, corisande_aubrecht, imogen_saltash, rhodri_iskarsson, aveline_marsh, provost_kest],
       text: "The causeway, the thorned gate, three nations' children in one line. The academy era begins." }
-  - { id: graduation_1202, name: "Graduation", at: { year: 15, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, location: thornwall_chapel,
+  - { id: graduation_1202, name: "Graduation", at: { year: 15, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, set_flags: [graduated], location: thornwall_chapel,
       cast: [provost_kest, instructor_varen, sister_ilse],
       text: "Ringing Day 1202. Every bell on the lake rings, your class turns eighteen together, and the Provost reads the names." }
 

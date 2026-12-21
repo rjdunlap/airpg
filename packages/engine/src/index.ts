@@ -13,3 +13,10 @@ export { activityId, everydayPath, pathLibrary } from "./everyday.js";
 
 export { attributeSlots, attributeOffers, type AttributeDef } from "./attributes.js";
 export { spellOptions, type SpellDef, type MagicState } from "./magic.js";
+
+export { adultRomanceAllowed, ROMANCE_VISITS, type Romance } from "./romance.js";
+export { relationshipWindow, factionWindow, bondCallbacks } from "./status.js";
+
+export { quote, taskAvailable, type EconomyState } from "./economy.js";
+
+export { AFFINITY_GRADES, affinitySlots, affinityGrade, spellCost, recipeKnown, ritualTarget, type AffinityGrade } from "./rituals.js";

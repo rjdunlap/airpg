@@ -46,3 +46,25 @@ academy:
     - { year: 3, term: Seedtide,  theme: "Specialisation", content: "Supervised specialisation: Wards, advanced weapon forms, spell seminars. Master Dask's reading evenings." }
     - { year: 3, term: Suntide,   theme: "Licensing", content: "Licensing exams. The Midsun tourney (compete)." }
     - { year: 3, term: Frosttide, theme: "Defence of the Concord", content: "Each student publicly defends or criticises the Thornwall Concord before all three nations' envoys. Graduation follows at Ringing Day." }
+
+# Both currencies have independent sources. No conversion or payment in lieu of exams.
+economy:
+  serviceReward: 8
+  examReward: 12
+  workReward: 2
+  jobs:
+    - { id: task_mill, name: Help with mill accounts, pathId: numeracy, minTier: 2 }
+    - { id: task_tower, name: Assist with tower maintenance, pathId: bellcraft, minTier: 2 }
+    - { id: task_herbs, name: Sort and dry the herb harvest, pathId: herbalism, minTier: 2 }
+  services:
+    - { id: task_yard, name: Maintain the training yard, pathId: blade, minTier: 3 }
+    - { id: task_library, name: Catalogue the library records, pathId: letters, minTier: 5 }
+    - { id: task_wards, name: Check the college boundary stones, pathId: wards, minTier: 1 }
+  goods:
+    - { id: item_silverleaf, name: Silverleaf, currency: coins, price: 4, faction: house_aubrecht }
+    - { id: item_windglass, name: Windglass shard, currency: merits, price: 100 }
+    - { id: item_lantern_salt, name: Lantern salt, currency: merits, price: 100 }
+    - { id: item_tide_pearl, name: Tide pearl, currency: merits, price: 100 }
+    - { id: item_green_resin, name: Green resin, currency: merits, price: 100 }
+    - { id: item_hollow_amber, name: Hollow amber, currency: merits, price: 150 }
+    - { id: item_deep_amber, name: Deep amber, currency: merits, price: 300 }

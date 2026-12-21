@@ -85,6 +85,8 @@ export interface Character {
   advanced: Partial<Record<AdvancedAttribute, number>>;
   talentOffered?: number;
   magic?: import("./magic.js").MagicState;
+  economy?: import("./economy.js").EconomyState;
+  affinities?: Record<string, import("./rituals.js").AffinityGrade>;
   unallocated: number;
   noviceGains?: Partial<Record<StatId, number>>;
   skillSeeds: number;
@@ -97,6 +99,7 @@ export interface Character {
   mentorApprovals: string[]; // "npcId:pathId"
   effort: number; // daily training budget
   injuredSlots: number; // future slots in which training is refused
+  ritualRecoveryUntil?: number; // absolute expiry for offscreen ritual recovery
   /** Clock year of birth (may be <= 0). Unset only for adult demo characters. */
   bornYear?: number;
   /** Age in years, always derived from clock.year - bornYear (everyone ages at New Year). */
@@ -178,6 +181,10 @@ export type Intent =
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend"; choice?: string }
   | { kind: "choose_class"; classId: string }
+  | { kind: "work" | "merit_service"; taskId: string }
+  | { kind: "buy"; itemId: string }
+  | { kind: "brew_elixir"; recipeId: string }
+  | { kind: "perform_ritual"; recipeId: string; affinityId?: string }
   | { kind: "accept_attribute"; target: AdvancedAttribute }
   | { kind: "study_spell" | "cast_spell"; spellId: string }
   | { kind: "class_work" }

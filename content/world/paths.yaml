@@ -486,7 +486,29 @@ attributeOffers:
 
 # Spells are learned through study, separately from Skill Seeds and Path slots.
 spells:
-  - { id: spell_lantern, name: Bell-light, effect: light, pathId: circles, minTier: 1, study: 3, cost: 3, flow: 2, dc: 11 }
-  - { id: spell_cushion, name: Cushion of Air, effect: guard, pathId: circles, minTier: 3, study: 6, cost: 5, flow: 3, dc: 14 }
-  - { id: spell_mend, name: Balm of the Lamp, effect: mend, pathId: wards, minTier: 2, study: 8, cost: 6, flow: 4, dc: 15 }
-  - { id: spell_windwall, name: Windwall, effect: guard, pathId: wards, minTier: 3, study: 10, cost: 8, flow: 5, dc: 17 }
+  - { id: spell_lantern, affinity: aff_glow, name: Bell-light, effect: light, pathId: circles, minTier: 1, study: 3, cost: 3, flow: 2, dc: 11 }
+  - { id: spell_cushion, affinity: aff_gale, name: Cushion of Air, effect: guard, pathId: circles, minTier: 3, study: 6, cost: 5, flow: 3, dc: 14 }
+  - { id: spell_mend, affinity: aff_verdure, name: Balm of the Lamp, effect: mend, pathId: wards, minTier: 2, study: 8, cost: 6, flow: 4, dc: 15 }
+  - { id: spell_windwall, affinity: aff_tempest, name: Windwall, effect: guard, pathId: wards, minTier: 3, study: 10, cost: 8, flow: 5, dc: 17 }
+
+affinities:
+  - { id: aff_gale, name: Gale }
+  - { id: aff_tide, name: Tide }
+  - { id: aff_glow, name: Glow }
+  - { id: aff_verdure, name: Verdure }
+  - { id: aff_tempest, name: Tempest, components: [aff_gale, aff_tide] }
+
+# Each elixir requires the listed reagents and an evening ritual. Higher grades cost more rare supplies.
+rituals:
+  - { id: rite_gale, name: Gale awakening, kind: acquire, target: aff_gale, from: 0, ingredients: { item_windglass: 1, item_silverleaf: 1 }, dc: 10 }
+  - { id: rite_tide, name: Tide awakening, kind: acquire, target: aff_tide, from: 0, ingredients: { item_tide_pearl: 1, item_silverleaf: 1 }, dc: 10 }
+  - { id: rite_glow, name: Glow awakening, kind: acquire, target: aff_glow, from: 0, ingredients: { item_lantern_salt: 1, item_silverleaf: 1 }, dc: 10 }
+  - { id: rite_verdure, name: Verdure awakening, kind: acquire, target: aff_verdure, from: 0, ingredients: { item_green_resin: 1, item_silverleaf: 1 }, dc: 10 }
+  - { id: rite_strengthen_2, name: Affinity tempering, kind: strengthen, from: 1, ingredients: { item_hollow_amber: 1 }, dc: 13 }
+  - { id: rite_strengthen_3, name: Deeper tempering, kind: strengthen, from: 2, ingredients: { item_hollow_amber: 2 }, dc: 16 }
+  - { id: rite_strengthen_4, name: Potent tempering, kind: strengthen, from: 3, ingredients: { item_deep_amber: 2 }, dc: 19 }
+  - { id: rite_tempest, name: Tempest union, kind: combine, target: aff_tempest, from: 0, ingredients: { item_windglass: 1, item_tide_pearl: 1, item_hollow_amber: 1 }, dc: 15 }
+  - { id: rite_aubrecht_2, name: Aubrecht second awakening, kind: lineage, target: lineage_aubrecht, from: 1, reward: endurance, ingredients: { item_hollow_amber: 2 }, dc: 14 }
+  - { id: rite_aubrecht_3, name: Aubrecht final awakening, kind: lineage, target: lineage_aubrecht, from: 2, reward: endurance, ingredients: { item_deep_amber: 2 }, dc: 19 }
+  - { id: rite_saltash_2, name: Saltash second awakening, kind: lineage, target: lineage_saltash, from: 1, reward: affinity_slot, ingredients: { item_hollow_amber: 2 }, dc: 14 }
+  - { id: rite_saltash_3, name: Saltash final awakening, kind: lineage, target: lineage_saltash, from: 2, reward: capacity, ingredients: { item_deep_amber: 2 }, dc: 19 }

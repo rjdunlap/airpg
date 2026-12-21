@@ -38,6 +38,7 @@ npcs:
       - { id: ilse_3, when: { stage: friend, front: dimming_stones }, beat: "Asks you, very quietly, whether you can see the stones' light when nobody else can." }
 
   - id: tamsin_reed
+    romantic_openness: 65
     birth: { capacity: 10, channels: 3 }
     training: { paths: [blade, balance, footing, numeracy, letters] }
     name: Tamsin Reed
