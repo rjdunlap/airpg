@@ -66,6 +66,10 @@ export interface Recall {
   recap?: string;
   recent?: string[];
   snippets?: string[];
+  /** The opening scene's text, while the story is still young enough that it matters. */
+  opening?: string;
+  /** The running scene record from the last turn: who is where, objects, things under way. */
+  continuity?: string[];
 }
 
 // Conservative UTF-8 bound, followed by the provider's exact token check.
@@ -74,9 +78,13 @@ export function assemble(system: string, tool: Tool, core: object, memory: Recal
   const recent: string[] = [];
   const snippets: string[] = [];
   let recap = "";
-  const pack = () => ({ system, tool, data: JSON.stringify({ core, recent, recap, snippets }) });
-  const fits = () => Buffer.byteLength(JSON.stringify(pack())) <= 15_000;
+  let opening = "";
+  const continuity = memory.continuity ?? [];
+  const pack = () => ({ system, tool, data: JSON.stringify({ core, continuity, opening, recent, recap, snippets }) });
+  const fits = () => Buffer.byteLength(JSON.stringify(pack())) <= 40_000;
   if (!fits()) throw new Error("Mandatory context exceeds budget");
+  opening = memory.opening ?? "";
+  if (!fits()) opening = "";
   for (const turn of (memory.recent ?? []).slice(-8).reverse()) {
     recent.unshift(turn);
     if (!fits()) {

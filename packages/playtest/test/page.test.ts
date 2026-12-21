@@ -22,3 +22,8 @@ it("scrolls to the top of the narrator's new reply, not the bottom of the page",
   expect(html).toContain("if(!shown)toTop(added)");
   expect(html).toContain("if(!shown){shown=true;toTop(pending)}");
 });
+
+it("puts the status card above the narration in a Tally reply", () => {
+  const html = readFileSync(new URL("../src/web.html", import.meta.url), "utf8");
+  expect(html).toContain("if(status)box.append(statusSheet(status));box.append(element('div',prose,'scene'));");
+});

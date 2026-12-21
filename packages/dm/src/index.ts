@@ -70,18 +70,20 @@ export class Chat {
         {
           text,
           revision,
-          recall: this.memory.recall(this.session, this.current, text),
+          recall: this.recall(text),
           ...(stream ? { stream } : {}),
         },
         this.model,
       );
       const s = reply.result.state;
+      const previous = this.memory.recall(this.session, this.current, "").continuity;
       if (s.revision !== revision) {
         this.memory.archive(this.session, {
           revision: s.revision,
           slot: toSlotIndex(s.clock),
           player: text,
           prose: reply.prose,
+          ...((reply.continuity ?? previous) ? { continuity: reply.continuity ?? previous } : {}),
           events: reply.result.events
             .map((e) => e.type)
             .filter((t) => !["portent", "heard", "faction_turn", "npc.social_time", "npc.romance_changed"].includes(t))
@@ -93,6 +95,14 @@ export class Chat {
     } finally {
       this.busy = false;
     }
+  }
+
+  /** Recent turns and the scene record, plus the opening scene while fewer than eight turns have passed. */
+  private recall(text: string) {
+    const recall = this.memory.recall(this.session, this.current, text);
+    const scene = (this.game.world.raw.opening as { first_scene?: { text?: unknown } } | undefined)?.first_scene?.text;
+    if ((recall.recent?.length ?? 0) < 8 && typeof scene === "string") recall.opening = scene.trim();
+    return recall;
   }
 
   close() {
