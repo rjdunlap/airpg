@@ -25,7 +25,7 @@ Why: persuasive phrasing raised unearned successes from 3.6% to 17–43% across 
 3. **Resolve**: seeded d20 in code, modifiers from the ledger only.
 4. **Commit**: append to the immutable event log, update projections.
 5. **Narrate**: from committed events + state slice + triggered lore + recent turns. Suggested actions are generated from legal moves.
-6. **Scribe**: proposes soft deltas (relationship ±3, rumors, minor NPCs) → `validateProposals`. Anything numeric is rejected.
+6. **Scribe**: proposes evidence, rumors or minor NPCs → `validateProposals`. Anything numeric is rejected.
 7. **Consistency check**: reject prose that contradicts the outcome (success on a failed roll), regenerate.
 
 Every turn starts with a status header: `Year 1, Term 1, Week 3, Tuesday afternoon · Training Yard · Clear`.
@@ -39,8 +39,8 @@ The structure follows *Gifted*'s rules as they appear in the chapters (see `rese
 | Category | Tiers | Cumulative steps per tier (× rarity) | How you get it | Tier rewards |
 |---|---|---|---|---|
 | Basic | I–X | 10, 25, 50, 100, 200, 400, 800, 1.5k, 2.5k, 4k | Unlocks the first time you practise it | +stat per tier; +1 point at IX, +2 at X |
-| Advanced | I–V | 25, 100, 300, 700, 1.5k | Prerequisites (e.g. Wards needs Circles V + Spirit E+) | +stat and +1 point per tier; a Skill Seed from tier III |
-| Elite | I–III | 50, 300, 1.2k | Achievements and other paths | +2 points per tier, structural upgrades |
+| Advanced | I–V | 50, 200, 600, 1.4k, 3k | Prerequisites (e.g. Wards needs Circles V + Spirit E+) | +stat and +1 point per tier; a Skill Seed from tier III |
+| Elite | I–III | 100, 600, 2.4k | Achievements and other paths | +2 points per tier, structural upgrades |
 
 Rarity multiplies thresholds: common ×1, uncommon ×1.5, rare ×2.5, legendary ×4. Examples: Blade (basic, common), Circles (basic, uncommon), Footwork (basic, common, unlocks by practice), Wards (advanced, rare), Hourglass (elite, legendary), Steadfast (elite meta path that grows only when you finish other paths).
 
@@ -48,7 +48,9 @@ Rarity multiplies thresholds: common ×1, uncommon ×1.5, rare ×2.5, legendary 
 
 - **Steps per session** = drill base × quality (d20 + stat/10 → ×0.5/1/1.5/2) × `0.8^repeats today` × outgrown drill (×0.25 once you're 3+ tiers past it) × hard (×1.5, 8% injury) × mastery tax `1/(1 + totalTiers/50)` × talent × achievement bonus.
 - **Effort**: 4 per day. A normal session costs 1, a hard one 2.
-- **Path slots**: 8 active at most. Dropping a path keeps its completed tiers but loses partial steps. You can reactivate it later. Finishing a path frees its slot.
+- **Path slots**: 10 active at most. Every unlock stays in the library, even at tier zero. Dropping keeps earned tiers and permanently discards all partial steps and reserves. Reactivation costs no new prerequisites. Finishing frees the slot permanently.
+- **Everyday practice** uses a full slot. Walking retains the internal ID `footing`. Preparing tea trains Brewing. Other normalized activity verbs can generate basic Paths with engine-defined drills. Generated Paths award local mastery only. They cannot mint global stats, points, Marks or completion bonuses. Their tiers still count toward mastery tax. Qualifying authored two-Path drills pay 65% per component, with independent challenge and repetition checks and one shared roll.
+- **NPCs** have private practice counters, seeds, stats, exams and Paths. Each named character rotates through the training plan on their YAML sheet from age four. Enrolled classmates spend alternate mornings on their first specialty. Exam and mentor checks use the canonical calendar. This models one morning practice opportunity a day independently of location schedules.
 - **Tier gates**: some tiers also need an exam, mentor sign-off, stat grade or achievement. Steps are held at the threshold, and anything past it is lost, until you break through.
 - **Talent** is an advanced attribute that the *Early Bloom* achievement opens (basic tier VII in your first term). Each point adds +1% to all step gains. Only unallocated points raise it, so talent compounds the way it does in Gifted.
 - **Unallocated points** from late basic tiers, advanced tiers and elite tiers can go into a stat or into talent.
@@ -80,14 +82,14 @@ Memory is narrative recall only. The engine database is the authority. Order of 
 
 | Block | Budget | Cached |
 |---|---|---|
-| Tools + DM rules + world bible core | 3–5k | yes |
+| Tools + DM rules + world bible core | 3–4k | yes |
 | "Previously on" + active quests + player arc | 1–2k | per session |
 | Authoritative state (engine-rendered) | 0.5–1k | no |
-| Triggered entity sheets | 1.5–3k | no |
-| Retrieved verbatim snippets + dated facts | 1.5–3k | no |
+| Triggered entity sheets | 1.5–2k | no |
+| Retrieved verbatim snippets + dated facts | 1.5–2k | no |
 | Last 4–8 turns verbatim | 3–5k | no |
 
-The maximums above sum to 16k (5 + 2 + 1 + 3 + 3 + 5 = 19k was the earlier draft; the review caught it). Assembly fills authoritative state, present characters and unresolved commitments first, then trims retrieved snippets, then recap, and drops snippets that duplicate the recent turns. A test assembles a crowded scene and checks the cap.
+These are target allocations. The current implementation fits the serialized request into 15,000 UTF-8 bytes and checks the provider's input count against 16,000 tokens. Mandatory state comes first, followed by recent turns, recap and distinct retrieved snippets. Oversized mandatory requests fail before resolution.
 
 **Dream pass** (async, cheap model, after every session). **It has zero mechanical effect.** The dreamer gets a read-only snapshot of the engine state and log and may write only versioned memory drafts, summaries and reports. Dream output never feeds gates, witness lists, social evidence, faction standing or discovery. Closing the chat twice, or never, leaves every engine field identical; all elapsed-time work (schedules, faction turns, portents, relationship decay, promise outcomes) runs inside the engine's per-slot clock, the same for manual play and routines.
 
@@ -116,11 +118,11 @@ Jobs are keyed by campaign, branch, session and final event sequence, recovered 
 
 ## 6. Tech stack
 
-TypeScript monorepo, SQLite (+ sqlite-vec for embeddings), Claude API with strict tool use. Narrator: Sonnet 5.5 or Opus 5.5. Parser, scribe, dreamer: Haiku 5.5.
+TypeScript workspaces, SQLite and Claude strict tool use. Hosts choose the narrator and smaller model IDs. The first memory implementation uses text retrieval. Semantic retrieval and the canon quiz remain planned.
 
 ```
 packages/engine   rules, step tiers, calendar, event log, dice   (done: first slice)
-packages/dm       Claude loop, prompts, memory, dream pass   (next)
+packages/dm       Claude loop, prompts, memory, dream pass
 apps/web          chat UI, status header, mechanics panel, "what the DM remembers" drawer
 content/          world bible YAML, paths, NPCs, schedules
 ```
@@ -134,10 +136,10 @@ content/          world bible YAML, paths, NPCs, schedules
 1. ✅ Engine slice: path categories and step tiers, slots and dormant paths, training, effort, injury, talent, achievements, tier gates, calendar, montage, proposal validator, cheat tests.
    - Next in the engine: skills from Skill Seeds, affinities, tutors.
 2. SQLite persistence + event-sourced save/load + rollback.
-3. `packages/dm`: intent parser → engine → narrator loop in a CLI chat.
+3. `packages/dm`: intent parser → engine → narrator library implemented. CLI pending.
 4. Exams and mentors as engine-run scheduled events.
 5. Memory tiers + dream pass + canon quiz.
-6. World bible YAML, NPC schedules, fronts, faction turns. *(Canon, schedules and fronts as data: done, `content/world/`. Next: season-long childhood time-skips, front clocks and faction turns in code.)*
+6. World bible YAML, NPC schedules, fronts, faction turns. Implemented in the engine and `content/world/`.
 7. Web UI.
 
 ## Open questions
