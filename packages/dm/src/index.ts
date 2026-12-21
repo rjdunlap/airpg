@@ -100,8 +100,12 @@ export class Chat {
   /** Recent turns and the scene record, plus the opening scene while fewer than eight turns have passed. */
   private recall(text: string) {
     const recall = this.memory.recall(this.session, this.current, text);
-    const scene = (this.game.world.raw.opening as { first_scene?: { text?: unknown } } | undefined)?.first_scene?.text;
-    if ((recall.recent?.length ?? 0) < 8 && typeof scene === "string") recall.opening = scene.trim();
+    const first = (this.game.world.raw.opening as { first_scene?: { text?: unknown; narrator_notes?: unknown; at?: Record<string, unknown> } } | undefined)?.first_scene;
+    if ((recall.recent?.length ?? 0) < 8 && typeof first?.text === "string") recall.opening = first.text.trim();
+    // The authored notes for the first day steer it until the day ends.
+    const at = first?.at, now = this.state.clock as unknown as Record<string, unknown>;
+    const sameDay = !!at && (["year", "term", "week", "day"] as const).every((k) => at[k] === now[k]);
+    if (sameDay && Array.isArray(first?.narrator_notes)) recall.direction = first.narrator_notes.filter((n): n is string => typeof n === "string");
     return recall;
   }
 
