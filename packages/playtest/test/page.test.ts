@@ -33,3 +33,10 @@ it("dims a rejected draft until the rewrite streams in, instead of deleting it",
   expect(page).toContain("const onReset=()=>{if(draft)draft.classList.add('stale')};");
   expect(page).toContain(".scene.stale{opacity:.4}");
 });
+
+it("clears the box on send, sends a tapped idea, and offers a pencil to edit it first", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("message.textContent='';action.value='';waiting(true);");
+  expect(page).toContain("action.value=idea;form.requestSubmit()");
+  expect(page).toMatch(/element\('button','✎','edit'\)[\s\S]*action\.value=idea;action\.focus\(\)/);
+});

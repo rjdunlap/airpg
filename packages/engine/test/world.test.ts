@@ -3,6 +3,7 @@ import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
 import { loadWorld, readWorldDir } from "../src/load.js";
 import {
+
   checkGates,
   compileWorld,
   formatWorldDate,
@@ -18,11 +19,14 @@ import {
   type RawWorld,
 } from "../src/index.js";
 
+// The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+
 const WORLD_DIR = fileURLToPath(new URL("../../../content/world", import.meta.url));
 const compiled = loadWorld(WORLD_DIR);
 const { world, content } = compiled;
 const go = (s: GameState, i: Intent | unknown) => resolve(s, i, content);
-const start = (opts: { knack?: string; start?: string } = {}) => newGameFromWorld(compiled, { seed: 7, name: "Wren", ...opts });
+const start = (opts: { knack?: string; start?: string } = {}) => rested(newGameFromWorld(compiled, { seed: 7, name: "Wren", ...opts }));
 const raw = (): RawWorld => readWorldDir(WORLD_DIR);
 const errorsOf = (mutate: (r: RawWorld) => void) => {
   const r = raw();
@@ -322,7 +326,7 @@ describe("injury", () => {
   it("refuses training in exactly three future slots", () => {
     // Find a seed whose first hard session injures.
     for (let seed = 1; seed < 400; seed++) {
-      const s = newGameFromWorld(compiled, { seed });
+      const s = rested(newGameFromWorld(compiled, { seed }));
       s.schedule = [];
       const r = go(s, { kind: "train", pathId: "footing", drillId: "toddling", intensity: "hard" });
       if (!r.events.some((e) => e.type === "injury")) continue;

@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
 import { formatWorldDate, knows, newGameFromWorld, parsePlayerName, personalizeWorld, resolve, romanceAllowed } from "../src/index.js";
 
+// The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 
 describe("player name and family", () => {
@@ -16,7 +19,7 @@ describe("player name and family", () => {
   });
 
   it("stores the name in engine state and renames the family everywhere it is displayed", () => {
-    const s = newGameFromWorld(game, { seed: 1, name: "Wren Ashby" });
+    const s = rested(newGameFromWorld(game, { seed: 1, name: "Wren Ashby" }));
     expect(s.player.name).toBe("Wren");
     expect(s.player.familyName).toBe("Ashby");
     const named = personalizeWorld(game, s.player);
@@ -32,7 +35,7 @@ describe("player name and family", () => {
   });
 
   it("keeps the romance lock regardless of the chosen name", () => {
-    const s = newGameFromWorld(game, { seed: 1, name: "Wren Ashby" });
+    const s = rested(newGameFromWorld(game, { seed: 1, name: "Wren Ashby" }));
     expect(romanceAllowed(game.world, s, "bryn_fenwick").ok).toBe(false);
     expect(romanceAllowed(game.world, s, "tamsin_reed").ok).toBe(false);
   });
@@ -40,14 +43,14 @@ describe("player name and family", () => {
 
 describe("who the player has met", () => {
   it("starts knowing only the people in the opening scene", () => {
-    const s = newGameFromWorld(game, { seed: 1 });
+    const s = rested(newGameFromWorld(game, { seed: 1 }));
     expect(s.known?.sort()).toEqual(["bryn_fenwick", "hesper_fenwick"]);
     expect(knows(s, "oswin_fenwick")).toBe(false);
     expect(knows(s, "sister_ilse")).toBe(false);
   });
 
   it("introduces the cast of an attended scene", () => {
-    let s = newGameFromWorld(game, { seed: 1 });
+    let s = rested(newGameFromWorld(game, { seed: 1 }));
     for (let n = 0; n < 50 && s.pending !== "spring_census_1188"; n++)
       s = resolve(s, s.pending ? { kind: "attend" } : { kind: "routine", week: ["rest"], weeks: 1 }, game.content).state;
     expect(s.pending).toBe("spring_census_1188");
@@ -57,7 +60,7 @@ describe("who the player has met", () => {
   });
 
   it("treats saves from before introductions as knowing everyone", () => {
-    const s = newGameFromWorld(game, { seed: 1 });
+    const s = rested(newGameFromWorld(game, { seed: 1 }));
     delete s.known;
     expect(knows(s, "oswin_fenwick")).toBe(true);
   });
@@ -65,7 +68,7 @@ describe("who the player has met", () => {
 
 describe("minutes inside a slot", () => {
   it("a conversation takes fifteen minutes, not the whole morning", () => {
-    let s = newGameFromWorld(game, { seed: 1 });
+    let s = rested(newGameFromWorld(game, { seed: 1 }));
     expect(formatWorldDate(game.world, s.clock)).toMatch(/morning 6:00 AM/);
     s = resolve(s, { kind: "visit", npcId: "bryn_fenwick", action: "talk" }, game.content).state;
     expect(s.clock.slot).toBe(0);
@@ -75,7 +78,7 @@ describe("minutes inside a slot", () => {
   });
 
   it("clamps the parser's estimate and rolls into the next slot when the morning runs out", () => {
-    let s = newGameFromWorld(game, { seed: 1 });
+    let s = rested(newGameFromWorld(game, { seed: 1 }));
     s = resolve(s, { kind: "free", description: "wander", minutes: 100000 }, game.content).state;
     expect(formatWorldDate(game.world, s.clock)).toMatch(/8:00 AM/); // capped at two hours
     for (let i = 0; i < 2; i++) s = resolve(s, { kind: "free", description: "wander", minutes: 120 }, game.content).state;
@@ -86,7 +89,7 @@ describe("minutes inside a slot", () => {
   });
 
   it("a bond moves at most once per person in the same part of the day", () => {
-    let s = newGameFromWorld(game, { seed: 1 });
+    let s = rested(newGameFromWorld(game, { seed: 1 }));
     const talk = { kind: "visit", npcId: "bryn_fenwick", action: "talk" } as const;
     s = resolve(s, talk, game.content).state;
     const once = structuredClone(s.bonds.bryn_fenwick!.axes);
@@ -95,7 +98,7 @@ describe("minutes inside a slot", () => {
   });
 
   it("whole-slot actions still start the next slot fresh", () => {
-    let s = newGameFromWorld(game, { seed: 1 });
+    let s = rested(newGameFromWorld(game, { seed: 1 }));
     s = resolve(s, { kind: "visit", npcId: "bryn_fenwick", action: "talk" }, game.content).state;
     s = resolve(s, { kind: "rest" }, game.content).state;
     expect(s.clock.slot).toBe(1);
@@ -105,7 +108,7 @@ describe("minutes inside a slot", () => {
 
 describe("timed training", () => {
   const fresh = () => {
-    const s = newGameFromWorld(game, { seed: 3 });
+    const s = rested(newGameFromWorld(game, { seed: 3 }));
     s.schedule = [];
     return s;
   };
@@ -147,7 +150,7 @@ describe("timed training", () => {
 });
 
 it("stores the player's pronouns and refuses anything else", () => {
-  expect(newGameFromWorld(game, { seed: 1, pronouns: "she" }).player.pronouns).toBe("she");
-  expect(newGameFromWorld(game, { seed: 1 }).player.pronouns).toBeUndefined();
+  expect(rested(newGameFromWorld(game, { seed: 1, pronouns: "she" })).player.pronouns).toBe("she");
+  expect(rested(newGameFromWorld(game, { seed: 1 })).player.pronouns).toBeUndefined();
   expect(() => newGameFromWorld(game, { seed: 1, pronouns: "it'); drop" })).toThrow(/he, she or they/);
 });

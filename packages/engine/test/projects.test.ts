@@ -3,8 +3,11 @@ import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
 import { encounterView, newGameFromWorld, resolve, rollDie, type GameState } from "../src/index.js";
 
+// The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => newGameFromWorld(game, {seed: 7});
+const start = () => rested(newGameFromWorld(game, {seed: 7}));
 const go = (s: GameState, intent: unknown) => resolve(s, intent, game.content);
 const tool = {kind: "improvise", purpose: "tool", title: "Bank signal cards", pathId: "letters"};
 const attempt = {kind: "attempt", target: "rush_doses", pathId: "letters"};
@@ -101,7 +104,7 @@ it("rejects unavailable means and remote collaborators without costs", () => {
     expect(encounterView(r.state)?.remaining).toBe(2);
   }
   expect(go(scene(start(), "spring_census_1188"), tool).refusal).toBeTruthy();
-  expect(go(newGameFromWorld(game,{seed:7,start:"cradle"}), tool).refusal).toBeTruthy();
+  expect(go(rested(newGameFromWorld(game, {seed:7,start:"cradle"})), tool).refusal).toBeTruthy();
 });
 
 it("buys time with a player-defined opening without granting the scene outcome or leaking time into later scenes", () => {
