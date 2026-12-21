@@ -106,7 +106,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   }
   const request = assemble(
     rules +
-      " Parse only an explicit action. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Reuse an existing skill for equivalent actions. Use train for authored drills or explicit variations. Incidental movement and claims are free. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. Routine rest pathId is rest. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
+      " Parse only an explicit action. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Use a subject before the verb for a distinct language or tool variant (Sarethi reading, axe fighting). Reuse an existing skill for equivalent actions. Only use confide for explicitly telling Dask the truth about reincarnation. Use train for authored drills or explicit variations. Incidental movement and claims are free. For OOC edits or ambiguous time skips use ooc. Fill unused fields with empty strings, arrays or zero. Routine rest pathId is rest. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations.",
     parse,
     {
       text: input.text,
@@ -139,7 +139,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     if (!path || !def) throw new Error("No such active path");
     const lost = path.steps - tierThreshold(def, path.tier) + (path.reserve ?? 0);
     throw new Error(
-      `Dropping ${def.name} keeps tier ${path.tier} and permanently loses ${lost} steps. Confirm with /drop ${path.pathId}`,
+      `Dropping ${def.name} keeps tier ${path.tier} and permanently loses ${lost} steps${path.work ? " and partial progress toward the next step" : ""}. Confirm with /drop ${path.pathId}`,
     );
   }
   const present =
@@ -184,6 +184,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     action: intent.kind,
     playerText: input.text,
     stats: s.player.stats,
+    unallocated: s.player.unallocated,
+    seeds: s.player.seeds,
     paths: Object.values(s.player.paths).filter((p) => p.status === "active"),
     effort: s.player.effort,
     pending: s.pending,
