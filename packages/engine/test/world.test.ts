@@ -440,7 +440,10 @@ describe("old-life skills", () => {
     const numbers = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", oldLanguage: "English" });
     expect(numbers.player.paths.numeracy).toMatchObject({ tier: 10, status: "active" }); // a finished Basic path
     expect(numbers.player.oldLanguage).toBe("English");
-    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "scholar" }).player.paths.letters!.tier).toBe(2);
+    // Robert: Earth knowledge only. This world's language stays at a four-year-old's level.
+    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "scholar" }).player.paths.letters!.tier).toBe(1);
+    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "athlete" }).player.paths.footing!.tier).toBe(1);
+    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "stillness" }).player.paths.breath!.tier).toBe(2);
     // Bellcraft opens at five: the maker knack is only a head start, and no stats are given.
     const maker = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "maker" });
     expect(maker.player.paths.bellcraft).toBeUndefined();
