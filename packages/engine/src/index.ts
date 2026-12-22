@@ -10,7 +10,7 @@ export * from "./proposals.js";
 export * from "./world.js";
 export { options as beatOptions } from "./decisions.js";
 export { encounterView, surveyDaylight, winterProject, independentProjects } from "./encounters.js";
-export { isFamily, reachable, VISITS, type Bond, type Visit } from "./relationships.js";
+export { currentNeed, isFamily, reachable, VISITS, type Bond, type Visit } from "./relationships.js";
 export { activityId, everydayPath, pathLibrary } from "./everyday.js";
 
 export { attributeSlots, attributeOffers, type AttributeDef } from "./attributes.js";
