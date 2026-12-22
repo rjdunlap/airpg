@@ -13,6 +13,9 @@ import { publicView } from "./runner.js";
 import { ideasFor } from "./suggestions.js";
 import { statusCard, progressNotes } from "./status.js";
 
+/** The default language of the player's old life. */
+export const OLD_LANGUAGE = "English";
+
 export function createGameServer(model: Model, dir: string, token: string) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const memory = new Memory(resolve(dir, "campaign.sqlite"));
@@ -23,7 +26,9 @@ export function createGameServer(model: Model, dir: string, token: string) {
   const saved = memory.loadSave(session);
   if (saved && saved.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${saved.ruleset}; loaded ${game.content.id}.`);
   let chat: Chat | undefined = saved ? new Chat(game, saved, model, memory, session, { durable: true }) : undefined;
-  const begin = (name: unknown, knack: unknown, pronouns: unknown, language: unknown) => {
+  // The game is English-only for now, so the old life's language is a setting, not a question.
+  // Later it can come from the browser's language.
+  const begin = (name: unknown, knack: unknown, pronouns: unknown, language: unknown = OLD_LANGUAGE) => {
     if (pronouns !== undefined && !["he", "she", "they"].includes(String(pronouns))) throw new RangeError("Choose he, she or they.");
     if (typeof name !== "string" || !name.trim() || name.length > 60) throw new RangeError("Enter a name of up to 60 characters.");
     const knacks = creationQuestions(game).knacks.map(k => k.id);

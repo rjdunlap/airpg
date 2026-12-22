@@ -46,21 +46,22 @@ creation:
     - { id: death, ask: "How did that life end? (You can leave it blurry.)", mechanical: false }
     - { id: keep, ask: "Name one thing from that life you'd give anything to see again.", mechanical: false, note: "A quiet hook the narrator may echo years later." }
   # Gifted-style: the old life carries over as skill, not raw stats. Each knack starts one
-  # childhood path at a low tier (engine-capped at 2, and only if the four-year-old body
-  # passes the path's unlock gates) plus a small step bonus. Hands can't hold Bellcraft
-  # tools until five, so that knack is a head start for later.
+  # childhood path plus a small step bonus. Knowledge a grown mind brings whole (numbers,
+  # noticing, stillness) starts as a finished Basic path, tier 10 of 10. This world's language
+  # (Letters) and a four-year-old's legs (Walking) still have to be learned, so those start
+  # low. The engine only grants a path if the four-year-old body passes its unlock gates;
+  # Bellcraft tools wait until five, so Hands is a head start for later.
   knack:
     ask: "What did your old life train you in?"
     options:
-      - { id: numbers,   label: "Numbers: accounts, science, engineering", bonus: { pathId: numeracy, pct: 0.05 }, start_path: { pathId: numeracy, tier: 1 } }
+      - { id: numbers,   label: "Numbers: accounts, science, engineering", bonus: { pathId: numeracy, pct: 0.05 }, start_path: { pathId: numeracy, tier: 10 } }
       - { id: scholar,   label: "Words: study, teaching, languages",       bonus: { pathId: letters, pct: 0.05 },  start_path: { pathId: letters, tier: 2 } }
       - { id: athlete,   label: "Your body: sport, labour, dance",         bonus: { pathId: footing, pct: 0.05 },  start_path: { pathId: footing, tier: 2 } }
-      - { id: watcher,   label: "Noticing: police, research, nursing",     bonus: { pathId: observation, pct: 0.05 }, start_path: { pathId: observation, tier: 1 } }
-      - { id: stillness, label: "Stillness: meditation, music, prayer",    bonus: { pathId: breath, pct: 0.05 },   start_path: { pathId: breath, tier: 1 } }
+      - { id: watcher,   label: "Noticing: police, research, nursing",     bonus: { pathId: observation, pct: 0.05 }, start_path: { pathId: observation, tier: 10 } }
+      - { id: stillness, label: "Stillness: meditation, music, prayer",    bonus: { pathId: breath, pct: 0.05 },   start_path: { pathId: breath, tier: 10 } }
       - { id: maker,     label: "Your hands: building, repair, machines",  bonus: { pathId: bellcraft, pct: 0.05 } }
-  old_language:
-    ask: "What language did you speak?"
-    note: "Known fully from the old life; nobody in the Bellreach speaks it. Shown under 'From your old life'."
+  # The old life's language is a setting, not a question: English for now (the game is
+  # English-only); later the host can take it from the browser's language.
 
 prologue: |
   You died. You know it the way you know your own name: flatly, without needing to check.

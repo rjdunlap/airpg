@@ -11,6 +11,7 @@ import {
   type CompiledWorld,
   type GameState,
   isFamily,
+  maxTier,
 } from "@airpg/engine";
 
 const label = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll("_", " ");
@@ -29,7 +30,7 @@ export interface StatusCard {
   hunger: string;
   fatigue: string;
   calling?: { name: string; rank: string; tier: number };
-  paths: { name: string; tier: number; steps: number; active: boolean }[];
+  paths: { name: string; tier: number; maxTier: number; steps: number; active: boolean }[];
   purse?: { coins: number; merits: number; items: { name: string; count: number }[] };
   works: { title: string; path: string }[];
   people: { name: string; attitude: string; trust: number; affection: number }[];
@@ -74,7 +75,7 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     ...needText(p),
     calling: p.classPath && { name: cls?.name ?? label(p.classPath.classId.replace(/^class_/, "")), rank: p.classPath.rank, tier: p.classPath.tier },
     paths: Object.values(p.paths)
-      .map(x => ({ name: pathName(x.pathId), tier: x.tier, steps: x.steps, active: x.status === "active" }))
+      .map(x => ({ name: pathName(x.pathId), tier: x.tier, maxTier: content.paths[x.pathId] ? maxTier(content.paths[x.pathId]!) : x.tier, steps: x.steps, active: x.status === "active" }))
       .sort((a, b) => Number(b.active) - Number(a.active) || b.tier - a.tier),
     purse: p.economy && {
       coins: p.economy.coins,
@@ -118,7 +119,7 @@ export function statusText(c: StatusCard): string {
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };
   list("From your old life", c.oldLife);
-  list("Skills", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
+  list("Skills", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier} of ${p.maxTier}${p.tier >= p.maxTier ? " (complete)" : ""}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
   if (c.purse) list("Belongings", [`${c.purse.coins} coins, ${c.purse.merits} merits`, ...c.purse.items.map(i => `${i.name} ×${i.count}`)]);
   list("Works", c.works.map(w => `${w.title} (${w.path})`));
   list("People you know", c.people.map(p => `${p.name}: ${p.attitude}`));

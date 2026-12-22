@@ -26,13 +26,13 @@ Four questions and one choice:
 
 The answers become canon facts about you with **no mechanical effect**. Two answers carry over, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
-- **Your old language** (default English): known fluently, shown under "From your old life". Nobody in the Bellreach speaks it.
-- **What your old life trained you in**: one childhood path starts at a low tier, plus a permanent +5% step bonus on it. The tier is capped at 2 and only given if a four-year-old body passes the path's unlock gates; no stats change.
-  - *Numbers* (accounts, science, engineering): Numeracy, tier 1
+- **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, shown under "From your old life". Nobody in the Bellreach speaks it.
+- **What your old life trained you in**: one childhood path, plus a permanent +5% step bonus on it. Knowledge a grown mind brings whole starts as a finished Basic path (tier 10 of 10); this world's language and a child's legs start low. A path is only given if a four-year-old body passes its unlock gates, and carried tiers pay no stats.
+  - *Numbers* (accounts, science, engineering): Numeracy, tier 10
   - *Words* (study, teaching, languages): Letters, tier 2
   - *Your body* (sport, labour, dance): Walking (Footing), tier 2
-  - *Noticing* (police, research, nursing): Observation, tier 1
-  - *Stillness* (meditation, music, prayer): Breath, tier 1
+  - *Noticing* (police, research, nursing): Observation, tier 10
+  - *Stillness* (meditation, music, prayer): Breath, tier 10
   - *Your hands* (building, repair, machines): the Bell's +5% only, since Bellcraft opens at five
 
 ## Prologue (read before the first turn)
