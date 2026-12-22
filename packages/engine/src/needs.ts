@@ -16,6 +16,7 @@ export const NEEDS = {
   hungerPerHour: 7, // ~40 by noon after breakfast
   fatiguePerHour: 4, // ~64 by 10 PM on an easy day
   fatiguePerEffort: 8, // each effort spent training
+  hungerPerEffort: 8, // hard work burns food: a full morning of drills leaves you Hungry by noon
   restRecovery: 25, // a slot spent resting
   napMinutesPerPoint: 3, // a 60-minute nap recovers 20
   overnightHunger: 30, // you wake a little hungry; breakfast follows
@@ -41,16 +42,17 @@ export function needLevels(c: Character) {
   return { hunger: level(n.hunger, HUNGER_LEVELS), fatigue: level(n.fatigue, FATIGUE_LEVELS) };
 }
 
-/** Awake time passing. */
-export function passAwake(c: Character, minutes: number) {
+/** Time passing. Sleeping makes you hungrier, never more tired. */
+export function passAwake(c: Character, minutes: number, asleep = false) {
   const n = needsOf(c);
   n.hunger = clamp(n.hunger + (minutes / 60) * NEEDS.hungerPerHour);
-  n.fatigue = clamp(n.fatigue + (minutes / 60) * NEEDS.fatiguePerHour);
+  if (!asleep) n.fatigue = clamp(n.fatigue + (minutes / 60) * NEEDS.fatiguePerHour);
 }
 
 export function exert(c: Character, effort: number) {
   const n = needsOf(c);
   n.fatigue = clamp(n.fatigue + effort * NEEDS.fatiguePerEffort);
+  n.hunger = clamp(n.hunger + effort * NEEDS.hungerPerEffort);
 }
 
 export type Portion = keyof typeof NEEDS.portions;

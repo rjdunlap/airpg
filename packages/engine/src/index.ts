@@ -24,3 +24,4 @@ export { quote, taskAvailable, type EconomyState } from "./economy.js";
 
 export { AFFINITY_GRADES, affinitySlots, affinityGrade, spellCost, recipeKnown, ritualTarget, type AffinityGrade } from "./rituals.js";
 export { needLevels, NEEDS, type Needs } from "./needs.js";
+export * from "./skip.js";
