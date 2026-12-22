@@ -88,9 +88,9 @@ it("lets the player's cause coexist with a companion's independent project at th
   expect(left.player.flags).not.toContain("funded_gauge");
 });
 
-it("selects an invitation by unresolved harm, profession, trust or previous-life knack", () => {
-  const s = arrive(winter, settled(newGameFromWorld(game, {seed: 2, knack: "scholar"})));
-  expect(winterProject(s).id).toBe("lane");
+it("selects an invitation by unresolved harm, profession, or trust", () => {
+  const s = arrive(winter, settled(newGameFromWorld(game, {seed: 2})));
+  expect(winterProject(s).id).toBe("relay");
   s.player.classPath = {classId:"class_clockwright", rank:"basic", steps:0, tier:0};
   expect(winterProject(s).id).toBe("gauge");
   s.player.flags.push("close_ford");

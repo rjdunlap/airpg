@@ -25,21 +25,19 @@ export function createGameServer(model: Model, dir: string, token: string) {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   let session: Session = { campaign: "campaign", branch: "main", session: randomUUID() };
   session.session = memory.unfinishedSession(session) ?? session.session;
-  // A new campaign waits for the player to answer the creation questions (name, knack).
+  // A new campaign waits for the player to answer the creation questions.
   const stored = memory.loadSave(session);
   const saved = stored && migrateSave(stored, game);
   if (saved && saved.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${saved.ruleset}; loaded ${game.content.id}.`);
   let chat: Chat | undefined = saved ? new Chat(game, saved, model, memory, session, { durable: true }) : undefined;
   // The game is English-only for now, so the old life's language is a setting, not a question.
   // Later it can come from the browser's language.
-  const begin = (name: unknown, knack: unknown, pronouns: unknown, language: unknown = OLD_LANGUAGE) => {
+  const begin = (name: unknown, pronouns: unknown, language: unknown = OLD_LANGUAGE) => {
     if (pronouns !== undefined && !["he", "she", "they"].includes(String(pronouns))) throw new RangeError("Choose he, she or they.");
     if (typeof name !== "string" || !name.trim() || name.length > 60) throw new RangeError("Enter a name of up to 60 characters.");
-    const knacks = creationQuestions(game).knacks.map(k => k.id);
-    if (typeof knack !== "string" || !knacks.includes(knack)) throw new RangeError("Choose what you were good at in your old life.");
     let state;
     if (language !== undefined && (typeof language !== "string" || language.length > 30)) throw new RangeError("Give the language as a word or two, like English.");
-    try { state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name, knack, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
+    try { state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
     catch (error) { throw new RangeError(error instanceof Error ? error.message : "That name can't be used."); }
     memory.createSave(session, state);
     return new Chat(game, state, model, memory, session, { durable: true });
@@ -95,7 +93,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
       if (req.method === "POST" && req.url === "/api/start") {
         if (chat) { json(res, 409, { error: "This story has already begun. Reload to carry on." }); return; }
         let input: Record<string, unknown>;
-        try { input = await readBody(); chat = begin(input.name, input.knack, input.pronouns, input.language); }
+        try { input = await readBody(); chat = begin(input.name, input.pronouns, input.language); }
         catch (error) { json(res, 400, { error: error instanceof RangeError ? error.message : "Couldn't start the game." }); return; }
         json(res, 200, { ok: true }); return;
       }

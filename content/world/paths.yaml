@@ -179,7 +179,7 @@ paths:
       9: [{ kind: age, min: 12 }]
 
   - id: numeracy
-    name: Path of Numeracy
+    name: Path of Arithmetic
     era: childhood
     category: basic
     difficulty: common
@@ -190,6 +190,80 @@ paths:
       - { id: exercises, name: "Make change with brass washers", baseSteps: 7, designTier: 3, stat: mind }
       - { id: application, name: "Reconcile the mill accounts", baseSteps: 11, designTier: 6, stat: mind }
       - { id: mastery, name: "Audit a mixed ledger of grain, rents and coin", baseSteps: 14, designTier: 9, stat: mind }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  # The Earth subjects (opening.yaml `earth_knowledge`). They cover what is true in both worlds and
+  # nothing about aether. No other path, class or job asks for them, so they open no shortcuts.
+  - id: anatomy
+    name: Path of Anatomy
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: "Bones, organs, blood. A body is a body in either world."
+    tierStats: { mind: 1 }
+    unlockGates: [{ kind: age, min: 4 }]
+    drills:
+      - { id: practice, name: "Name the bones in your own hand", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: exercises, name: "Feel out the joints of a boiled fowl", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: application, name: "Set a splint on a lamb and see it heal", baseSteps: 11, designTier: 6, stat: mind }
+      - { id: mastery, name: "Trace every muscle that moves an arm", baseSteps: 14, designTier: 9, stat: mind }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: biology
+    name: Path of Biology
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: "What lives, what it eats and how it breeds."
+    tierStats: { mind: 1 }
+    unlockGates: [{ kind: age, min: 4 }]
+    drills:
+      - { id: practice, name: "Watch what the ants carry home", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: exercises, name: "Sprout beans in light and in dark", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: application, name: "Follow one trait through a season of lambs", baseSteps: 11, designTier: 6, stat: mind }
+      - { id: mastery, name: "Work out how a sickness passes from house to house", baseSteps: 14, designTier: 9, stat: mind }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: chemistry
+    name: Path of Chemistry
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: "What things are made of, and what they turn into."
+    tierStats: { mind: 1 }
+    unlockGates: [{ kind: age, min: 4 }]
+    drills:
+      - { id: practice, name: "Watch salt vanish into water and come back", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: exercises, name: "Test kitchen liquids with red cabbage water", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: application, name: "Make soap from ash and fat", baseSteps: 11, designTier: 6, stat: mind }
+      - { id: mastery, name: "Purify a salt until its crystals come out clean", baseSteps: 14, designTier: 9, stat: mind }
+    tierGates:
+      4: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 10 }]
+      9: [{ kind: age, min: 12 }]
+
+  - id: physics
+    name: Path of Physics
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: "Weight, force, heat and light."
+    tierStats: { mind: 1 }
+    unlockGates: [{ kind: age, min: 4 }]
+    drills:
+      - { id: practice, name: "Find the balance point of a spoon", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: exercises, name: "Time a swinging stone on different strings", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: application, name: "Lift a millstone with pulleys", baseSteps: 11, designTier: 6, stat: mind }
+      - { id: mastery, name: "Predict where a thrown stone lands, then throw it", baseSteps: 14, designTier: 9, stat: mind }
     tierGates:
       4: [{ kind: age, min: 7 }]
       7: [{ kind: age, min: 10 }]
@@ -533,7 +607,7 @@ classes:
   - id: class_clerk
     name: Clerk
     duty: Reconcile records, transcribe instructions and check the accounts
-    qualifyingPaths: [{ pathId: letters, minTier: 5 }, { pathId: numeracy, minTier: 5 }]
+    qualifyingPaths: [{ pathId: letters, minTier: 5 }] # not Arithmetic: every player starts with it finished
 
 
 # Attributes are optional offers, and remain available after the qualifying Path is dormant.

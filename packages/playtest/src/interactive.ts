@@ -12,7 +12,7 @@ import { statusCard, statusText } from "./status.js";
 
 async function main() {
   if (process.argv.includes("--help")) {
-    console.log("npm run game -- [--help]\nSet AIRPG_MODEL, AIRPG_SMALL_MODEL, AIRPG_PROVIDER (codex, api or claude), AIRPG_NAME, AIRPG_KNACK, or AIRPG_DIR. Type /quit to save and exit; /status shows your current status.");
+    console.log("npm run game -- [--help]\nSet AIRPG_MODEL, AIRPG_SMALL_MODEL, AIRPG_PROVIDER (codex, api or claude), AIRPG_NAME, AIRPG_PRONOUNS, or AIRPG_DIR. Type /quit to save and exit; /status shows your current status.");
     return;
   }
   const provider = process.env.AIRPG_PROVIDER ?? "codex";
@@ -39,15 +39,9 @@ async function main() {
       // Ask who the player is, unless the environment already says.
       const questions = creationQuestions(game);
       const name = process.env.AIRPG_NAME ?? await ask(`\n${questions.name}\n(A first name alone keeps the family name Fenwick; add a family name to give it to your whole family.)`);
-      let knack = process.env.AIRPG_KNACK;
-      if (!knack) {
-        const list = questions.knacks.map((k, i) => `  ${i + 1}. ${k.label}. ${k.gives}`).join("\n");
-        const pick = await ask(`\n${questions.knack}\n${list}`);
-        knack = questions.knacks[Number(pick) - 1]?.id ?? questions.knacks.find(k => k.id === pick)?.id;
-      }
       const pronouns = process.env.AIRPG_PRONOUNS ?? await ask("\nHow should the story refer to you? (he, she or they)");
       try {
-        state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
+        state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name: name || "Wren", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
         memory.createSave(session, state);
       } catch (error) {
         console.log(error instanceof Error ? error.message : error);

@@ -14,7 +14,7 @@ it("has written button text for every authored choice", () => {
 });
 
 it("maps every button back to its choice through a whole campaign", () => {
-  let s = newGameFromWorld(game, { seed: 7, name: "Wren", knack: "maker" });
+  let s = newGameFromWorld(game, { seed: 7, name: "Wren" });
   const seen = new Set<string>();
   for (let n = 0; n < 400 && !s.player.flags.includes("graduated"); n++) {
     const event = s.schedule.find((e) => e.id === s.pending);

@@ -6,7 +6,7 @@ import { progressNotes, statusCard, statusText } from "../src/status.js";
 
 it("builds a readable status sheet that only names people the player has met", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-  const state = newGameFromWorld(game, { seed: 7, name: "Wren Ashby", knack: "maker" });
+  const state = newGameFromWorld(game, { seed: 7, name: "Wren Ashby" });
   const card = statusCard(game, state);
   expect(card.name).toBe("Wren Ashby");
   expect(card.attributes.map(a => a.label)).toEqual(["Body", "Mana", "Mind", "Spirit", "Presence"]);
@@ -55,10 +55,10 @@ it("shows exhaustion by kind, and what an injury hurt", () => {
   expect(card.health).toMatch(/Burned out/);
 });
 
-// Robert: the old-life block repeated the setup answers, so it's gone. The skill it gave still shows.
+// Robert: the old-life block repeated the setup answers, so it's gone. The subjects it gave still show.
 it("groups skills as active, dormant and completed, and leaves the old life off the card", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-  const s = newGameFromWorld(game, { seed: 7, name: "Robert", knack: "numbers", oldLanguage: "English" });
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert", oldLanguage: "English" });
   s.player.paths = {
     numeracy: s.player.paths.numeracy!,
     footing: { pathId: "footing", steps: 25, tier: 1, status: "dormant" },
@@ -67,10 +67,10 @@ it("groups skills as active, dormant and completed, and leaves the old life off 
   const card = statusCard(game, s);
   expect(card.paths.map(p => p.group)).toEqual(["active", "dormant", "completed"]);
   expect(card.paths[1]!.progress).toMatch(/^Tier 1 of \d+ · 25 steps$/);
-  expect(card.paths[2]).toMatchObject({ name: "Numeracy", progress: "Complete" });
-  expect(JSON.stringify(card)).not.toMatch(/English|accounts/);
+  expect(card.paths[2]).toMatchObject({ name: "Arithmetic", progress: "Complete" });
+  expect(JSON.stringify(card)).not.toMatch(/English/);
   const text = statusText(card);
-  expect(text).toMatch(/Active skills:[\s\S]*Dormant skills:[\s\S]*Completed skills:\n {2}Numeracy/);
+  expect(text).toMatch(/Active skills:[\s\S]*Dormant skills:[\s\S]*Completed skills:\n {2}Arithmetic/);
 });
 
 it("copes with no skills at all", () => {

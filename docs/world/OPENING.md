@@ -17,20 +17,18 @@ Mind is high because you have an adult's mind; Body and Presence are a small chi
 
 ## Character creation
 
-The setup screen asks three things: a name (the family is Fenwick unless you add a surname), how the story should refer to you, and what you were good at in your old life. The hint under the last one changes with the answer and comes from `gives` in opening.yaml, so keep it true to what the engine grants.
+The setup screen asks two things: a name (the family is Fenwick unless you add a surname) and how the story should refer to you.
 
 `creation.questions` also holds two questions the game doesn't ask: who you were, and how you died.
 
 Two things carry over from the old life, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
 - **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, and not shown on the status card. Nobody in the Bellreach speaks it.
-- **What you were good at**: knowledge from Earth, never this body's skills or this world's. Earth knowledge a grown mind brings whole starts as a finished Basic path (tier 10 of 10); the rest is a faster start. A path is only given if a four-year-old body passes its unlock gates, and carried tiers pay no stats. Nobody starts with Walking or Speech.
-  - *Numbers* (accounts, science, engineering): Numeracy, tier 10
-  - *Noticing* (police, research, nursing): Observation, tier 10
-  - *Stillness* (meditation, music, prayer): Breath, tier 2 (sitting still and counting; feeling the Wellspring is this world's and opens at seven)
-  - *Words* (study, teaching, languages): +10% steps on Letters, reading and writing this world's language
-  - *Your body* (sport, labour, dance): +10% steps on Walking
-  - *Your hands* (building, repair, machines): +10% steps on the Bell, which opens at five
+- **Earth knowledge**: every player remembers the same common subjects (`earth_knowledge` in opening.yaml). Only what holds in both worlds counts, never this body's skills or facts about the Bellreach.
+  - Arithmetic: tier 10 of 10, finished
+  - Anatomy, Biology, Chemistry, Physics: tier 3 of 10
+
+These arrive whole when the memories are clear: at once in the awakening, at the fever in the cradle. They start dormant and pay no stats for the tiers carried over. The unfinished four stay at tier 3 until age seven, and nothing requires them. Finished Arithmetic qualifies for the mill job at eight, but the Clerk class now needs Letters V. Nobody starts with Walking or Speech.
 
 ## Prologue (read before the first turn)
 
@@ -104,7 +102,7 @@ Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year
 Working now (`packages/engine`, tests in `test/world.test.ts`):
 
 - `loadWorld("content/world")` reads and cross-checks the whole bible: every place, NPC, faction, schedule, path gate, Mark and beat reference must resolve, or loading fails with a list of errors.
-- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@13` ruleset.
+- `newGameFromWorld(compiled, { seed, name, start })` builds the awakening or cradle start and binds the campaign to the `bellreach@14` ruleset.
 - `routine` plays a weekly plan for up to 18 weeks (a whole season) through the same per-slot rules as manual play, stopping at blocking events (the Census, reviews, exams); `attend` resolves them. Mentor reviews decline with what's missing, and you can retake them next year. NPCs move on dated years (Bryn to Greywatch in 1194, everyone to Thornwall in 1199).
 - `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
 - The engine ages the player at Ringing Day and logs a `birthday` event.

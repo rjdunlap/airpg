@@ -30,6 +30,7 @@ import {
   tierReward,
   talentMultiplier,
   tierThreshold,
+  recallEarth,
 } from "./progression.js";
 import { draw, rollDie } from "./rng.js";
 import {
@@ -862,6 +863,7 @@ class Turn {
     }
     for (const f of ev.setFlags ?? []) if (!c.flags.includes(f)) c.flags.push(f);
     for (const f of ev.clearFlags ?? []) c.flags = c.flags.filter((x) => x !== f);
+    recallEarth(c, this.content);
     // A newly passed gate releases any path held at it.
     for (const p of Object.values(c.paths)) {
       const path = own(this.content.paths, p.pathId);

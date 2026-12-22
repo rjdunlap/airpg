@@ -34,7 +34,7 @@ export const branches = {
 
 // Reach a common checkpoint through legal transitions. No hand-set story flags.
 export function checkpoint(game: CompiledWorld, scenario: Scenario, seed: number) {
-  let s = newGameFromWorld(game, {seed, name:"Wren", knack:"maker"});
+  let s = newGameFromWorld(game, {seed, name:"Wren"});
   const target = scenarios[scenario];
   if (!target) return s;
   for (let n = 0; n < 400 && !s.player.flags.includes("graduated"); n++) {
@@ -50,7 +50,7 @@ export function checkpoint(game: CompiledWorld, scenario: Scenario, seed: number
 }
 
 type FirstScene = { text: string; guide?: string; suggested_actions?: string[] };
-type Creation = { questions?: { id: string; ask: string }[]; knack?: { ask: string; options: { id: string; label: string; gives?: string }[] }; old_language?: { ask: string } };
+type Creation = { questions?: { id: string; ask: string }[] };
 
 export function introduction(game:CompiledWorld,s:GameState) {
   const { world } = personalizeWorld(game, s.player);
@@ -73,12 +73,10 @@ export function opening(game: CompiledWorld, s: GameState) {
   };
 }
 
-/** The character-creation questions the host asks before a new campaign: the name and the knack. */
+/** What the host asks before a new campaign. */
 export function creationQuestions(game: CompiledWorld) {
   const creation = (game.world.raw.opening.creation ?? {}) as Creation;
   return {
     name: creation.questions?.find(q => q.id === "name")?.ask ?? "What's your name?",
-    knack: creation.knack?.ask ?? "What were you good at in your old life?",
-    knacks: (creation.knack?.options ?? []).map(({ id, label, gives }) => ({ id, label, gives: gives ?? "" })),
   };
 }

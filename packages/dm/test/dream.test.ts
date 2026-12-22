@@ -365,8 +365,8 @@ it("grounds survey questions in public events and keeps the decision open", asyn
   expect(reply.suggestions).toContainEqual({ kind: "attend", choice: "build_bridge" });
 });
 
-it("shows a maker the rope eye and narrates a field action without resolving the survey", async () => {
-  const s = newGameFromWorld(game, { seed: 7, knack: "maker" });
+it("uses remembered Physics as a hint and narrates a field action without resolving the survey", async () => {
+  const s = newGameFromWorld(game, { seed: 7 });
   s.pending = "south_road_1200";
   s.clock = { ...s.schedule.find(e => e.id === s.pending)!.at };
   const requests: string[] = [];
@@ -374,7 +374,7 @@ it("shows a maker the rope eye and narrates a field action without resolving the
     requests.push(r.data);
     return r.tool.name === "parse" ? { intent: { kind: "attend", choice: "rig_line" } } : fake(r);
   });
-  expect(requests[0]).toContain("brass eye");
+  expect(requests[0]).toContain("The Physics you remember");
   expect(requests[1]).toContain("A line spans the ford");
   expect(requests[1]).not.toContain("resolvedScene");
   expect(reply.suggestions).not.toContainEqual({ kind: "attend", choice: "rig_line" });
