@@ -6,6 +6,7 @@ export function scene(world: World, state: GameState, id = state.pending) {
   if (!beat?.text) return;
   const has = (flag: string) => state.player.flags.includes(flag);
   const details: string[] = [];
+  for (const c of beat.callbacks ?? []) if ((!c.if || has(c.if)) && (!c.unless || !has(c.unless))) details.push(c.text);
   switch (id) {
     case "sheep_1191":
       if (has("mark_gate")) details.push("Bryn can see the chalked gate.");

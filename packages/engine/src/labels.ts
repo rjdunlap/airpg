@@ -66,12 +66,15 @@ const ATTEND_LABELS: Record<string, string> = {
 };
 
 export function choiceLabel(s: GameState, choice: string): string {
+  const written = s.schedule.find((e) => e.id === s.pending)?.labels?.[choice];
+  if (written) return written;
   if (choice === "house_sponsor" && s.player.flags.includes("mill_wages")) return "Accept House Saltash's credit";
   return CHOICE_LABELS[choice] ?? encounterView(s)?.moves.find((m) => m.id === choice)?.label ?? "See it through";
 }
 
-export function attendLabel(eventId: string | undefined): string {
-  return ATTEND_LABELS[(eventId ?? "").replace(/_\d{4}(_t\d)?$/, "")] ?? "See it through";
+export function attendLabel(eventId: string | undefined, s?: GameState): string {
+  const written = s?.schedule.find((e) => e.id === eventId)?.attendLabel;
+  return written ?? ATTEND_LABELS[(eventId ?? "").replace(/_\d{4}(_t\d)?$/, "")] ?? "See it through";
 }
 
 /** The choice a tapped button stands for. Anything the player words differently goes to the parser. */
@@ -80,7 +83,7 @@ export function labelledIntent(s: GameState, text: string): Intent | undefined {
   if (!pending) return;
   const plain = (t: string) => t.trim().replace(/[.!]$/, "").replaceAll("’", "'").toLowerCase();
   const choices = options(s, pending);
-  if (!choices.length) return plain(text) === plain(attendLabel(pending.id)) ? { kind: "attend" } : undefined;
+  if (!choices.length) return plain(text) === plain(attendLabel(pending.id, s)) ? { kind: "attend" } : undefined;
   const choice = choices.find((c) => plain(choiceLabel(s, c)) === plain(text));
   return choice ? { kind: "attend", choice } : undefined;
 }

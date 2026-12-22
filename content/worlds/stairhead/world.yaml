@@ -1,0 +1,106 @@
+# Stairhead: core canon. Plain words on purpose: if a six-year-old would ask what a name means,
+# pick a simpler name. Only fields the narrator reads reach the player (packages/dm/src/setting.ts);
+# `truth` below is for us.
+id: stairhead
+name: Stairhead
+canon_version: 1
+pitch: "a comedy with crabs"
+tagline: "Mind the step. It minds you back."
+
+premise: >
+  In the middle of the town of Stairhead there is a stone stair, wide as a street, going down.
+  Every floor is a different place: mushroom cellars, a warm beach, a forest under snow. People
+  go down to earn a living and come back with lunch, which is often still fighting. You died in
+  another world and were born again above the inn at the top. The law says a child like you
+  belongs to the king. Your family has other ideas, and most of them are loud.
+
+# For authors only. Never sent to the narrator.
+truth:
+  stair: "The Stair is the road the dead take. At the bottom, on floor thirty-one, is the door they leave by."
+  door: "Four hundred years ago King Alder locked that door in the middle of an argument with the doorman, pinned up a note saying BACK IN FIVE MINUTES, and lost the key."
+  strays: "Everyone who has died since is in the queue. That's what strays are. They're quite polite about it. The front of the queue knocks now and then. Animals on the floors are only animals, and those are the ones people eat."
+  sparks: "A stray has been saving up one complaint for the manager. Break the stray and the complaint drops out, still glowing. That's a spark. The stray goes to the back of the queue, furious. The whole kingdom is lit by complaints."
+  old_souls: "An Old Soul gave up queueing and got out through the cat flap. So an Old Soul can get back in and open the door from the other side."
+  the_king: "Every king since has known, and been too embarrassed to say. They keep the Old Souls in the Long House at Kingsbridge, with unlimited cake, so nobody finds out."
+  the_cost: "Open the door and four hundred years of people get to leave. The sparks stop too, the lamps go out, and Stairhead is broke by Thursday."
+
+tone:
+  - "Over-the-top comedy. Enormous things happen, and people here treat them as a nuisance."
+  - "Everybody is completely serious about something ridiculous."
+  - "Plain speech. People talk about monsters the way farmers talk about weather."
+  - "Under the noise people love each other, and now and then the game stops joking for a minute."
+  - "Trouble comes from people wanting different things. Few of them are wicked."
+content_notes:
+  romance: "Courtship can begin at 15, at school, only between age-mates (at most two years apart) and never with staff or family. Under 18 it stays innocent. Anything sexual needs both characters to have lived 18 full years of about 365 days; that minimum is fixed in the engine (sexualContentAllowed) and can't be lowered here."
+  romance_min_age: 15
+  violence: "People get hurt on the Stair. Keep it off the page or brief."
+
+roles:
+  home: stairhead
+  familyName: Finch
+  school: lowlight
+  studentHome: lowlight_rooms
+  staff: lowlight_staff
+  gossip: mabel_pell
+  confidant: { npc: tom_latch, beat: latch_4, flag: told_latch_truth }
+
+# How people here talk (packages/dm/src/narrator.ts).
+narration:
+  petName: Bean
+  kin: "Mum, Dad, Gran"
+  neighbour: "one of the Finch twins"
+  ideas: ["Follow Josie under the table", "Ask what a stray is"]
+  particular: "the Stair or the Finders"
+  overused: "the mallet, the cat, a crash from the kitchen"
+  detection: "Nobody can see that a person is an Old Soul. Finders only watch what a child does with things from other worlds."
+  comedy:
+    - "This is an over-the-top comedy. Take one ordinary job (lunch, a bath, a queue) and let it get bigger and worse each turn, each step following from the last, until it's absurd."
+    - "Play it straight. Nobody in the story knows they are funny. The bigger the disaster, the more practical everyone is about it. Never wink, explain a joke or say that something is funny."
+    - "Let the joke come from who people are: what each of them wants, colliding in one room. No puns, no jokes about Earth, no random nonsense."
+    - "The player's plans matter. Let them work, and let them have one enormous side effect that the engine outcome allows. Never make the player look stupid."
+    - "Bring an earlier disaster back when it's least welcome. Biscuit the cat legally owns the inn, for tax reasons, and everyone respects this."
+    - "Slapstick breaks furniture, dinners and dignity, never children. Real hurt, grief and fear are played straight, and briefly. No crude or suggestive jokes."
+  example: "\"That's mine,\" Josie says.\n\"It's got my teeth in it.\"\n\"Your teeth are in it because you stole it.\"\nSomething large hits the inside of the oven door. Dad leans on it without looking round. \"Half each,\" he says. The oven growls. \"Not you,\" says Dad."
+
+calendar:
+  era: ""
+  epoch_year: 412
+  age_reckoning: "Everyone turns a year older on New Year's Day."
+  seasons:
+    - { name: Spring, note: "Rain, mud, and the Finders' visit." }
+    - { name: Summer, note: "Hot in town, so everyone finds a reason to work downstairs. Lift Day." }
+    - { name: Winter, note: "Harvest, then snow. The inn is full until New Year." }
+  weekdays:
+    - { name: Monday, note: "Delvers go down for the week." }
+    - { name: Tuesday, note: "Washing day." }
+    - { name: Wednesday, note: "Lessons in the hall for anyone under twelve." }
+    - { name: Thursday, note: "Baking day at Pell's." }
+    - { name: Friday, note: "Delvers come up. Noisy." }
+    - { name: Saturday, note: "Market day, and crab at the Copper Kettle." }
+    - { name: Sunday, note: "Rest. Only the lamplighters work." }
+  slots:
+    - { name: morning }
+    - { name: afternoon }
+    - { name: evening }
+  festivals:
+    - { id: new_year, name: New Year's Day, at: { term: 1, week: 1, day: 0 }, note: "Everyone turns a year older. You eat something round for luck." }
+    - { id: finders_visit, name: The Finders' visit, at: { term: 1, week: 8, day: 2 }, note: "A Finder comes with a tray of odd things for the small children to play with." }
+    - { id: lift_day, name: Lift Day, at: { term: 2, week: 9, day: 5 }, note: "The day the first lift was finished. Races on the Stair, free rides, too much pie." }
+    - { id: lamp_night, name: Lamp Night, at: { term: 3, week: 12, day: 6 }, note: "Every house puts a lamp on its step for people who didn't come back up." }
+
+magic:
+  summary: "Practice changes you, and everyone can feel it. From about four, a child can shut their eyes and read their own Tally: a page in the head that lists what they can really do. Nobody else can see it."
+  concepts:
+    - { term: Magic, topics: [magic, spell, spells, aether], text: "Magic is a trade, like joinery. It runs on aether, which everybody has a little of. Most people learn enough to light a stove, and some of them get their eyebrows back. Lowlight school teaches the rest." }
+    - { term: The Tally, topics: [tally, page], text: "Everyone has one from about four years old: a page you see with your eyes shut that lists what you've practised. It's private, and it's rude to ask about somebody else's." }
+    - { term: Strays, topics: [stray, strays, monster, monsters, grey], text: "Grey things with no faces that wander the floors. They keep out of lamplight, and they always seem to be standing in a line. Break one and it leaves a spark. Nobody knows what they are." }
+    - { term: Sparks, topics: [spark, sparks, lamp, lamps], text: "Little stones that shine for years. They come from strays. Every lamp in the kingdom has one, and they are why Stairhead has money." }
+    - { term: Oddments, topics: [oddment, oddments, odd things, junk], text: "Things nobody made that turn up on the Stair: a comb of stuff like shell, a tiny clock on a strap. People keep them on shelves. Most can't say what they're for." }
+    - { term: Old Souls, topics: [old soul, old souls, another life, reborn], text: "Now and then a child remembers a life in some other world. By law they go to live with the king, who gives the family a hundred gold pieces and a commemorative plate. It's thought to be lucky. They don't come back to visit." }
+  traditions:
+    - { id: blade, name: Swordsmanship, note: "Short blades and small spaces." }
+    - { id: circles, name: Aether Shaping, note: "Magic, done slowly and written down first." }
+    - { id: wards, name: Wards, note: "Lines and lamps that keep strays out." }
+
+public_qualifications:
+  note: "People are judged by what they've done and who will vouch for them. Tallies stay private."

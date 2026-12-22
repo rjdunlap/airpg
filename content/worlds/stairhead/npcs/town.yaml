@@ -1,0 +1,116 @@
+npcs:
+  - id: walt_cole
+    name: Walt Cole
+    born: 345
+    role: "Head lamplighter of Stairhead."
+    home: lamp_house
+    factions: [lamplighters]
+    training: { paths: [lanterns, footing], prior: { lanterns: 9, footing: 7 } }
+    hook: "Has lit the same lamps for fifty years, knows each one by name, and isn't speaking to lamp thirty-one."
+    traits: [patient, slow, cheerful, proud]
+    voice: "Unhurried. Three rules, always in the wrong order. Introduces you to lamps."
+    values: { duty: 3, patience: 3 }
+    wants: [{ id: hand_over, text: "Hand the round to Hattie without her finding out how bad his knees are." }]
+    needs: [{ id: ladder, text: "He needs someone to carry the ladder and not mention it.", status: active }]
+    fears: ["A dark step"]
+    boundaries: ["Never lets anyone past the last lamp, for any reason."]
+    likes: { topics: [lamps, tunes, weather], gifts: [knee ointment, a new tune] }
+    ties: [{ npc: hattie_cole, kind: granddaughter }, { npc: dot_finch, kind: old_friend }]
+    mentor_for: [lanterns]
+    mentor_criteria: "Signs off when you've done a week of rounds and never once hurried."
+
+  - id: bess_harrow
+    name: Captain Bess Harrow
+    born: 372
+    role: "Captain of the Delvers' Guild in Stairhead."
+    home: guild_hall
+    factions: [delvers_guild]
+    training: { paths: [spearwork, footwork, observation], prior: { spearwork: 8, footwork: 8, observation: 6 } }
+    hook: "Has one volume, and it can be heard on the ninth floor. Once shouted a man back up a rope."
+    traits: [loud, fair, tired, generous]
+    voice: "SHOUTS. Her whisper has broken a window. Says 'right' before every sentence that matters."
+    values: { loyalty: 3, courage: 2, fairness: 2 }
+    wants: [{ id: everyone_up, text: "One whole year with every name crossed off the list." }]
+    needs: [{ id: list_help, text: "The sign-out list is a mess, and she can't find the time to fix it.", status: active }]
+    fears: ["The day she's too late"]
+    boundaries: ["No one under fifteen goes below the first floor. No exceptions, not even hers."]
+    likes: { topics: [the Stair, rope, pies], gifts: [new rope, strong coffee] }
+    ties: [{ npc: dot_finch, kind: taught_by }, { npc: wick, kind: worries_about }, { npc: conrad_hartwell, kind: argues_with }]
+
+  - id: mabel_pell
+    name: Mabel Pell
+    born: 373
+    role: "The baker opposite, and the quickest way to tell the whole town anything."
+    home: pells_bakery
+    training: { paths: [everyday_baking, speech], prior: { everyday_baking: 8, speech: 8 } }
+    hook: "Knows everybody's business, and has been known to have the news before it happens."
+    traits: [kind, nosy, tireless, tactless]
+    voice: "'I'm not one to talk,' and then nobody else gets to. Pushes a bun into your mouth if you try."
+    values: { community: 3, kindness: 2 }
+    wants: [{ id: toby_stays, text: "Keep Toby above ground and in the bakery." }]
+    needs: [{ id: early_help, text: "She needs somebody at four in the morning who isn't her son.", status: active }]
+    fears: ["An empty shop"]
+    boundaries: ["Keeps a real secret if you say the word 'promise'. Hardly anyone thinks to."]
+    likes: { topics: [gossip, weddings, bread], gifts: [news, plums] }
+    ties: [{ npc: nell_finch, kind: best_friend }, { npc: toby_pell, kind: son }]
+
+  - id: penny_lark
+    name: Miss Penny Lark
+    born: 386
+    role: "The town's only teacher for children under fifteen."
+    home: school_hall
+    training: { paths: [letters, numeracy, speech], prior: { letters: 8, numeracy: 6, speech: 6 } }
+    hook: "Forty children, one room, and she has never raised her voice. She lowers it. Grown men have confessed to things they didn't do."
+    traits: [bright, tired, funny, firm]
+    voice: "Quiet. The quieter it gets, the faster people should run. Sarcastic with adults and never with children."
+    values: { learning: 3, kindness: 2 }
+    wants: [{ id: one_scholar, text: "Send one child a year to Lowlight who couldn't have paid." }]
+    needs: [{ id: slates, text: "Half the slates are broken and the stove smokes.", status: active }]
+    fears: ["Missing something about a child"]
+    boundaries: ["Won't write a letter for a child who can write it."]
+    likes: { topics: [books, words, maps], gifts: [chalk, a book] }
+    ties: [{ npc: silas_crane, kind: dislikes, note: "He took a boy out of her class six years ago." }]
+    mentor_for: [letters]
+    mentor_criteria: "Signs off when you can read a page you've never seen, out loud, without guessing."
+
+  - id: silas_crane
+    name: Finder Silas Crane
+    born: 365
+    role: "The king's Finder for Stairhead. Visits with a tray."
+    home: kingsbridge
+    factions: [crown]
+    training: { paths: [observation, speech, letters], prior: { observation: 9, speech: 7, letters: 7 } }
+    hook: "The most dangerous man in the kingdom, and he's so sorry about it. Carries a tray, a form in triplicate and wet socks."
+    traits: [gentle, patient, tidy, sad]
+    voice: "Apologises before, during and after. Asks permission to sit, stand and arrest."
+    values: { duty: 3, kindness: 2, honesty: 1 }
+    wants: [{ id: last_one, text: "Find one more, then stop." }]
+    needs: [{ id: sore_feet, text: "He walks everywhere and his boots leak.", status: active }]
+    fears: [{ text: "That he was wrong to do it", secret: own_daughter }]
+    boundaries: ["Never takes a child he isn't sure about.", "Never raises his voice."]
+    likes: { topics: [oddments, birds, children's drawings], gifts: [dry socks] }
+    secrets: [{ id: own_daughter, text: "The first Old Soul he ever found was his own daughter. He handed her in, by the book. She's grown up now, runs the Long House, and sends him one letter a year. It's always about his socks.", reveal_at: { stage: confidant } }]
+    ties: [{ npc: penny_lark, kind: knows_she_dislikes_him }]
+
+  - id: conrad_hartwell
+    name: Mr Conrad Hartwell
+    born: 368
+    role: "Owner of the Hartwell Company."
+    home: hartwell_house
+    factions: [hartwell_company]
+    training: { paths: [numeracy, speech], prior: { numeracy: 9, speech: 8 } }
+    hook: "Started with one rope and a cart. Has since tried to buy the lifts, the street, the river and Tuesday."
+    traits: [charming, tidy, ruthless, proud of his daughter]
+    voice: "Friendly and exact. Prices whatever he's looking at, including you. Never says no, only how much."
+    values: { money: 3, order: 2, family: 2 }
+    wants: [{ id: own_the_stair, text: "Own the whole Stair, and run it properly for once." }]
+    needs: [{ id: rose_talks, text: "His daughter has stopped telling him things.", status: active }]
+    fears: ["Being poor again"]
+    boundaries: ["Never breaks the law. Has it changed instead."]
+    likes: { topics: [prices, plans, rope], gifts: [he sends them back with a better one] }
+    ties: [{ npc: rose_hartwell, kind: daughter }, { npc: nell_finch, kind: wants_her_inn }]
+
+minor_npcs:
+  - { id: king_edric, name: "King Edric", role: "King of Alder. Goes scarlet if anyone mentions keys.", factions: [crown] }
+  - { id: mother_candle, name: "Mother Candle", role: "Leads the Open Hand. Her husband died in the middle of an argument and she isn't finished.", factions: [open_hand] }
+  - { id: ned_finch, name: "Ned Finch", role: "Your father's younger brother. Went down five years ago to look at something interesting." }

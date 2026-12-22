@@ -3,12 +3,14 @@ import { activePathCount, attendLabel, choiceLabel, encounterView, everydayPath,
 const words = (id: string) => id.replace(/^class_/, "").replaceAll("_", " ");
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-// What the child would actually call someone: Mam and Da, first names, or a title and surname.
+// What the child would actually call someone: Mam and Da (`called` on the NPC sheet), first names, or a
+// title and surname.
 const KIN: Record<string, string> = { hesper_fenwick: "Mam", oswin_fenwick: "Da" };
 const FIRST_NAME_TITLES = new Set(["Sister", "Mother", "Brother"]);
-const TITLES = new Set(["Master", "Instructor", "Provost", "Auditor", "Sergeant", "Count", "Steward", "Warden", "Lady", "Lord"]);
-export function callName(npcId: string, name: string): string {
-  if (KIN[npcId]) return KIN[npcId];
+const TITLES = new Set(["Master", "Instructor", "Provost", "Auditor", "Sergeant", "Count", "Steward", "Warden", "Lady", "Lord", "Finder", "Captain", "Mr", "Mrs", "Miss"]);
+export function callName(npcId: string, name: string, called?: unknown): string {
+  const kin = typeof called === "string" ? called : KIN[npcId];
+  if (kin) return kin;
   const [first = name, second, ...rest] = name.split(" ");
   if (!second) return name;
   if (FIRST_NAME_TITLES.has(first)) return `${first} ${second}`;
@@ -22,7 +24,7 @@ export function describeSuggestion(intent: Intent, game: CompiledWorld, state: G
   const encounter = encounterView(state);
   switch (intent.kind) {
     case "rest": return "Rest";
-    case "attend": return intent.choice ? choiceLabel(state, intent.choice) : attendLabel(state.pending);
+    case "attend": return intent.choice ? choiceLabel(state, intent.choice) : attendLabel(state.pending, state);
     case "attempt": {
       const goal = encounter?.attempts.find(attempt => attempt.target === intent.target)?.goal ?? sentence(words(intent.target));
       const path = skillName(game.content.paths[intent.pathId]?.name ?? everydayPath(intent.pathId)?.name ?? words(intent.pathId));
@@ -34,7 +36,7 @@ export function describeSuggestion(intent: Intent, game: CompiledWorld, state: G
     case "visit": {
       const name = game.world.npcs[intent.npcId]?.name;
       if (!name || !knows(state, intent.npcId)) return undefined;
-      return `Talk to ${callName(intent.npcId, name)}`;
+      return `Talk to ${callName(intent.npcId, name, game.world.npcs[intent.npcId]?.called)}`;
     }
     default: return sentence(words(intent.kind));
   }
@@ -46,7 +48,11 @@ export function describeSuggestion(intent: Intent, game: CompiledWorld, state: G
 export function ideasFor(narrated: string[], intents: Intent[], game: CompiledWorld, state: GameState): string[] {
   const unmet = Object.entries(game.world.npcs)
     .filter(([id]) => !knows(state, id))
-    .flatMap(([id, npc]) => [callName(id, npc.name), npc.name.split(" ")[0]!].filter(n => n.length > 2 && n !== "Mam" && n !== "Da"));
+    .flatMap(([id, npc]) => {
+      const said = callName(id, npc.name, npc.called), first = npc.name.split(" ")[0]!;
+      // Mum, Gran, Captain: anyone may say these words, so they don't name a stranger.
+      return [said, first].filter(n => n.length > 2 && n !== npc.called && n !== KIN[id] && !TITLES.has(n));
+    });
   const names = unmet.map(n => new RegExp(`\\b${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i"));
   const fromEngine = (keep: (i: Intent) => boolean) =>
     intents.filter(keep).map(i => describeSuggestion(i, game, state)).filter((idea): idea is string => !!idea);

@@ -1,0 +1,60 @@
+regions:
+  - id: alder_kingdom
+    name: The Kingdom of Alder
+    nation: alder
+    topics: [kingdom, country]
+    text: "Green, wet and mostly farms. Every road worth using goes to Stairhead or to Kingsbridge."
+  - id: the_stair
+    name: The Stair
+    topics: [stair, stairs, floors, floor, down, below]
+    text: >
+      A stone stair as wide as a street, in the middle of town, going down. Nobody knows who built
+      it. Each floor is its own place with its own weather. Thirty floors have been mapped. Lamps
+      mark the safe way, and strays stay out of the light.
+
+locations:
+  - id: stairhead
+    name: Stairhead
+    region: alder_kingdom
+    kind: town
+    topics: [town, home]
+    text: >
+      A loud, crooked town of about four thousand people, built in rings around the top of the Stair.
+      Inns, rope shops, bakers, bath houses. It smells of bread and hot metal. Everyone is on their
+      way down, just back up, or running from something that came up with them.
+    public_facts:
+      - "The town lives on sparks, and the Delvers' Guild buys and sells them."
+  - { id: copper_kettle, name: The Copper Kettle, parent: stairhead, kind: home, topics: [inn, kettle], text: "The Finch family's inn on Market Street. A long room with twelve tables, a hot kitchen behind it and five bedrooms upstairs. The twins sleep in the attic. There is always a pot on, and it isn't always clear who's winning. On paper the inn belongs to Biscuit, the cat, for tax reasons." }
+  - { id: kettle_cellar, name: The cellar of the Copper Kettle, parent: copper_kettle, kind: cellar, topics: [cellar], text: "Fourteen steep steps, barrels, hams and a cold draught from behind the shelves.", private: "Behind the shelves a crack in the wall leads to the first floor of the Stair." }
+  - { id: market_street, name: Market Street, parent: stairhead, kind: street, topics: [market, street], text: "Shops with their fronts open, washing overhead, carts trying to turn round. It runs downhill to the Stair." }
+  - { id: stair_top, name: The Top Step, parent: stairhead, kind: landmark, topics: [top step, arch, lift, lifts], text: "A great stone arch over the first step. Beside it, two wooden lifts go up and down on ropes as thick as your leg. A Guild clerk writes down everyone who goes in, and crosses them off when they come out." }
+  - { id: guild_hall, name: The Guild Hall, parent: stairhead, kind: hall, topics: [guild], text: "Job board, spark scales, a bar, and a yard at the back where new delvers learn which end to hold." }
+  - { id: school_hall, name: The lesson hall, parent: stairhead, kind: school, topics: [lessons, hall], text: "One big room over the rope shop, with benches, slates and a stove that smokes." }
+  - { id: pells_bakery, name: Pell's bakery, parent: stairhead, kind: shop, topics: [bakery, baker, bread], text: "Opposite the Copper Kettle. Open before anyone else and full of news." }
+  - { id: lamp_house, name: The lamp house, parent: stairhead, kind: work, topics: [lamplighter, lamplighters], text: "A narrow house by the Top Step, every wall hung with lamps. The lamplighters start here at dusk." }
+  - { id: hartwell_house, name: Hartwell House, parent: stairhead, kind: office, topics: [hartwell], text: "The tallest building in town, with real glass in every window. The Hartwell Company has its offices downstairs, and the Hartwells live on top." }
+  - { id: first_floor, name: The First Floor, parent: stairhead, kind: floor, topics: [first floor, mushrooms, mushroom], text: "One floor down. Low stone rooms full of mushroom beds, dripping pipes and lamps. Families work here, and it counts as part of town." }
+
+  - { id: crab_beach, name: Crab Beach, region: the_stair, kind: floor, topics: [third floor, beach, crab, crabs], text: "The third floor. Warm sand, shallow sea and a sky with no sun in it. The crabs are as big as carts, very good with butter, and aware of it." }
+  - { id: long_grass, name: The Long Grass, region: the_stair, kind: floor, topics: [eighth floor, grass, camp, camps], text: "The eighth floor. Grass taller than a man, under a low yellow sky. The camp people live here all year and follow the goats." }
+  - { id: snow_floor, name: The Snow Floor, region: the_stair, kind: floor, topics: [twelfth floor, snow floor], text: "The twelfth floor. A pine forest where it is always night and always snowing." }
+  - { id: quiet_city, name: The Quiet City, region: the_stair, kind: floor, topics: [twentieth floor, quiet city], text: "The twentieth floor. Streets and houses with tables laid and nobody home. Few delvers go this far, and fewer stay the night." }
+
+  - id: lowlight
+    name: Lowlight School
+    region: the_stair
+    kind: academy
+    topics: [lowlight, school, fifth floor]
+    text: >
+      A school on the fifth floor of the Stair, in a cave so big it has its own clouds. The roof is
+      covered in moss that glows gold by day and blue at night. Stone houses stand round a warm black
+      lake. Students come at fifteen and stay three years.
+  - { id: lowlight_gate, name: The school gate, parent: lowlight, kind: landmark, text: "Where the Stair comes out on the fifth floor: a gate, a bench and a very large lamp." }
+  - { id: lowlight_yard, name: The sand yard, parent: lowlight, kind: training, text: "Raked sand, wooden swords, buckets of water for people who overdo it, and one lonely butter knife in a glass case." }
+  - { id: lowlight_workrooms, name: The workrooms, parent: lowlight, kind: training, text: "Magic lessons. Thick walls, chalk on every surface, and a curtain where the door used to be. The ceiling has a Mr Dunn-shaped mark on it." }
+  - { id: lowlight_library, name: The school library, parent: lowlight, kind: study, text: "Maps of thirty floors, and a locked cupboard for the ones that disagree." }
+  - { id: lowlight_dining, name: The dining hall, parent: lowlight, kind: hall, text: "Four long tables and a kitchen hatch. Fish on most days. On the other days it got away." }
+  - { id: lowlight_shed, name: The caretaker's shed, parent: lowlight, kind: home, text: "Tools, a camp bed, and a wall of keys with no labels." }
+  - { id: lowlight_rooms, name: The student houses, parent: lowlight, kind: home, text: "Four houses by the lake, two to a room. You can hear the water." }
+
+  - { id: kingsbridge, name: Kingsbridge, region: alder_kingdom, kind: city, topics: [capital, palace], text: "The king's city, six days away by cart. White walls, gardens, and lamps lit all day because they can afford it.", private: "The Long House, where Old Souls are kept, is behind the palace gardens." }

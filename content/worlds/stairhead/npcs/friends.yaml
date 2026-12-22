@@ -1,0 +1,204 @@
+# Children the player's age. Romance only from 15, only between age-mates and only where `romanceable`.
+npcs:
+  - id: hattie_cole
+    name: Hattie Cole
+    born: 408
+    role: "The head lamplighter's granddaughter. Later a Wards student at Lowlight."
+    home: lamp_house
+    station: commoner
+    factions: [lamplighters]
+    romanceable: true
+    romantic_openness: 55
+    relationship_preference: exclusive
+    leisure_with: [toby_pell, sorrel]
+    adult_interests: [sorrel, toby_pell]
+    birth: { capacity: 13, channels: 4, affinity: { id: aff_glow, grade: 1 } }
+    training: { paths: [lanterns, observation, breath, letters, circles, wards] }
+    hook: "Terrified of the dark, and walks into it every evening with a ladder, because it's on the rota. Keeps a numbered list of everything that could go wrong. It's in three volumes."
+    traits: [careful, honest, stubborn, funny when tired]
+    voice: "Flat and exact. Says 'I am extremely frightened' the way other people say it's Tuesday. Quotes her list by number."
+    childhood: "A very small girl under a very large ladder. Tells you which number on the list this is."
+    values: { duty: 3, honesty: 3, courage: 2 }
+    wants: [{ id: better_lamp, text: "Make a lamp that doesn't need a spark." }]
+    needs:
+      - { id: walts_rounds, text: "Her grandad's knees are going. She's doing half his round and nobody is supposed to know.", status: active, era: childhood }
+      - { id: lamp_parts, text: "Her lamp needs glass she can't afford.", status: dormant, era: academy }
+    fears: ["The dark. She says so."]
+    boundaries: ["Won't leave a lamp unlit to be somewhere more fun."]
+    likes: { topics: [lamps, maps, stars], gifts: [chalk, warm gloves] }
+    secrets: [{ id: stray_waved, text: "A stray follows her round, just outside the light. It has started carrying the ladder. She hasn't told anyone, because it isn't on the list.", reveal_at: { stage: friend } }]
+    ties: [{ npc: walt_cole, kind: grandfather }, { npc: rose_hartwell, kind: distrusts }]
+    moves: [{ year: 423, home: lowlight_rooms }]
+    arc:
+      - { id: hattie_1, when: { stage: acquaintance }, beat: "Lets you hold the ladder. She has never let anyone hold the ladder." }
+      - { id: hattie_2, when: { stage: friendly }, beat: "Shows you her map of every lamp in town, with the ones she hates marked in red." }
+      - { id: hattie_3, when: { stage: friend, secret: stray_waved }, beat: "Takes you to the last lamp and says good night to something you can't see." }
+      - { id: hattie_4, when: { era: academy, stage: close_friend }, beat: "Lights a lamp with no spark in it. It lasts four seconds. She wants you to be the one who writes down the number." }
+
+  - id: rose_hartwell
+    name: Rose Hartwell
+    born: 408
+    role: "Conrad Hartwell's daughter. Later the best-dressed student at Lowlight and the only one with an office."
+    home: hartwell_house
+    station: merchant
+    factions: [hartwell_company]
+    romanceable: true
+    romantic_openness: 45
+    relationship_preference: conditional
+    leisure_with: [wick, ellie_grey]
+    adult_interests: [wick, ellie_grey]
+    training: { paths: [numeracy, letters, speech, observation, circles] }
+    hook: "Five years old and has business cards. She would like to be your friend and has drawn up the paperwork."
+    traits: [clever, tidy, bossy, lonely, fair]
+    voice: "Talks like a bank. Sends invoices for hugs, marked paid. Puts a price on a favour because she thinks that's polite."
+    childhood: "A spotless child with a small briefcase. There's a sandwich in it, and a contract about the sandwich."
+    values: { fairness: 3, cleverness: 2, money: 1 }
+    wants: [{ id: honest_company, text: "Take over the Company and prove it can make money without cheating anybody." }]
+    needs:
+      - { id: real_guest, text: "Nobody has ever come to her house who wasn't there on business.", status: active, era: childhood }
+      - { id: second_ledger, text: "She found a second set of account books and needs someone to check her sums before she says so.", status: dormant, era: academy }
+    fears: ["Being liked for the money", { text: "That her father knows exactly what he's doing", secret: buys_sparks }]
+    boundaries: ["Won't break a contract, even a bad one. Will spend a week looking for the loophole."]
+    likes: { topics: [business, puzzles, gossip], gifts: [something you made, a joke at her expense] }
+    secrets: [{ id: buys_sparks, text: "The Company has been selling the town short measure in lamp sparks for years.", reveal_at: { stage: close_friend } }]
+    ties: [{ npc: conrad_hartwell, kind: father }, { npc: josie_finch, kind: rival }]
+    moves: [{ year: 423, home: lowlight_rooms }]
+    arc:
+      - { id: rose_1, when: { stage: acquaintance }, beat: "Sends you a written invitation to tea. There are eleven kinds of cake and nobody else." }
+      - { id: rose_2, when: { stage: friendly }, beat: "Asks you to teach her to be bad at something." }
+      - { id: rose_3, when: { stage: friend }, beat: "Warns you what her father means to buy next, and asks you not to say who told you." }
+      - { id: rose_4, when: { era: academy, stage: close_friend, secret: buys_sparks }, beat: "Puts two account books on your bed and asks you which one is true." }
+
+  - id: toby_pell
+    name: Toby Pell
+    born: 407
+    role: "The baker's son. Later a student healer at Lowlight."
+    home: pells_bakery
+    station: commoner
+    romanceable: true
+    romantic_openness: 70
+    relationship_preference: exclusive
+    leisure_with: [hattie_cole, sorrel]
+    adult_interests: [hattie_cole]
+    training: { paths: [herbalism, observation, breath, letters, anatomy, circles] }
+    hook: "Built like a barn door. Wants to be a healer. Faints at blood, jam, and a strong description of either, and takes the furniture with him."
+    traits: [kind, slow, brave, hungry, stubborn]
+    voice: "Slow and kind. Apologises to chairs. Announces each faint in advance so people can move their drinks."
+    childhood: "A child the size of a small horse who gives away his bun and then watches it leave."
+    values: { kindness: 3, courage: 2, family: 2 }
+    wants: [{ id: not_faint, text: "Get through one whole operation standing up." }]
+    needs:
+      - { id: flour_sacks, text: "He is carrying sacks for his mother before lessons and falling asleep on his slate.", status: active, era: childhood }
+      - { id: practice_patient, text: "He needs someone to practise bandages on who won't laugh.", status: dormant, era: academy }
+    fears: ["Being big and useless"]
+    boundaries: ["Won't hit anyone. Will stand in the way."]
+    likes: { topics: [food, animals, how bodies work], gifts: [a clean bandage, second helpings] }
+    secrets: [{ id: hurt_someone, text: "At nine he pushed Wick and broke his arm. He has never raised a hand since.", reveal_at: { stage: friend } }]
+    ties: [{ npc: mabel_pell, kind: mother }, { npc: josie_finch, kind: friend }, { npc: wick, kind: careful_around, secret: hurt_someone }]
+    moves: [{ year: 423, home: lowlight_rooms }]
+    arc:
+      - { id: toby_1, when: { stage: acquaintance }, beat: "Shares his lunch with you. It's the first time he's kept half." }
+      - { id: toby_2, when: { stage: friendly }, beat: "Brings you a pigeon with a bad wing and nowhere to keep it." }
+      - { id: toby_3, when: { stage: friend, secret: hurt_someone }, beat: "Tells you why he never plays at fighting." }
+      - { id: toby_4, when: { era: academy, stage: close_friend }, beat: "Stitches a real cut, start to finish. Then he sits down on the floor and asks if it's over." }
+
+  - id: wick
+    name: Wick
+    born: 407
+    role: "A rope boy on the lifts. Later at Lowlight on a Guild place he won't explain."
+    home: stair_top
+    station: commoner
+    romanceable: true
+    romantic_openness: 65
+    relationship_preference: open
+    leisure_with: [rose_hartwell, ellie_grey]
+    adult_interests: [rose_hartwell]
+    training: { paths: [climbing, running, observation, knifework, speech] }
+    hook: "Has told eleven stories about where he's from, and in nine of them he's a prince. The one thing he never lies about is when to run."
+    traits: [charming, quick, hungry, secretive, generous]
+    voice: "Never the same story twice, and always with one ridiculous detail too many. Goes quiet when it's true."
+    childhood: "A very small boy in a very big coat. There may be somebody else's lunch in the coat. There may be a chicken."
+    values: { freedom: 3, loyalty: 2, honesty: -1 }
+    wants: [{ id: find_mother, text: "Find his mother, who went down the Stair when he was three." }]
+    needs:
+      - { id: winter_bed, text: "He sleeps in the lift shed. It's fine in summer.", status: active, era: childhood }
+      - { id: owed_favour, text: "Somebody is calling in a favour and he wants a way out of it.", status: dormant, era: academy }
+    fears: ["That she isn't lost, and just left", { text: "The people he sells news to", secret: sells_news }]
+    boundaries: ["Never steals from someone poorer than he is.", "Won't be pitied."]
+    likes: { topics: [the lifts, tricks, food], gifts: [a warm coat, a secret] }
+    secrets: [{ id: sells_news, text: "He sells news to a woman with a white hand chalked inside her cloak. She pays him in hints about his mother.", reveal_at: { stage: close_friend } }]
+    ties: [{ npc: josie_finch, kind: friend }, { npc: bess_harrow, kind: avoids }]
+    moves: [{ year: 423, home: lowlight_rooms }]
+    arc:
+      - { id: wick_1, when: { stage: acquaintance }, beat: "Teaches you to tell from the rope whether the lift is coming up full or empty." }
+      - { id: wick_2, when: { stage: friendly }, beat: "Gives you back something you hadn't noticed was gone." }
+      - { id: wick_3, when: { stage: friend }, beat: "Tells you about his mother, and it's the same story the next day." }
+      - { id: wick_4, when: { era: academy, stage: close_friend, secret: sells_news }, beat: "Tells you who's been paying him, and what they asked about you." }
+
+  - id: sorrel
+    name: Sorrel
+    born: 407
+    role: "A girl from the camps on the eighth floor. Later the best spear at Lowlight."
+    home: long_grass
+    station: camp
+    factions: [camp_people]
+    romanceable: true
+    romantic_openness: 50
+    relationship_preference: open
+    leisure_with: [hattie_cole, toby_pell]
+    adult_interests: [hattie_cole]
+    training: { paths: [spearwork, footing, observation, archery, herbalism] }
+    hook: "Grew up eight floors down and has punched a giant crab. She thinks the sky is the most reckless thing she's ever seen."
+    traits: [blunt, calm, curious, generous, easily offended]
+    voice: "Short, plain sentences. Treats the weather as a personal attack. Asks the rude question and waits for the answer."
+    childhood: "Eleven, with a spear, a goat and no indoor voice. Walks round the edges of things in case the sky notices."
+    values: { sharing: 3, plain_speech: 3, courage: 2 }
+    wants: [{ id: see_the_sea, text: "See a sea with a real sky on it, and not fall in." }]
+    needs:
+      - { id: sky_walk, text: "She wants to cross the square without holding on to the wall.", status: active, era: childhood }
+      - { id: reading_late, text: "She reads slowly and has been hiding it from her teachers.", status: dormant, era: academy }
+    fears: ["The sky"]
+    boundaries: ["Never breaks a stray. Never says why unless you ask properly."]
+    likes: { topics: [goats, weather, strays], gifts: [cheese, a good hat] }
+    secrets: [{ id: strays_queue, text: "The camps know what strays are. They're dead people, standing in a queue. The camps bring them soup. They stopped telling townsfolk because everyone just said 'a queue for what?'", reveal_at: { stage: friend } }]
+    ties: [{ npc: josie_finch, kind: sparring_partner }, { npc: conrad_hartwell, kind: distrusts }]
+    moves: [{ year: 419, home: guild_hall }, { year: 423, home: lowlight_rooms }]
+    arc:
+      - { id: sorrel_1, when: { stage: acquaintance }, beat: "Walks across the square with a bucket on her head so she can't see up. She asks you to steer." }
+      - { id: sorrel_2, when: { stage: friendly }, beat: "Cooks for you, gives you the first bowl, and puts another one outside the door." }
+      - { id: sorrel_3, when: { stage: friend, secret: strays_queue }, beat: "You ask her properly about the bowl. She tells you who it's for." }
+      - { id: sorrel_4, when: { era: academy, stage: close_friend }, beat: "Lies on her back in a field and looks straight up. She holds on to your sleeve the whole time." }
+
+  - id: ellie_grey
+    name: Ellie Grey
+    born: 409
+    role: "A quiet girl who started at Lowlight a year early and has never done her own washing."
+    home: kingsbridge
+    station: unknown
+    romanceable: true
+    romantic_openness: 40
+    relationship_preference: exclusive
+    leisure_with: [rose_hartwell, wick]
+    adult_interests: [rose_hartwell]
+    birth: { capacity: 20, channels: 5 }
+    training: { paths: [circles, letters, breath, observation, wards] }
+    hook: "A princess in the worst disguise in the kingdom. Her face is on the coins. Nobody has the heart to mention it."
+    traits: [polite, observant, guilty, determined, hopeless at chores]
+    voice: "Beautiful manners. Says 'we' and then 'I mean I'. Thanks doors. Is amazed by soup."
+    childhood: "Eight years old, under a table, wearing a false moustache and a very good tiara."
+    values: { honesty: 2, kindness: 3, duty: 2 }
+    wants: [{ id: find_sam, text: "Find out what happened to her friend Sam, who was taken for an Old Soul." }]
+    needs: [{ id: ordinary_things, text: "She doesn't know how to do anything ordinary, and is too embarrassed to ask.", status: active }]
+    fears: [{ text: "Being fetched home", secret: is_princess }, "Finding out her family did something wrong"]
+    boundaries: ["Won't lie to a direct question twice.", "Won't let anyone be punished in her place."]
+    likes: { topics: [old stories, birds, how things work], gifts: [something ordinary, a letter] }
+    secrets:
+      - { id: is_princess, text: "She is Princess Eleanor, the king's youngest. She believes nobody has noticed. Everybody has noticed.", reveal_at: { stage: friend } }
+      - { id: long_house, text: "Sam is alive. The Old Souls live in a pretty house with a locked gate and unlimited cake, and her father won't say why. He goes red.", reveal_at: { stage: close_friend } }
+    ties: [{ npc: silas_crane, kind: knows_him, secret: is_princess, note: "He used to bring her sweets. He mustn't see her here." }, { npc: ida_bright, kind: protected_by, secret: is_princess }]
+    moves: [{ year: 423, home: lowlight_rooms }]
+    arc:
+      - { id: ellie_1, when: { stage: acquaintance }, beat: "Asks you, very quietly, how one washes a sock." }
+      - { id: ellie_2, when: { stage: friendly }, beat: "Talks about her friend Sam, who knew the names of things nobody else did." }
+      - { id: ellie_3, when: { stage: friend, secret: is_princess }, beat: "Tells you her real name, then asks you to go on using the other one." }
+      - { id: ellie_4, when: { era: academy, stage: close_friend, secret: long_house }, beat: "Shows you a letter from Sam with half of it cut out. She wants to go and get him, and she wants you to come." }

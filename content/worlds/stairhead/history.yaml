@@ -1,0 +1,11 @@
+timeline:
+  - { year: 1, id: kingdom, known_by: public, topics: [alder, king, kingdom], text: "The first king, Alder, finds the Stair by falling down it, and builds a town round it so that it looks deliberate. The years are counted from then." }
+  - { year: 3, id: lost_key, known_by: secret, text: "Alder locks the last door to win an argument with the doorman, and loses the key. He tells nobody." }
+  - { year: 5, id: first_strays, known_by: public, topics: [stray, strays, spark, sparks], text: "The first strays are seen on the Stair, standing one behind the other. Someone finds out that sparks shine." }
+  - { year: 60, id: old_soul_law, known_by: public, topics: [old soul, old souls, finder, finders, law], text: "The Old Soul law is passed. The king's Finders start visiting towns." }
+  - { year: 210, id: lifts, known_by: public, topics: [lift, lifts, lift day], text: "The first lift is finished, down to the fifth floor. The town stops being small." }
+  - { year: 298, id: school, known_by: public, topics: [lowlight, school], text: "Lowlight School opens on the fifth floor, because putting it anywhere sensible needed a form." }
+  - { year: 371, id: floor_thirty, known_by: public, topics: [bottom, thirtieth, last door, thirty], text: "Seven delvers reach the thirtieth floor. One comes back, Tom Latch. Asked what he saw, he laughs until he has to be carried to bed. He has never explained." }
+  - { year: 407, id: ned, known_by: public, topics: [ned, uncle], text: "Ned Finch of the Copper Kettle goes down past the twentieth floor and doesn't come up. He'd left a note saying he'd be back for tea. The Guild clerk still hasn't crossed him off." }
+  - { year: 408, id: player_born, known_by: secret, text: "The twins are born at the Copper Kettle. One of them has been here before, in a way." }
+  - { year: 412, id: opening, known_by: author, text: "The opening year. The twins are four." }

@@ -1,0 +1,86 @@
+npcs:
+  - id: ida_bright
+    name: Mrs Ida Bright
+    born: 354
+    role: "Head of Lowlight School."
+    home: lowlight
+    factions: [lowlight_staff]
+    training: { paths: [letters, wards, circles], prior: { letters: 9, circles: 8 } }
+    hook: "Has never been seen standing still. Meetings with her are held at a jog."
+    traits: [brisk, clever, kind in a hurry, secretive]
+    voice: "Short questions over her shoulder. By the time you've answered she's in another building."
+    values: { learning: 3, safety: 3, obedience: -2 }
+    wants: [{ id: keep_school_free, text: "Keep the Crown and the Company out of her school." }]
+    needs: [{ id: leaking_roof, text: "The money has run out before the winter has.", status: active }]
+    fears: ["Having to choose one child over the rest"]
+    boundaries: ["Never hands a student to anyone."]
+    likes: { topics: [students, boats, good handwriting], gifts: [silence before nine] }
+    secrets: [{ id: hides_old_souls, text: "She has hidden three Old Souls among her students in twenty years. She lost one.", reveal_at: { stage: confidant } }]
+    ties: [{ npc: tom_latch, kind: trusts }, { npc: abel_dunn, kind: worries_about }]
+
+  - id: miss_thorn
+    name: Miss Agnes Thorn
+    born: 356
+    role: "Teaches swords at Lowlight. Small, elderly and always knitting."
+    home: lowlight_yard
+    factions: [lowlight_staff]
+    training: { paths: [blade, footwork], prior: { blade: 9, footwork: 9 } }
+    hook: "Tiny, elderly, always knitting. Once held the twelfth floor alone all night with a butter knife, and finished a scarf."
+    traits: [courteous, precise, terrifying, fond of cake]
+    voice: "'Again, dear.' Never louder than that. Strong men have wept at 'dear'."
+    values: { hard_work: 3, manners: 2, showing_off: -3 }
+    wants: [{ id: one_good_student, text: "Teach one student who is better than she was." }]
+    needs: [{ id: dropped_stitches, text: "Her eyes are going. She'd like someone to read her pattern to her and keep it quiet.", status: active }]
+    fears: ["Former students' names on the list at the Top Step"]
+    boundaries: ["Won't teach anyone who enjoys hurting people."]
+    likes: { topics: [knitting, footwork, cake], gifts: [good wool] }
+    ties: [{ npc: dot_finch, kind: old_rival, note: "They each say the other one cheated." }]
+    mentor_for: [blade]
+    mentor_criteria: "Signs off when you've practised every day for a week without being told, and said please."
+
+  - id: abel_dunn
+    name: Mr Abel Dunn
+    born: 385
+    role: "Teaches magic and wards at Lowlight. Usually missing an eyebrow."
+    home: lowlight_workrooms
+    factions: [lowlight_staff]
+    training: { paths: [wards, circles, lanterns], prior: { wards: 4, circles: 9, lanterns: 5 } }
+    hook: "A genius with no eyebrows. His workroom has had nine doors this year, and is now on curtains."
+    traits: [brilliant, nervous, honest, untidy]
+    voice: "Starts three sentences and finishes the best one. Says 'stand back' just after the bang."
+    values: { learning: 3, honesty: 3, caution: 1 }
+    wants: [{ id: what_sparks_are, text: "Find out what a spark really is." }]
+    needs: [{ id: tidy_notes, text: "He has lost a month of notes somewhere in his own room.", status: active }]
+    fears: [{ text: "That he already knows the answer", secret: spark_spoke }]
+    boundaries: ["Won't publish something he can't prove. Won't hide it once he can."]
+    likes: { topics: [sparks, lamps, mistakes], gifts: [chalk, a fire bucket] }
+    secrets: [{ id: spark_spoke, text: "Last year a spark cracked on his bench and a voice said 'and another thing' and complained about soup for a full minute.", reveal_at: { stage: friend } }]
+    ties: [{ npc: hattie_cole, kind: encourages }, { npc: ida_bright, kind: afraid_of }]
+    mentor_for: [wards]
+    mentor_criteria: "Signs off on a ward that holds for a whole night with you asleep beside it."
+
+  - id: tom_latch
+    name: Tom Latch
+    born: 348
+    role: "Caretaker at Lowlight. Mends the locks."
+    home: lowlight_shed
+    factions: [lowlight_staff]
+    training: { paths: [hourglass, wards, footing], prior: { hourglass: 1, wards: 4, footing: 9 } }
+    hook: "Sweeps the steps and is the only living person who has seen the last door. If you ask him about it he starts laughing and has to go and sit in his shed."
+    traits: [quiet, stubborn, gentle, easily tickled]
+    voice: "Few words. Talks about locks when he means people. Now and then something tickles him and he won't say what."
+    values: { honesty: 2, patience: 3, caution: 3 }
+    wants: [{ id: right_person, text: "Teach one person to open the door, and make sure they want to for the right reason." }]
+    needs: [{ id: heavy_ladder, text: "The big lamp needs changing and his hands shake.", status: active }]
+    fears: ["Having to explain it to the people in the queue"]
+    boundaries: ["Never talks about the thirtieth floor to anyone who asks about treasure."]
+    likes: { topics: [locks, keys, quiet], gifts: [a key that fits nothing] }
+    secrets: [{ id: read_the_note, text: "There's a note pinned to the last door, four hundred years old, in King Alder's own handwriting. It says BACK IN FIVE MINUTES.", reveal_at: { stage: confidant } }]
+    ties: [{ npc: dot_finch, kind: old_friend, note: "Her friends are still in the queue, and he hasn't known how to put it." }, { npc: ida_bright, kind: trusts }]
+    mentor_for: [hourglass]
+    mentor_criteria: "Only someone who has told him the truth about what they are."
+    arc:
+      - { id: latch_1, when: { era: academy, stage: acquaintance }, beat: "Hands you a lock and no key, and goes back to sweeping." }
+      - { id: latch_2, when: { era: academy, stage: friendly }, beat: "Watches you use an oddment the right way. He doesn't say anything, but he shuts the shed door." }
+      - { id: latch_3, when: { era: academy, stage: friend }, beat: "Tells you why the other six didn't come back from floor thirty. They saw a queue, and joined it." }
+      - { id: latch_4, when: { era: academy, stage: close_friend }, beat: "Asks you straight out what you are. He says you can take your time." }

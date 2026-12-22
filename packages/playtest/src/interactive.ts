@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Chat, Memory } from "@airpg/dm";
 import { migrateSave, newGameFromWorld } from "@airpg/engine";
-import { loadWorld } from "@airpg/engine/load";
+import { loadWorldById, worldOfSave, WORLDS } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { answerNotes, describeSuggestion, questionFor, slotIdeas, slotNotes } from "./suggestions.js";
@@ -12,7 +12,7 @@ import { statusCard, statusText } from "./status.js";
 
 async function main() {
   if (process.argv.includes("--help")) {
-    console.log("npm run game -- [--help]\nSet AIRPG_MODEL, AIRPG_SMALL_MODEL, AIRPG_PROVIDER (codex, api or claude), AIRPG_NAME, AIRPG_PRONOUNS, or AIRPG_DIR. Type /quit to save and exit; /status shows your current status.");
+    console.log(`npm run game -- [--help]\nSet AIRPG_MODEL, AIRPG_SMALL_MODEL, AIRPG_PROVIDER (codex, api or claude), AIRPG_NAME, AIRPG_PRONOUNS, AIRPG_WORLD (${WORLDS.map(w => w.id).join(" or ")}, new games only), or AIRPG_DIR. Type /quit to save and exit; /status shows your current status.`);
     return;
   }
   const provider = process.env.AIRPG_PROVIDER ?? "codex";
@@ -23,7 +23,6 @@ async function main() {
   const session = { campaign: "campaign", branch: "main", session: randomUUID() };
   let chat: Chat | undefined;
   try {
-    const game = loadWorld("content/world");
     await memory.recover(model);
     const input = createInterface({ input: process.stdin, output: process.stdout, terminal: process.stdin.isTTY });
     const lines = input[Symbol.asyncIterator]();
@@ -33,12 +32,13 @@ async function main() {
       return next.done ? "" : String(next.value).trim();
     };
     const stored = memory.loadSave(session);
+    const game = loadWorldById("content", stored ? worldOfSave(stored) : process.env.AIRPG_WORLD);
     let state = stored && migrateSave(stored, game);
     const fresh = !state;
     while (!state) {
       // Ask who the player is, unless the environment already says.
       const questions = creationQuestions(game);
-      const name = process.env.AIRPG_NAME ?? await ask(`\n${questions.name}\n(A first name alone keeps the family name Fenwick; add a family name to give it to your whole family.)`);
+      const name = process.env.AIRPG_NAME ?? await ask(`\n${questions.name}\n(A first name alone keeps the family name ${game.world.roles.familyName}; add a family name to give it to your whole family.)`);
       const pronouns = process.env.AIRPG_PRONOUNS ?? await ask("\nHow should the story refer to you? (he, she or they)");
       try {
         state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name: name || "Wren", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });

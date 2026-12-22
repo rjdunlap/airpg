@@ -3,7 +3,7 @@ import type { Content } from "./content.js";
 import { toSlotIndex } from "./calendar.js";
 import { isFamily, type Emit } from "./relationships.js";
 import type { GameState } from "./types.js";
-import type { World } from "./world.js";
+import { DEFAULT_ROLES, type World } from "./world.js";
 
 export interface Project {
   target: string;
@@ -57,8 +57,8 @@ export function initialWorld(w: World, content:Content, clock:GameState["clock"]
   };
 }
 
-export function gossip(s: GameState, fact: string) {
-  s.offscreen?.gossip.push({ fact, at: toSlotIndex(s.clock) + 6, recipient: "maud_tenney" });
+export function gossip(s: GameState, fact: string, w?: World) {
+  s.offscreen?.gossip.push({ fact, at: toSlotIndex(s.clock) + 6, recipient: w?.roles.gossip ?? DEFAULT_ROLES.gossip });
 }
 
 function projectStanding(s: GameState, w: World, id: string) {
@@ -133,8 +133,8 @@ export function tickWorld(s: GameState, w: World, emit: Emit) {
     if (knows.includes(g.fact)) continue;
     knows.push(g.fact);
     emit("heard", { recipient: g.recipient, fact: g.fact });
-    if (g.recipient === "maud_tenney") {
-      o.gossip.push({ fact: g.fact, at: now + 6, recipient: "lowbell" });
+    if (g.recipient === w.roles.gossip) {
+      o.gossip.push({ fact: g.fact, at: now + 6, recipient: w.roles.home });
     }
   }
 }

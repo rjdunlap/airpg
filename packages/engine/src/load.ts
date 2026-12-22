@@ -2,13 +2,16 @@
 // itself stays free of file-system code (import "@airpg/engine/load" on the server only).
 
 import { readdirSync, readFileSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { parse } from "yaml";
 import { compileWorld, REQUIRED_FILES, type CompiledWorld, type RawWorld } from "./world.js";
 
 function readYaml(path: string): Record<string, unknown> {
   const doc = parse(readFileSync(path, "utf8")) as unknown;
   if (!doc || typeof doc !== "object") throw new Error(`${path}: expected a YAML mapping`);
+  // One file can stand in for another world's, like the Earth questions, which are the same everywhere.
+  const shared = (doc as Record<string, unknown>).same_as;
+  if (typeof shared === "string") return readYaml(join(dirname(path), shared));
   return doc as Record<string, unknown>;
 }
 
@@ -37,3 +40,19 @@ export function loadWorld(dir: string): CompiledWorld {
   }
   return compiled;
 }
+
+/** Every playable world in the repository. The first is what a new game starts in. */
+export const WORLDS = [
+  { id: "stairhead", dir: "worlds/stairhead" },
+  { id: "bellreach", dir: "world" },
+] as const;
+
+/** Load one of the repository's worlds by id. `contentDir` is the repository's content folder. */
+export function loadWorldById(contentDir: string, id: string = WORLDS[0].id): CompiledWorld {
+  const found = WORLDS.find((w) => w.id === id);
+  if (!found) throw new Error(`There is no world called ${id}. Choose ${WORLDS.map((w) => w.id).join(" or ")}.`);
+  return loadWorld(join(contentDir, found.dir));
+}
+
+/** The world a save belongs to, from its ruleset ("bellreach@14"). */
+export const worldOfSave = (save: { ruleset: string }): string => save.ruleset.split("@")[0]!;

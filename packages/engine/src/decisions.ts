@@ -25,6 +25,7 @@ export const choices = {
 
 export function options(s: GameState, ev: ScheduledEvent) {
   const has = (key: string) => s.player.flags.includes(key);
+  if (ev.labels) return (ev.choices ?? []).filter((c) => !ev.choiceNeeds?.[c] || has(ev.choiceNeeds[c]!));
   const moves = encounterView(s, ev.id)?.moves.map(m => m.id) ?? [];
   if (ev.id === "merit_trial_1198" && !s.player.flags.includes("writ_repealed")) return [];
   if (ev.id === "midsun_fair_harrowgate" && (s.player.paths.bellcraft?.tier ?? 0) < 2)
@@ -54,6 +55,15 @@ export function decide(s: GameState, ev: ScheduledEvent, selected: string | unde
   if (!selected) return;
   mark(selected);
   emit("decision", { id: ev.id, choice: selected });
+  const outcomes = world?.events.find((e) => e.id === ev.id)?.outcomes;
+  if (outcomes) {
+    const { trust: people = {}, standing: groups = {}, flags: marks = [], gossip: spreads } = outcomes[selected] ?? {};
+    for (const [who, [amount, label]] of Object.entries(people)) trust(who, amount, label);
+    for (const [id, [amount, label]] of Object.entries(groups)) standing(id, label, amount);
+    marks.forEach(mark);
+    if (spreads) gossip(s, selected, world);
+    return;
+  }
   if (ev.id === "south_road_1200") {
     if (flags.includes("doses_delivered")) trust("vera_mallin", 5, "Sent the fever doses ahead");
     else if (flags.includes("float_doses") || flags.includes("case_stranded")) trust("vera_mallin", -3, "Missed the evening dose in the reeds");
@@ -144,7 +154,7 @@ export function decide(s: GameState, ev: ScheduledEvent, selected: string | unde
       trust("hesper_fenwick", support ? -5 : 5, "Bryn's enlistment");
       trust("bryn_fenwick", support ? 7 : -4, "Bryn's enlistment");
       if (support) { mark("greywatch_letters"); standing("marchwardens","Supported Bryn’s service",8); }
-      gossip(s, selected);
+      gossip(s, selected, world);
       break;
     }
     case "redraw_letter":
@@ -166,7 +176,7 @@ export function decide(s: GameState, ev: ScheduledEvent, selected: string | unde
       mark("testified_fees");
       standing("crown","Testified for merit students",12);
       standing("house_aubrecht","Testified against higher fees",-15);
-      gossip(s, selected);
+      gossip(s, selected, world);
       break;
     case "service_bond":
       mark("four_years_service");

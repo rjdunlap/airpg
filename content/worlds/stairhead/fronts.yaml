@@ -1,0 +1,37 @@
+# `text` is for us. `public` is what people say about it two days later. No secrets in `public`.
+fronts:
+  - id: the_knocking
+    name: The knocking
+    kind: campaign
+    dangers:
+      - { id: hand, faction: open_hand, type: "Secret group", impulse: "to open the door whatever it costs" }
+      - { id: crown, faction: crown, type: "Frightened king", impulse: "to keep the door shut" }
+    portents:
+      - { year: 412, term: 3, week: 12, day: 6, slot: 2, text: "The front of the queue loses patience and knocks for the first time in a hundred years.", public: "People at the Top Step on Lamp Night say they heard knocking, three knocks, from a long way down. Mabel Pell says it sounded cross." }
+      - { not_before: 416, text: "The queue gets longer and backs up the Stair.", public: "The Guild says strays are turning up on floors where nobody has seen one before, one behind the other, facing down." }
+      - { not_before: 419, text: "The Open Hand reaches Stairhead.", public: "Somebody has chalked a white hand on the arch at the Top Step. It was scrubbed off, and next morning it was back." }
+      - { not_before: 421, unless: cellar_shown, text: "The Open Hand finds the crack under the inn by itself.", public: "A guest at the Copper Kettle left in the night without his boots, his trousers or paying, and the cellar shelves had been moved." }
+      - { not_before: 424, text: "Ned Finch is seen. He joined the queue to be polite and can't bring himself to leave it.", public: "A delver swears she saw a light in a window in the Quiet City, and a man holding somebody's place." }
+    stakes:
+      - "Who learns what the player is, and what do they do about it?"
+      - "Does the door open, and who decides?"
+  - id: market_street
+    name: Hartwell buys Market Street
+    kind: adventure
+    dangers:
+      - { id: company, faction: hartwell_company, type: "Rich neighbour", impulse: "to own what it can't tidy" }
+    portents:
+      - { not_before: 414, text: "The rope shop sells.", public: "The rope shop has sold to the Hartwell Company. The sign went up before the old man had packed." }
+      - { not_before: 418, text: "The bath house sells.", public: "Hartwell's have bought the bath house. A bath is a penny more." }
+      - { not_before: 421, term: 2, text: "The bank that holds the inn's loan is bought.", public: "The Hartwell Company has bought the little bank on the corner, and every loan in it." }
+    stakes:
+      - "Does the Copper Kettle stay in the family?"
+  - id: lamps
+    name: Not enough lamps
+    kind: adventure
+    portents:
+      - { not_before: 415, text: "Lamps burn out faster.", public: "Lamps on the Stair are going out sooner than they used to. The lamplighters are up half the night." }
+      - { not_before: 420, text: "The third floor is closed for a week.", public: "Crab Beach was shut for a week because the lamps failed. Crab costs double." }
+      - { not_before: 425, text: "A whole floor goes dark.", public: "The tenth floor is dark. All of it. The Guild has roped it off." }
+    stakes:
+      - "How long can the town live on something it doesn't understand?"
