@@ -29,7 +29,7 @@ npcs:
       - { id: win_spurs, text: "Win the Thornwall tourney and be named her father's heir over her brothers." }
     needs:
       - { id: father_notice, text: "Her father hasn't said a kind word to her in a year.", status: active }
-    fears: ["Being ordinary", "Her family's debt becoming public"]
+    fears: ["Being ordinary", { text: "Her family's debt becoming public", secret: house_debt }]
     boundaries: ["Never apologises in public.", "Will not be seen to accept help from a commoner, at first."]
     likes: { topics: [tourney lore, horses, old ballads], gifts: [a ribbon in house colours, a good book of tactics] }
     dislikes: { topics: [money, the Writ of Merit] }
@@ -37,7 +37,7 @@ npcs:
       - { id: house_debt, text: "House Aubrecht is drowning in debt to House Saltash. She found the letters.", reveal_at: { stage: close_friend } }
     ties:
       - { npc: tamsin_reed, kind: rival }
-      - { npc: imogen_saltash, kind: rival, note: "Imogen's family owns her family's debt. Imogen knows. Corisande knows she knows." }
+      - { npc: imogen_saltash, kind: rival, secret: house_debt, note: "Imogen's family owns her family's debt. Imogen knows. Corisande knows she knows." }
     arc:
       - { id: cori_c1, when: { age: 4, event: aubrecht_progress_1188 }, beat: "The retinue stops at Lowbell; she wanders off and gets her boots stuck in the millpond." }
       - { id: cori_1, when: { era: academy, stage: acquaintance }, beat: "Circulates a petition for anonymous scoring. If you guided her out of the pond she offers you the first pen, then denies remembering why." }
@@ -151,7 +151,7 @@ npcs:
       - { id: be_a_true_listener, text: "Be found worthy by the Choir; earn a name of her own in the cloister." }
     needs:
       - { id: one_friend, text: "She has never had a friend outside the cloister.", status: active }
-    fears: ["That the Unmoored she reports are hurt", "That they aren't monsters"]
+    fears: [{ text: "That the Unmoored she reports are hurt", secret: hears_you }, { text: "That they aren't monsters", secret: hears_you }]
     boundaries: ["Won't lie under oath. Won't betray the Choir lightly; doing so is her arc, not a gift."]
     likes: { topics: [hymns, stars, gardens, small animals], gifts: [a pressed flower, sheet music] }
     secrets:

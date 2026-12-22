@@ -4,6 +4,11 @@ import {
   adultNpcEligible,
   npcCompletedAdult,
   bondCallbacks,
+  currentNeed,
+  isFamily,
+  knows,
+  npcAge,
+  STAGES,
   formatWorldDate,
   npcCompany,
   toSlotIndex,
@@ -12,9 +17,44 @@ import {
 } from "@airpg/engine";
 import type { Request, Tool } from "./claude.js";
 
-export function card(world: World, s: GameState, id: string) {
+const list = <T>(v: unknown) => (Array.isArray(v) ? v : []) as T[];
+
+/** What drives this person: for the narrator to act on, never to announce. Anything that would give
+ *  away a secret stays out until the friendship has earned it. `present` is everyone in the scene. */
+function inner(world: World, s: GameState, id: string, present: string[]) {
+  const npc = world.npcs[id]!;
+  const bond = s.bonds[id];
+  const stage = STAGES.indexOf(bond?.stage ?? "stranger");
+  const secrets = new Map(list<{ id: string; reveal_at?: { stage?: (typeof STAGES)[number] } }>(npc.secrets)
+    .map((x) => [x.id, STAGES.indexOf(x.reveal_at?.stage ?? "stranger")]));
+  const open = (secret?: string) => !secret || (!isFamily(npc) && stage >= (secrets.get(secret) ?? Infinity));
+  const need = currentNeed(s, npc);
+  const values = Object.entries((npc.values ?? {}) as Record<string, number>)
+    .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2)
+    .map(([value, weight]) => `${weight < 0 ? "dislikes" : "cares about"} ${value.replaceAll("_", " ")}`);
+  return {
+    wants: list<{ text: string }>(npc.wants).map((x) => x.text),
+    ...(need ? { need: need.text, mayAskForHelp: stage >= 1 } : {}),
+    fears: list<string | { text: string; secret?: string }>(npc.fears)
+      .flatMap((x) => typeof x === "string" ? [x] : open(x.secret) ? [x.text] : []),
+    values,
+    boundaries: list<string>(npc.boundaries),
+    ties: list<{ npc: string; kind: string; note?: string; secret?: string }>(npc.ties).flatMap((t) => {
+      const other = world.npcs[t.npc] ?? world.minorNpcs[t.npc];
+      const here = present.includes(t.npc);
+      if (!other || (!here && !knows(s, t.npc))) return [];
+      return [{ name: String(other.name), kind: t.kind.replaceAll("_", " "), ...(here ? { here } : {}),
+        ...(t.note && open(t.secret) ? { note: t.note } : {}) }];
+    }),
+  };
+}
+
+export function card(world: World, s: GameState, id: string, present: string[] = []) {
   if (!Object.hasOwn(world.npcs, id)) return;
-  const { name, traits, voice } = world.npcs[id]!;
+  const npc = world.npcs[id]!;
+  const { name, traits, voice } = npc;
+  const age = npcAge(world, id, s.clock);
+  const role = typeof npc.role === "string" ? npc.role : undefined;
   const bond = s.bonds[id];
   const company = npcCompany(s, id).flatMap((pair) => {
     const otherId = pair.people.find((person) => person !== id);
@@ -28,8 +68,13 @@ export function card(world: World, s: GameState, id: string) {
   });
   return {
     name,
+    age,
+    // First sentence only: the rest of a role often tells the future.
+    role: role?.split(isFamily(npc) ? /[.,]/ : /\.\s|\.$/)[0],
     traits,
     voice,
+    ...(age !== undefined && age < 14 && npc.childhood ? { childhood: npc.childhood } : {}),
+    private: inner(world, s, id, present),
     sharedProject: s.creations?.find(w => w.npcId === id)?.title,
     stage: bond?.stage ?? "stranger",
     ...(company.length ? { regularCompany: company } : {}),

@@ -82,7 +82,7 @@ function festivals(world: World, s: GameState) {
 
 /** Thornwall's holiday weeks, for enrolled students. */
 function holidays(world: World, s: GameState) {
-  const terms = (world.raw.academy.terms ?? world.raw.academy) as Entry;
+  const terms = (world.raw.academy.academy ?? {}) as Entry;
   const { teaching_weeks: weeks, holidays: note } = terms;
   const enrolled = s.player.flags.includes("enrolled") && !s.player.flags.includes("graduated");
   return enrolled && typeof weeks === "number" && s.clock.week > weeks ? [text(note)] : [];

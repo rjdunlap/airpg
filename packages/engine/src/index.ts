@@ -11,7 +11,7 @@ export * from "./world.js";
 export { migrateSave } from "./migrate.js";
 export { options as beatOptions } from "./decisions.js";
 export { encounterView, surveyDaylight, winterProject, independentProjects } from "./encounters.js";
-export { isFamily, reachable, VISITS, type Bond, type Visit } from "./relationships.js";
+export { currentNeed, isFamily, reachable, VISITS, type Bond, type Visit } from "./relationships.js";
 export { activityId, everydayPath, pathLibrary } from "./everyday.js";
 
 export { attributeSlots, attributeOffers, type AttributeDef } from "./attributes.js";
@@ -25,3 +25,4 @@ export { quote, taskAvailable, type EconomyState } from "./economy.js";
 
 export { AFFINITY_GRADES, affinitySlots, affinityGrade, spellCost, recipeKnown, ritualTarget, type AffinityGrade } from "./rituals.js";
 export { needLevels, NEEDS, type Needs } from "./needs.js";
+export * from "./skip.js";

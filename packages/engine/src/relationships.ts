@@ -19,7 +19,7 @@ export interface Bond {
   mode: "active" | "maintenance";
   axes: Scores;
   modifiers: { label: string; source: number; at: number; changes: Scores; halfLife: number }[];
-  /** Lives with the player: no neglect decay from going weeks without a formal visit. */
+  /** Raised the player: known all their life, so no secret counts as earned from the starting stage alone. */
   family?: true;
   week: number;
   visits: number;
@@ -86,11 +86,9 @@ function project(b: Bond, now: number) {
   for (const m of b.modifiers) {
     const age = (now - m.at) / 3;
     const weight = 0.2 + 0.8 * 2 ** (-age / m.halfLife);
-    for (const axis of axes) totals[axis] += m.changes[axis] * weight;
+    // Time heals but never harms: hurts fade, good memories keep their full value however long the absence.
+    for (const axis of axes) totals[axis] += m.changes[axis] * (m.changes[axis] < 0 ? weight : 1);
   }
-  const neglect = b.family ? 0 : Math.max(0, Math.floor((now - b.lastContact) / 21) - 2);
-  totals.affection -= neglect;
-  totals.familiarity -= neglect;
   for (const axis of axes) {
     const cap = axis === "trust" || axis === "affection" ? Math.min(100, b.axes.familiarity + 10) : 100;
     b.axes[axis] = Math.max(axis === "familiarity" ? 0 : -cap, Math.min(cap, Math.round(totals[axis])));
@@ -177,6 +175,14 @@ function advanceBond(s: GameState, npc: NpcSheet, b: Bond, now: number, emit: Em
   emit("rel.stage_advanced", { npcId: npc.id, stage: b.stage });
 }
 
+/** What this person currently needs help with, if anything the player hasn't already done. */
+export function currentNeed(s: GameState, npc: NpcSheet) {
+  const era = s.player.flags.includes("enrolled") ? "academy" : "childhood";
+  const needs = npc.needs as { id: string; text: string; era?: string; status: string }[] | undefined;
+  const need = needs?.find((n) => (n.era ? n.era === era : n.status === "active"));
+  return need && !s.bonds[npc.id]?.deeds.includes(need.id) ? need : undefined;
+}
+
 export function visit(s: GameState, w: World, id: string, action: Visit, proposals: unknown[], emit: Emit) {
   if (!Object.hasOwn(w.npcs, id) || !reachable(w, s, id) || !s.player.flags.includes("memories_clear"))
     return "That person is unavailable.";
@@ -192,10 +198,8 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
     return;
   }
   if (action === "promise" && old?.promise) return "You already promised to return.";
-  const era = s.player.flags.includes("enrolled") ? "academy" : "childhood";
-  const needs = npc.needs as { id: string; era?: string; status: string }[] | undefined;
-  const need = needs?.find((n) => (n.era ? n.era === era : n.status === "active"));
-  if (action === "help" && (!need || !old || STAGES.indexOf(old.stage) < 1 || old.deeds.includes(need.id)))
+  const need = currentNeed(s, npc);
+  if (action === "help" && (!need || !old || STAGES.indexOf(old.stage) < 1))
     return "There is no open request you can help with.";
   if (action === "help" && (s.player.effort < 1 || s.player.injuredSlots || old?.promise))
     return "You need a free, healthy shift to help.";

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -47,7 +47,7 @@ async function main() {
       }
       const pronouns = process.env.AIRPG_PRONOUNS ?? await ask("\nWho are you in this life? (he, she or they)");
       try {
-        state = newGameFromWorld(game, { seed: 7, name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
+        state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
         memory.createSave(session, state);
       } catch (error) {
         console.log(error instanceof Error ? error.message : error);
@@ -73,7 +73,7 @@ async function main() {
         try {
           const reply = await chat.turn(text, chat.state.revision);
           console.log(`\n${reply.header}\n\n${reply.prose}`);
-          if (reply.result.refusal) console.log(`\n${reply.result.refusal}`);
+          if (reply.refusal && reply.refusal !== reply.prose) console.log(`\n${reply.refusal}`);
           const ideas = reply.suggestions.map(idea => describeSuggestion(idea, game, chat!.state)).filter(Boolean);
           if (ideas.length) console.log("\nIdeas: " + ideas.join(" | "));
         } catch (error) { console.error("Turn failed:", error instanceof Error ? error.message : error); }

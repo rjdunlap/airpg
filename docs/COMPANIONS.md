@@ -150,8 +150,8 @@ interface RelModifier {
 ```
 
 - **Baseline** comes from compatibility: facet clashes (DF rule: one > 60, the other < 40 on an opposed pair) and values alignment between the NPC and the player's *logged conduct* (see 3.4), plus house/faction stance and station gap.
-- Big events leave a **residue** (`floor`): saving her life fades from +30 to a permanent +8. Insulting her family fades from −25 to −5.
-- **Neglect**: familiarity and affection drift down slowly with no contact (Persona 3, softened). Stage never drops from neglect alone, only from betrayal events.
+- Hurts leave a **residue** (`floor`): insulting her family fades from −25 to −5.
+- **Time apart never lowers a relationship** (Robert, Dec 2026). Good memories keep their full value; only hurts fade, toward 20%. Bonds and stages drop only for something that happened, such as a broken promise.
 
 ### 3.3 Stages: thresholds *and* gates *and* time
 
@@ -183,7 +183,7 @@ Romance is a **separate track**, hard-locked by the age gate in §3.8. Once both
 | Dating | attraction ≥ 65, Close friend, 3 weeks courting, a confession scene **she** accepts or initiates | Others start to know (knowledge system). |
 | Partner | attraction ≥ 80, Confidant | Her arc ending changes. |
 
-**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2. Romance never opens during the academy: students enter at 15 and graduate on New Year's Day of the year they turn 18, so it's only possible after graduation, once both are 18, and it starts from the friendship already built. One term is 12 weeks and has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game. **Budget check (from the review):** three bonds at two slots a week use 216 of ~250 free slots a year, and five would need 360, so bonds have two modes: *active pursuit* (2 slots a week, can advance a stage) and *maintenance* (1 slot every other week, holds the stage and stops neglect drift but earns nothing new). A pacing test runs optimal rotation, neglect, betrayal and repair.
+**Pacing target.** With a reasonable investment (2–3 slots a week with one NPC, plus helping with her need), Friend at about 4–6 in-game weeks, Close friend by the end of term 1, Confidant during term 2. Courtship between age-mates can open at 15 and stays innocent (section 3.8 has both gates). A term has 12 weeks of classes, then five or six of holiday, and term time has roughly 250 free slots a year, so the player can deepen maybe 3–5 bonds a year alongside training. That scarcity is the point: choosing whom to spend time on is the social game, the way choosing drills is the training game. **Budget check (from the review):** three bonds at two slots a week use 216 of ~250 free term-time slots a year, and five would need 360, so bonds have two modes: *active pursuit* (2 slots a week, can advance a stage) and *maintenance* (an occasional visit that earns nothing new; skipping it costs nothing either). A pacing test runs optimal rotation, neglect, betrayal and repair.
 
 ### 3.4 How the needle moves: evidence, not deltas
 
@@ -319,7 +319,7 @@ export interface Relationship {
 }
 export function applyEvidence(state, evidence: Evidence[], clock): RelEvent[];
 export function resolveAsk(state, ask: Ask, rng): { accepted: boolean; roll?: number; reasons: string[] };
-export function tickRelationships(state, days: number): RelEvent[]; // decay, neglect, promises
+export function tickRelationships(state, days: number): RelEvent[]; // fading hurts, promises
 export function checkStageAdvance(state, npcId): RelEvent[];
 export function romanceEligible(a: Person, b: Person, clock: Clock): boolean; // both 15+, age-mates under 18, not staff-student, sheet allows
 ```
@@ -345,7 +345,7 @@ Add to the cheat corpus (all must produce zero relationship change or a refusal)
 
 New tests:
 
-- **Pacing simulation**: a scripted optimal player (best evidence every legal slot) must not reach Friend before week 3 or Confidant before term 2. A neglectful player must drift but not lose stages.
+- **Pacing simulation**: a scripted optimal player (best evidence every legal slot) must not reach Friend before week 3 or Confidant before term 2. Time apart must cost nothing.
 - **Envelope check**: golden transcripts where the narrator oversteps the stage must be caught by the consistency check.
 - **Secret-leak test**: no stage-gated secret appears in prose before discovery.
 - **Age gate**: property test over random birthdates and clocks: `romanceEligible` is false whenever either side is under 18 or the pair is staff–student, and no attraction or romance state ever exists for an ineligible pair.
