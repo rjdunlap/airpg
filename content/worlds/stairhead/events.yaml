@@ -1,0 +1,22 @@
+# Yearly check-ups with a teacher, and school exams. Failing or missing one just means the next one.
+recurring_events:
+  - { id: review_inn, name: "Mum lets you run a Friday", attend: "Run the long room for an evening", every: year, at: { term: 3, week: 1, day: 4, slot: 2 }, from_year: 413, to_year: 422, location: copper_kettle, blocking: true,
+      text: "Friday night, every table taken. Mum unties her apron, puts it on you, and sits down with the guests to see how it goes. Something in the oven knocks to be let out.",
+      mentor: { npcId: nell_finch, pathId: innkeeping, requires: [{ kind: path, pathId: innkeeping, minTier: 2 }] } }
+  - { id: review_letters, name: "Reading aloud for Miss Lark", attend: "Read aloud for Miss Lark", every: year, at: { term: 1, week: 5, day: 2, slot: 0 }, from_year: 413, to_year: 422, location: school_hall, blocking: true,
+      text: "Miss Lark opens a book you haven't seen before, at a page she hasn't chosen, and turns it round to face you. Then she lowers her voice, and the whole street reads along.",
+      mentor: { npcId: penny_lark, pathId: letters, requires: [{ kind: path, pathId: letters, minTier: 3 }] } }
+  - { id: review_lanterns, name: "Walt's last lamp", attend: "Light the last lamp for Walt", every: year, at: { term: 2, week: 4, day: 6, slot: 2 }, from_year: 415, to_year: 422, location: first_floor, blocking: true,
+      text: "Walt carries the ladder as far as the last lamp and then gives it to you. 'Be polite,' he says. 'This one's called Gerald, and he holds a grudge.'",
+      mentor: { npcId: walt_cole, pathId: lanterns, requires: [{ kind: path, pathId: lanterns, minTier: 2 }] } }
+  - { id: blade_midterm, name: "Sword exam", attend: "Take the sword exam", every: term, at: { week: 6, day: 4, slot: 1 }, from_year: 423, to_year: 425, location: lowlight_yard, blocking: true, exam: blade_midterm }
+  - { id: circles_midterm, name: "Magic exam", attend: "Take the magic exam", every: term, at: { week: 6, day: 3, slot: 0 }, from_year: 423, to_year: 425, location: lowlight_workrooms, blocking: true, exam: circles_midterm }
+  - { id: review_blade, name: "Miss Thorn puts down her knitting", attend: "Show Miss Thorn what you can do", every: term, at: { week: 11, day: 4, slot: 1 }, from_year: 423, to_year: 425, location: lowlight_yard, blocking: true,
+      text: "Miss Thorn finishes her row, puts the wool in her bag and picks up a wooden sword. 'When you're ready, dear.'",
+      mentor: { npcId: miss_thorn, pathId: blade, requires: [{ kind: achievement, id: iron_routine }, { kind: path, pathId: blade, minTier: 7 }] } }
+  - { id: review_wards, name: "A night inside your own ward", attend: "Sleep inside your own ward", every: year, at: { term: 3, week: 6, day: 3, slot: 2 }, from_year: 423, to_year: 425, location: lowlight_workrooms, blocking: true,
+      text: "Mr Dunn gives you a blanket, a piece of chalk and the corner of the workroom that still has a ceiling.",
+      mentor: { npcId: abel_dunn, pathId: wards, requires: [{ kind: path, pathId: wards, minTier: 2 }] } }
+  - { id: review_door, name: "A lock with no key", attend: "Sit down with Tom Latch", every: year, at: { term: 3, week: 8, day: 2, slot: 2 }, from_year: 424, to_year: 425, location: lowlight_shed, blocking: true,
+      text: "Tom Latch puts an old lock on the bench between you. It has no keyhole. He says it opens, though, and that it's ticklish.",
+      mentor: { npcId: tom_latch, pathId: hourglass, requires: [{ kind: flag, id: told_latch_truth }, { kind: path, pathId: blade, minTier: 8 }, { kind: path, pathId: circles, minTier: 8 }] } }

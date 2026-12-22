@@ -146,6 +146,12 @@ export interface ScheduledEvent {
   /** A blocking event stops time: decisions allow free conversation until attended. */
   blocking: boolean;
   choices?: string[];
+  /** What the player reads on each choice's button, for scenes written wholly in the world's YAML. */
+  labels?: Record<string, string>;
+  /** Choices that only appear once the player has a story flag: choice -> flag. */
+  choiceNeeds?: Record<string, string>;
+  /** The button for a scene with nothing to decide. */
+  attendLabel?: string;
   /** An exam: attending rolls d20 + stat/10 against dc. Failing schedules nothing; retakes are their own events. */
   exam?: { examId: string; stat: StatId; dc: number };
   /** A mentor review: attending grants "npcId:pathId" if every gate passes, else records a decline. */

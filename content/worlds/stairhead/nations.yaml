@@ -1,0 +1,13 @@
+nations:
+  - id: alder
+    name: Kingdom of Alder
+    capital: kingsbridge
+    government: "A king, nine hundred clerks, and a form for everything."
+    ruler: "King Edric, fifty, polite and rarely seen. He has three children."
+    culture: "Practical people. They like food, a bargain and a good story about somebody else's bad luck. The lamps made the kingdom rich."
+    values: { work: 2, family: 2, rank: 1 }
+  - id: camps
+    name: The Camps
+    government: "Each camp has a cook, and the cook is in charge."
+    culture: "A few hundred people who live on the eighth floor and below, and have for longer than anyone wrote down. They leave soup out at night for the strays. Townsfolk find that odd. The camp people think it's odd not to."
+    values: { sharing: 3, plain_speech: 2, rank: -2 }

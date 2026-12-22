@@ -1,0 +1,25 @@
+# Where people are. Lookup order: `days` > `seasons` > `default`.
+schedules:
+  nell_finch: { default: { morning: copper_kettle, afternoon: copper_kettle, evening: copper_kettle }, days: { Saturday: { morning: market_street } } }
+  martin_finch: { default: { morning: copper_kettle, afternoon: copper_kettle, evening: copper_kettle }, days: { Saturday: { morning: market_street } } }
+  dot_finch: { default: { morning: copper_kettle, afternoon: copper_kettle, evening: copper_kettle }, days: { Friday: { evening: guild_hall } } }
+  josie_finch:
+    default: { morning: copper_kettle, afternoon: market_street, evening: copper_kettle }
+    days: { Wednesday: { morning: school_hall }, Friday: { afternoon: stair_top } }
+  hattie_cole:
+    default: { morning: lamp_house, afternoon: market_street, evening: first_floor }
+    days: { Wednesday: { morning: school_hall, evening: market_street }, Sunday: { afternoon: first_floor } }
+  rose_hartwell:
+    default: { morning: hartwell_house, afternoon: hartwell_house, evening: hartwell_house }
+    days: { Wednesday: { evening: stair_top }, Saturday: { morning: market_street, afternoon: market_street } }
+  toby_pell:
+    default: { morning: pells_bakery, afternoon: market_street, evening: pells_bakery }
+    days: { Wednesday: { morning: school_hall, evening: market_street } }
+  wick:
+    default: { morning: stair_top, afternoon: stair_top, evening: stair_top }
+    days: { Saturday: { morning: market_street, evening: copper_kettle } }
+  walt_cole: { default: { morning: lamp_house, afternoon: lamp_house, evening: first_floor } }
+  bess_harrow: { default: { morning: guild_hall, afternoon: stair_top, evening: guild_hall }, days: { Friday: { evening: copper_kettle } } }
+  mabel_pell: { default: { morning: pells_bakery, afternoon: pells_bakery, evening: pells_bakery }, days: { Saturday: { evening: copper_kettle } } }
+  penny_lark: { default: { morning: school_hall, afternoon: school_hall, evening: market_street }, days: { Saturday: { morning: market_street, afternoon: market_street } } }
+  conrad_hartwell: { default: { morning: hartwell_house, afternoon: market_street, evening: hartwell_house } }

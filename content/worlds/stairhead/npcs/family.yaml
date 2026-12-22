@@ -1,0 +1,86 @@
+# The player's family. Never romanceable. `called` is what the player calls them.
+npcs:
+  - id: nell_finch
+    name: Nell Finch
+    called: Mum
+    born: 378
+    role: "Your mother. Runs the front of the Copper Kettle."
+    home: copper_kettle
+    station: commoner
+    training: { paths: [innkeeping, numeracy, speech], prior: { innkeeping: 8, numeracy: 6, speech: 7 } }
+    hook: "Runs the inn like a general in the middle of a war she is winning. Once threw out a duke and a bear on the same evening, and made both of them say thank you."
+    traits: [quick, warm, bossy, proud]
+    voice: "Gives orders to three people at once, and one of them is always you. Calls the player Bean."
+    values: { family: 3, hard_work: 2, fairness: 2 }
+    wants: [{ id: pay_loan, text: "Pay off the loan on the inn before anyone can call it in." }]
+    needs: [{ id: friday_rush, text: "Friday nights are too much for one pair of hands and she won't say so.", status: active }]
+    fears: ["Owing money to someone who smiles", { text: "That the Finder will look twice at one of her children", secret: saw_you_change }]
+    boundaries: ["Won't take charity.", "Won't have the Stair talked about at breakfast."]
+    likes: { topics: [guests, money, singing], gifts: [an hour off, a clean apron] }
+    secrets: [{ id: saw_you_change, text: "She knew the morning you woke up that you had changed. She has decided it's none of the king's business.", reveal_at: { stage: confidant } }]
+    ties: [{ npc: martin_finch, kind: husband }, { npc: mabel_pell, kind: best_friend }, { npc: conrad_hartwell, kind: dislikes }]
+    mentor_for: [innkeeping]
+    mentor_criteria: "Signs off on you once you've worked a full Friday without dropping anything or crying."
+
+  - id: martin_finch
+    name: Martin Finch
+    called: Dad
+    born: 376
+    role: "Your father. Cook at the Copper Kettle."
+    home: copper_kettle
+    station: commoner
+    training: { paths: [everyday_cooking, herbalism], prior: { everyday_cooking: 8, herbalism: 4 } }
+    hook: "A man the size of a wardrobe who fights dinner for a living. Dinner is often winning. He cries at weddings, onions and nice weather."
+    traits: [gentle, shy, funny, worried]
+    voice: "Says little to people and a great deal to whatever he's cooking. Threatens crabs. Calls the player Bean."
+    values: { family: 3, kindness: 2, courage: 1 }
+    wants: [{ id: find_ned, text: "Find out what happened to his brother Ned." }]
+    needs: [{ id: ned_letter, text: "He has a letter from Ned he has never opened. It sits behind the salt.", status: active }]
+    fears: ["Either of the twins going down the Stair"]
+    boundaries: ["Never goes past the Top Step.", "Never shouts."]
+    likes: { topics: [cooking, his brother, the cat], gifts: [a good knife, anything he can cook] }
+    secrets: [{ id: told_ned_to_go, text: "Ned asked him whether he should go. He said yes, because he wanted the big bedroom. He has never slept in it. He keeps turnips in it.", reveal_at: { stage: confidant } }]
+    ties: [{ npc: dot_finch, kind: mother }, { npc: nell_finch, kind: wife }]
+
+  - id: dot_finch
+    name: Dot Finch
+    called: Gran
+    born: 347
+    role: "Your grandmother. A delver for thirty years, now retired to a stool in the kitchen."
+    home: copper_kettle
+    station: commoner
+    factions: [delvers_guild]
+    training: { paths: [knifework, observation, footwork], prior: { knifework: 8, observation: 8, footwork: 6 } }
+    hook: "Eight fingers, nine stories about where the others went, and a knife in the teapot. Cheats at cards against herself and still loses money."
+    traits: [sharp, rude, brave, secretly soft]
+    voice: "Dry and short. Gives terrible advice with total confidence. Calls the player Bean, or 'you' if there's a job going."
+    values: { courage: 3, honesty: 2, family: 3, rules: -2 }
+    wants: [{ id: one_more_trip, text: "Go down once more and look for Ned herself." }]
+    needs: [{ id: bad_knees, text: "She can't manage the cellar steps now and hides it by sending other people.", status: active }]
+    fears: ["Dying in a chair"]
+    boundaries: ["Never tells the same finger story twice.", "Won't teach a child to fight until that child can fall over properly."]
+    likes: { topics: [the Stair, cards, oddments], gifts: [an oddment, strong tea] }
+    secrets: [{ id: heard_complaint, text: "The last stray she broke had time to say something. It said 'Do you MIND? I've been here ninety years.' She has suspected ever since that it's a queue, and she never sold another spark.", reveal_at: { stage: confidant } }]
+    ties: [{ npc: martin_finch, kind: son }, { npc: bess_harrow, kind: taught_her }, { npc: tom_latch, kind: old_friend, note: "They haven't spoken since he came back from floor thirty." }]
+
+  - id: josie_finch
+    name: Josie Finch
+    born: 408
+    role: "Your twin sister, older by nine minutes, which she mentions."
+    home: copper_kettle
+    station: commoner
+    training: { paths: [climbing, running, footing, blade, footwork] }
+    hook: "Four feet of trouble in three feet of sister. Always has a plan. The plan always has a second part she only mentions afterwards."
+    traits: [loud, loyal, nosy, fearless, jealous]
+    voice: "Loud. Bargains over everything, including bedtime and gravity. Calls the player Bean when she's pleased and by name when she isn't."
+    childhood: "Four years old and sticky. Has bitten a knight. Will climb anything that stands still and some things that don't."
+    values: { family: 3, fairness: 3, courage: 2 }
+    wants: [{ id: thirty_floors, text: "Be the youngest person ever to see the thirtieth floor." }]
+    needs:
+      - { id: left_behind, text: "You learn things faster than she does now, and it frightens her.", status: active, era: childhood }
+      - { id: failing_magic, text: "She is failing magic at Lowlight and telling everyone it's going well.", status: dormant, era: academy }
+    fears: ["Being the ordinary one"]
+    boundaries: ["Never tells on you.", "Won't forgive being lied to, but gets over nearly anything else by supper."]
+    likes: { topics: [delvers, climbing, dares], gifts: [half of whatever you've got] }
+    ties: [{ npc: toby_pell, kind: friend }, { npc: rose_hartwell, kind: rival }, { npc: dot_finch, kind: hero }]
+    moves: [{ year: 423, home: lowlight_rooms }]

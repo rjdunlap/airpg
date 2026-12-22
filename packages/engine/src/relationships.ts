@@ -134,7 +134,7 @@ export function tickRelationships(s: GameState, emit: Emit) {
 
 export function reachable(w: World, s: GameState, id: string) {
   const place = whereIs(w, id, s.clock);
-  const region = s.player.flags.includes("enrolled") ? "thornwall" : "lowbell";
+  const region = s.player.flags.includes("enrolled") ? w.roles.school : w.roles.home;
   return !!place && (place === region || w.places[place]?.parent === region);
 }
 
@@ -192,9 +192,10 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
   const now = toSlotIndex(s.clock);
   const old = s.bonds[id];
   if (action === "confide") {
-    if (id !== "oriel_dask" || !old?.beats.includes("dask_4") || !s.player.flags.includes("enrolled") ||
-        s.player.flags.includes("told_dask_truth")) return "There is no unanswered question from Dask.";
-    s.player.flags.push("told_dask_truth");
+    const { npc: confidant, beat, flag } = w.roles.confidant;
+    if (id !== confidant || !old?.beats.includes(beat) || !s.player.flags.includes("enrolled") ||
+        s.player.flags.includes(flag)) return `There is no unanswered question from ${w.npcs[confidant]?.name.split(" ").at(-1) ?? "them"}.`;
+    s.player.flags.push(flag);
     emit("rel.confided", { npcId: id });
     return;
   }

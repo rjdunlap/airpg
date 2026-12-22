@@ -103,17 +103,51 @@ export interface StartOption {
   needs?: { hunger: number; physical: number; mental: number };
 }
 
+/** What a choice does, written in the world's YAML. The first number is the change, then its reason. */
+export interface Outcome {
+  trust?: Record<string, [number, string]>;
+  standing?: Record<string, [number, string]>;
+  flags?: string[];
+  /** True when the whole town will be talking about it. */
+  gossip?: boolean;
+  /** What the narrator is told came of it. */
+  result?: string;
+}
+
 export interface Beat extends ScheduledEvent {
   location: string;
   text: string;
   cast: string[];
+  outcomes?: Record<string, Outcome>;
+  /** Lines the narrator gets when an earlier choice bears on this scene. */
+  callbacks?: { if?: string; unless?: string; text: string }[];
 }
+
+/** Which places and people fill the parts the engine needs. world.yaml `roles`; the Bellreach by default. */
+export interface Roles {
+  /** Where the player lives before school, and the family name the YAML is written with. */
+  home: string;
+  familyName: string;
+  school: string;
+  studentHome: string;
+  /** The faction whose members are staff, who can never be romanced. */
+  staff: string;
+  /** Public gossip starts with this person. */
+  gossip: string;
+  /** Who can ask what the player is, the arc beat where they ask, and the flag set by telling them. */
+  confidant: { npc: string; beat: string; flag: string };
+}
+export const DEFAULT_ROLES: Roles = {
+  home: "lowbell", familyName: "Fenwick", school: "thornwall", studentHome: "thornwall_halls", staff: "thornwall_faculty",
+  gossip: "maud_tenney", confidant: { npc: "oriel_dask", beat: "dask_4", flag: "told_dask_truth" },
+};
 
 export interface World {
   id: string;
   name: string;
   epochYear: number;
   romanceMinAge: number;
+  roles: Roles;
   seasons: string[];
   weekdays: string[];
   places: Record<string, Place>;
@@ -223,6 +257,24 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     minorNpcs[id] = n;
   }
   const isPerson = (id: string) => id === "player" || Object.hasOwn(npcs, id) || Object.hasOwn(minorNpcs, id);
+
+  // ---- roles ----
+  const given = (raw.world.roles ?? {}) as Obj;
+  const role = (key: Exclude<keyof Roles, "confidant">) => (raw.world.roles ? String(given[key]) : DEFAULT_ROLES[key]);
+  const asks = (given.confidant ?? {}) as Obj;
+  const roles: Roles = {
+    home: role("home"), familyName: role("familyName"), school: role("school"), studentHome: role("studentHome"), staff: role("staff"), gossip: role("gossip"),
+    confidant: raw.world.roles ? { npc: String(asks.npc), beat: String(asks.beat), flag: String(asks.flag) } : DEFAULT_ROLES.confidant,
+  };
+  if (raw.world.roles) {
+    for (const id of [roles.home, roles.school, roles.studentHome]) if (!Object.hasOwn(places, id)) err(`roles: unknown place ${id}`);
+    for (const id of [roles.gossip, roles.confidant.npc]) if (!Object.hasOwn(npcs, id)) err(`roles: no NPC sheet for ${id}`);
+    // The staff rule is a safety lock, so a missing faction must stop the world from loading.
+    if (!Object.hasOwn(factions, roles.staff)) err(`roles: unknown staff faction ${roles.staff}`);
+    if (!arr(npcs[roles.confidant.npc]?.arc).some((b) => b.id === roles.confidant.beat)) err(`roles: ${roles.confidant.npc} has no beat ${roles.confidant.beat}`);
+    if (!str(asks.flag)) err("roles: confidant needs a flag");
+    if (!NAME_PART.test(roles.familyName)) err("roles: familyName must be one plain name");
+  }
 
   // ---- geography references ----
   for (const p of Object.values(places)) {
@@ -549,7 +601,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (n.romantic_openness !== undefined && (!isNum(n.romantic_openness,0,100) || n.romanceable !== true)) err(`${where}: invalid romantic openness`);
     if (n.romanceable === true) {
       if (!isInt(n.born)) err(`${where}: romanceable NPCs need an integer birth year`);
-      if (strs(n.factions).includes("thornwall_faculty")) err(`${where}: staff can never be romanceable`);
+      if (strs(n.factions).includes(roles.staff)) err(`${where}: staff can never be romanceable`);
     }
     for (const field of ["leisure_with", "adult_interests"] as const) {
       const contacts = n[field];
@@ -692,6 +744,40 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     eventIds.add(b.id);
     events.push(b);
   };
+  // Choices given as entries ({ id, label, trust, ... }) carry their own effects. Plain ids are the
+  // Bellreach's, whose effects are code (decisions.ts).
+  const flagsSet = new Set<string>(["enrolled", "graduated", "memories_clear", roles.confidant.flag]);
+  const flagsRead: [string, string][] = [];
+  const compileOutcomes = (b: Obj) => {
+    const list = Array.isArray(b.choices) ? (b.choices as unknown[]) : [];
+    if (!list.length || list.every((c) => typeof c === "string")) return undefined;
+    const outcomes: Record<string, Outcome> = {}, labels: Record<string, string> = {}, choiceNeeds: Record<string, string> = {};
+    for (const c of arr(list)) {
+      const id = str(c.id) ?? "", where = `beat ${String(b.id)} choice ${id}`;
+      if (!/^[a-z_]+$/.test(id) || flagsSet.has(id)) err(`${where}: needs an id of its own`);
+      if (!str(c.label) || !str(c.result)) err(`${where}: needs a label and a result`);
+      const changes = (v: unknown, known: (id: string) => boolean, most: number) => {
+        const entries = Object.entries((v ?? {}) as Record<string, [number, string]>);
+        for (const [who, change] of entries)
+          if (!known(who) || !Array.isArray(change) || !isInt(change[0]) || !change[0] || Math.abs(change[0]) > most || !str(change[1])) err(`${where}: bad change for ${who}`);
+        return Object.fromEntries(entries);
+      };
+      const flags = strs(c.flags);
+      [id, ...flags].forEach((f) => flagsSet.add(f));
+      if (str(c.needs)) { choiceNeeds[id] = str(c.needs)!; flagsRead.push([where, choiceNeeds[id]!]); }
+      labels[id] = String(c.label);
+      outcomes[id] = { trust: changes(c.trust, (w) => Object.hasOwn(npcs, w), 8), standing: changes(c.standing, (f) => Object.hasOwn(factions, f), 15), flags, gossip: c.gossip === true, result: String(c.result) };
+    }
+    // Attending without choosing takes the first one, so it can't be locked.
+    const first = Object.keys(outcomes)[0];
+    if (first && choiceNeeds[first]) err(`beat ${String(b.id)}: the first choice can't need a flag`);
+    return { outcomes, labels, choiceNeeds };
+  };
+  const compileCallbacks = (b: Obj) => arr(b.callbacks).map((c) => {
+    if (!str(c.text) || (!str(c.if) && !str(c.unless))) err(`beat ${String(b.id)}: a callback needs text and an if or unless flag`);
+    for (const f of [str(c.if), str(c.unless)]) if (f) flagsRead.push([`beat ${String(b.id)} callback`, f]);
+    return { if: str(c.if), unless: str(c.unless), text: String(c.text) };
+  });
   for (const b of arr(op.beats)) {
     const at = clockOf(b.at);
     const id = String(b.id);
@@ -701,15 +787,19 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
     const location = String(b.location);
     if (!places[location]) err(`beat ${id}: unknown location ${location}`);
+    const written = compileOutcomes(b);
     const allowed = Object.hasOwn(choices,id) ? choices[id as keyof typeof choices] : [];
-    if (JSON.stringify(b.choices ?? []) !== JSON.stringify(allowed)) err("Invalid choices for " + id);
+    if (!written && JSON.stringify(b.choices ?? []) !== JSON.stringify(allowed)) err("Invalid choices for " + id);
     for (const who of [...strs(b.cast), ...(b.escort ? [String(b.escort)] : [])]) if (!isPerson(who)) err(`beat ${id}: unknown person ${who}`);
     addEvent({
       id,
       name: String(b.name),
       at,
       blocking: b.blocking === true,
-      choices: strs(b.choices),
+      choices: written ? Object.keys(written.outcomes) : strs(b.choices),
+      ...written,
+      ...(str(b.attend) ? { attendLabel: str(b.attend) } : {}),
+      ...(b.callbacks ? { callbacks: compileCallbacks(b) } : {}),
       location,
       text: String(b.text ?? ""),
       cast: strs(b.cast),
@@ -760,6 +850,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
           name: String(r.name),
           at: clock,
           blocking: r.blocking === true,
+          ...(str(r.attend) ? { attendLabel: str(r.attend) } : {}),
           location,
           text: String(r.text ?? ""),
           cast: mentor ? [mentor.npcId] : [],
@@ -769,6 +860,8 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       }
     }
   }
+
+  for (const [where, flag] of flagsRead) if (!flagsSet.has(flag)) err(`${where}: nothing ever sets the flag ${flag}`);
 
   const scene = (op.first_scene ?? {}) as Obj;
   if (scene.location && !places[String(scene.location)]) err(`first_scene: unknown location ${String(scene.location)}`);
@@ -785,6 +878,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     name: String(raw.world.name),
     epochYear,
     romanceMinAge,
+    roles,
     seasons,
     weekdays,
     places,
@@ -867,14 +961,12 @@ export interface NewWorldGameOptions {
   oldLanguage?: string;
 }
 
-/** The surname the family YAML is written with. A player-chosen family name replaces it everywhere. */
-export const DEFAULT_FAMILY_NAME = "Fenwick";
 const NAME_PART = /^[\p{L}][\p{L}'’-]{0,23}$/u;
 
 /** Split and validate a player-supplied name. Throws on anything that isn't a plain name. */
-export function parsePlayerName(name: string | undefined, familyName?: string): { given: string; family: string } {
+export function parsePlayerName(name: string | undefined, familyName?: string, usual = DEFAULT_ROLES.familyName): { given: string; family: string } {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
-  const surname = familyName?.trim() || (words.length > 1 ? words.slice(1).join("-") : DEFAULT_FAMILY_NAME);
+  const surname = familyName?.trim() || (words.length > 1 ? words.slice(1).join("-") : usual);
   const given = words[0] ?? "Child";
   for (const part of [given, ...surname.split("-")]) {
     if (!NAME_PART.test(part)) throw new Error(`"${part}" isn't a name the game can use. Use letters, hyphens or apostrophes, up to 24 per name.`);
@@ -888,9 +980,11 @@ export function parsePlayerName(name: string | undefined, familyName?: string): 
  * scene text). Ids never change, so saves, schedules and the engine are unaffected.
  */
 export function personalizeWorld(compiled: CompiledWorld, player: { name: string; familyName?: string }): CompiledWorld {
-  const family = player.familyName ?? DEFAULT_FAMILY_NAME;
+  const written = compiled.world.roles.familyName;
+  const family = player.familyName ?? written;
+  const surname = new RegExp(`\\b${written}\\b`, "g");
   const swap = (text: string) =>
-    text.replace(/\bFenwick\b/g, family).replace(/\{name\}/g, player.name).replace(/\{family\}/g, family);
+    text.replace(surname, family).replace(/\{name\}/g, player.name).replace(/\{family\}/g, family);
   const seen = new Map<object, unknown>();
   const walk = (v: unknown): unknown => {
     if (typeof v === "string") return swap(v);
@@ -922,7 +1016,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   const { world, content } = compiled;
   const start = world.starts[opts.start ?? world.defaultStart];
   if (!start) throw new Error(`Unknown start option ${opts.start ?? world.defaultStart}`);
-  const { given, family } = parsePlayerName(opts.name, opts.familyName);
+  const { given, family } = parsePlayerName(opts.name, opts.familyName, world.roles.familyName);
   if (opts.pronouns !== undefined && !(PRONOUNS as readonly string[]).includes(opts.pronouns)) throw new Error("Pronouns must be he, she or they.");
   const bornYear = clockYearOf(world, start.bornYear);
   const paths: Character["paths"] = {};
@@ -958,7 +1052,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   }
   const schedule: ScheduledEvent[] = world.events
     .filter((e) => e.id !== "first_scene" && compare(e.at, start.clock) > 0)
-    .map(({ location: _l, text: _t, cast: _c, ...ev }) => ev);
+    .map(({ location: _l, text: _t, cast: _c, outcomes: _o, callbacks: _b, ...ev }) => ev);
   const state: GameState = {
     ruleset: content.id,
     revision: 0,
@@ -1024,7 +1118,7 @@ const romanceMin = (world: World) =>
 export function adultNpcEligible(world: World, clock: Clock, npcId: string, min = SEXUAL_CONTENT_MIN_AGE): { ok: boolean; why?: string } {
   const npc = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId] : undefined;
   if (!npc || npc.romanceable !== true) return { ok: false, why: `${npcId} is not romanceable` };
-  if (strs(npc.factions).includes("thornwall_faculty")) return { ok: false, why: `${npc.name} is staff` };
+  if (strs(npc.factions).includes(world.roles.staff)) return { ok: false, why: `${npc.name} is staff` };
   const age = npcAge(world, npcId, clock);
   if (age === undefined || age < min) return { ok: false, why: `${npc.name} is under ${min}` };
   return { ok: true };

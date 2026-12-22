@@ -1,0 +1,83 @@
+# Force, Cunning, Wealth 1-8. The narrator only ever sees `public`, and nothing of a hidden faction.
+factions:
+  - id: crown
+    name: The Crown
+    topics: [king, finder, finders]
+    nation: alder
+    stats: { force: 6, cunning: 5, wealth: 7 }
+    goal: "Make sure nobody ever finds out about the key."
+    leaders: [king_edric]
+    members: [silas_crane]
+    values: { order: 3, secrecy: 3, kindness: 1 }
+    project: { target: market_street, skill: cunning, news: "The king has sent out two more Finders this year." }
+    start_standing: 0
+    public: "The king and his clerks. His Finders visit every town each spring to look for Old Souls."
+    private: "Old Souls are kept in the Long House with unlimited cake and never let out."
+  - id: delvers_guild
+    name: The Delvers' Guild
+    topics: [guild, delver, delvers]
+    nation: alder
+    stats: { force: 6, cunning: 3, wealth: 4 }
+    goal: "Get everybody back up alive, and get a fair price for what they carry."
+    leaders: [bess_harrow]
+    members: [dot_finch]
+    values: { courage: 2, loyalty: 3, honesty: 2 }
+    project: { target: stair_top, skill: force, news: "The Guild has strung new rope down to the sixth floor." }
+    start_standing: 10
+    public: "Everyone who works on the Stair for a living. They train new delvers, buy sparks and go looking for people who are late."
+  - id: hartwell_company
+    name: The Hartwell Company
+    topics: [company, hartwell]
+    nation: alder
+    stats: { force: 2, cunning: 6, wealth: 8 }
+    goal: "Own Market Street, then the lifts, then the Stair."
+    leaders: [conrad_hartwell]
+    members: [rose_hartwell]
+    values: { money: 3, tidiness: 2, contracts: 3 }
+    project: { target: market_street, skill: wealth, news: "Another shop on Market Street has a Hartwell sign over the door." }
+    start_standing: 0
+    public: "They own both lifts, half the rope and more of Market Street every year. They always pay on time, and then buy the thing they paid."
+  - id: lamplighters
+    name: The Lamplighters
+    topics: [lamplighter, lamplighters, lamps]
+    nation: alder
+    stats: { force: 2, cunning: 3, wealth: 2 }
+    goal: "Keep every lamp lit, on every step, every night."
+    leaders: [walt_cole]
+    members: [hattie_cole]
+    values: { duty: 3, patience: 2 }
+    project: { target: first_floor, skill: cunning, news: "The lamplighters are asking the town to pay for more lamps." }
+    start_standing: 5
+    public: "Eleven people and nine ladders. They don't talk about how it's decided."
+  - id: lowlight_staff
+    name: The staff of Lowlight
+    stats: { force: 4, cunning: 5, wealth: 3 }
+    goal: "Send every student home."
+    leaders: [ida_bright]
+    members: [miss_thorn, abel_dunn, tom_latch]
+    values: { learning: 3, safety: 2, fairness: 2 }
+    project: { target: lowlight, skill: cunning, news: "Lowlight School has put its fees up, and is sorry about it." }
+    start_standing: 0
+    public: "The teachers at Lowlight School. They don't answer to the king, and have had it embroidered on a cushion."
+  - id: camp_people
+    name: The camp people
+    topics: [camp, camps]
+    nation: camps
+    stats: { force: 3, cunning: 3, wealth: 1 }
+    goal: "Be left alone on the eighth floor."
+    members: [sorrel]
+    values: { sharing: 3, plain_speech: 2 }
+    project: { target: long_grass, skill: force, news: "The camp people have moved their goats closer to the Stair, and won't say why." }
+    start_standing: 0
+    public: "They live on the eighth floor and trade goat cheese for pans. They think it's strange to live under a sky with nothing holding it up."
+  - id: open_hand
+    name: The Open Hand
+    stats: { force: 3, cunning: 6, wealth: 2 }
+    goal: "Open the last door. For that they need an Old Soul, willing or not."
+    leaders: [mother_candle]
+    values: { mercy: 2, secrecy: 3, patience: -2 }
+    hidden: true
+    project: { target: quiet_city, skill: cunning, news: "Someone has chalked an open hand on the arch." }
+    start_standing: 0
+    public: "Nobody has heard of them."
+    private: "A furious pressure group for people with a relative in the queue. They're right about the door, and will happily post a child through the cat flap to get it open."

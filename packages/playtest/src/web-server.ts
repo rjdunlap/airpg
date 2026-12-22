@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chat, Memory, readsTally, type Model, type Session } from "@airpg/dm";
 import { knows, manualTally, MAX_SKIP_FOCUS, MAX_SKIP_WEEKS, migrateSave, newGameFromWorld, skillName, skipChoices, type GameState, type Intent } from "@airpg/engine";
-import { loadWorld } from "@airpg/engine/load";
+import { loadWorldById, WORLDS, worldOfSave } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
@@ -22,23 +22,29 @@ export const OLD_LANGUAGE = "English";
 export function createGameServer(model: Model, dir: string, token: string) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const memory = new Memory(resolve(dir, "campaign.sqlite"));
-  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const content = fileURLToPath(new URL("../../../content", import.meta.url));
   let session: Session = { campaign: "campaign", branch: "main", session: randomUUID() };
   session.session = memory.unfinishedSession(session) ?? session.session;
   // A new campaign waits for the player to answer the creation questions.
   const stored = memory.loadSave(session);
+  // A saved story keeps the world it began in; a new one starts in the first world unless the player picks another.
+  let game = loadWorldById(content, stored ? worldOfSave(stored) : undefined);
+  const worlds = stored ? [] : WORLDS.map((w) => loadWorldById(content, w.id));
   const saved = stored && migrateSave(stored, game);
   if (saved && saved.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${saved.ruleset}; loaded ${game.content.id}.`);
   let chat: Chat | undefined = saved ? new Chat(game, saved, model, memory, session, { durable: true }) : undefined;
   // The game is English-only for now, so the old life's language is a setting, not a question.
   // Later it can come from the browser's language.
-  const begin = (name: unknown, pronouns: unknown, language: unknown = OLD_LANGUAGE) => {
+  const begin = (name: unknown, pronouns: unknown, language: unknown = OLD_LANGUAGE, worldId: unknown = game.world.id) => {
+    const chosen = worlds.find((w) => w.world.id === worldId);
+    if (!chosen) throw new RangeError("Choose one of the worlds listed.");
     if (pronouns !== undefined && !["he", "she", "they"].includes(String(pronouns))) throw new RangeError("Choose he, she or they.");
     if (typeof name !== "string" || !name.trim() || name.length > 60) throw new RangeError("Enter a name of up to 60 characters.");
     let state;
     if (language !== undefined && (typeof language !== "string" || language.length > 30)) throw new RangeError("Give the language as a word or two, like English.");
-    try { state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
+    try { state = newGameFromWorld(chosen, { seed: randomInt(1, 2 ** 31), name, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
     catch (error) { throw new RangeError(error instanceof Error ? error.message : "That name can't be used."); }
+    game = chosen;
     memory.createSave(session, state);
     return new Chat(game, state, model, memory, session, { durable: true });
   };
@@ -52,7 +58,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
     available: !state.pending && manualTally(state),
     maxFocus: MAX_SKIP_FOCUS,
     skills: skipChoices(state.player, game.content),
-    promises: Object.entries(state.bonds).filter(([id, b]) => b.promise && knows(state, id)).map(([id]) => callName(id, game.world.npcs[id]?.name ?? "someone")),
+    promises: Object.entries(state.bonds).filter(([id, b]) => b.promise && knows(state, id)).map(([id]) => callName(id, game.world.npcs[id]?.name ?? "someone", game.world.npcs[id]?.called)),
   });
   const skipIntent = (raw: unknown): Intent => {
     const o = (raw ?? {}) as Record<string, unknown>;
@@ -86,14 +92,14 @@ export function createGameServer(model: Model, dir: string, token: string) {
         return JSON.parse(body) as Record<string, unknown>;
       };
       if (req.method === "GET" && req.url === "/api/game") {
-        if (!chat) { json(res, 200, { create: creationQuestions(game) }); return; }
+        if (!chat) { json(res, 200, { create: { ...creationQuestions(game), worlds: worlds.map(({ world }) => ({ id: world.id, name: world.name, pitch: String(world.raw.world.pitch ?? "") })) } }); return; }
         const current = chat.state;
-        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), ideas: lastIdeas(current), question: questionFor(game, current), busy }); return;
+        json(res, 200, { world: game.world.name, intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), ideas: lastIdeas(current), question: questionFor(game, current), busy }); return;
       }
       if (req.method === "POST" && req.url === "/api/start") {
         if (chat) { json(res, 409, { error: "This story has already begun. Reload to carry on." }); return; }
         let input: Record<string, unknown>;
-        try { input = await readBody(); chat = begin(input.name, input.pronouns, input.language); }
+        try { input = await readBody(); chat = begin(input.name, input.pronouns, input.language, input.world); }
         catch (error) { json(res, 400, { error: error instanceof RangeError ? error.message : "Couldn't start the game." }); return; }
         json(res, 200, { ok: true }); return;
       }

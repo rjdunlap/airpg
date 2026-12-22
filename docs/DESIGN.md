@@ -6,6 +6,8 @@ Companions, relationships and faction standing: [`docs/COMPANIONS.md`](COMPANION
 
 World bible (the Bellreach) and the childhood reincarnation opening: [`docs/world/WORLD.md`](world/WORLD.md), [`docs/world/OPENING.md`](world/OPENING.md), data in [`content/world/`](../content/world/).
 
+The engine can hold more than one world (`WORLDS` in `packages/engine/src/load.ts`). Each is a folder of YAML with its own `roles` (home, school, family name, gossip, who you can tell the truth to) and `narration` (pet name, example, comedy rules) in `world.yaml`. Story choices can be written wholly in YAML: a label, a result, trust, standing, flags and `needs`. The second world is [Stairhead](world/STAIRHEAD.md).
+
 Full research with sources: [`reports/AI DM academy RPG design.md`](../reports/AI%20DM%20academy%20RPG%20design.md). Raw notes: [`research_notes/`](../research_notes/).
 
 ## 1. Separation of powers

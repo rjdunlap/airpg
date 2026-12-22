@@ -402,7 +402,7 @@ class Turn {
         if (spell) local.studyMagic(spell.id);
         continue;
       }
-      const studentHere = npc.moves?.some(m => m.home === "thornwall_halls" && m.year <= world.epochYear + clock.year - 1);
+      const studentHere = npc.moves?.some(m => m.home === world.roles.studentHome && m.year <= world.epochYear + clock.year - 1);
       if (studentHere && event?.setFlags?.includes("enrolled") && !c.flags.includes("enrolled")) c.flags.push("enrolled");
       if(studentHere && event?.setFlags?.includes("graduated") && !c.flags.includes("graduated")) c.flags.push("graduated");
       if(ritualShift){
@@ -874,8 +874,8 @@ class Turn {
     decide(this.s, ev, choice ?? available[0], this.emit.bind(this), this.content.world);
     this.assess(ev);
     const hourglass = this.content.paths.hourglass;
-    if (hourglass && this.content.world && (ev.mentor?.pathId === "hourglass" || ev.id === "graduation_1202") &&
-        c.mentorApprovals.includes("oriel_dask:hourglass") && c.flags.includes("told_dask_truth") &&
+    if (hourglass && this.content.world && (ev.mentor?.pathId === "hourglass" || ev.setFlags?.includes("graduated")) &&
+        c.mentorApprovals.includes(`${this.content.world.roles.confidant.npc}:hourglass`) && c.flags.includes(this.content.world.roles.confidant.flag) &&
         checkGates(c, ev.mentor?.requires, "hourglass").length === 0) {
       this.addSteps(hourglass, 10, "milestone:" + ev.id, true);
     }

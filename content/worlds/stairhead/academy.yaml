@@ -1,0 +1,33 @@
+# Lowlight School, ages 15 to 18: the first week of 423 to New Year's Day 426.
+academy:
+  id: lowlight
+  location: lowlight
+  entry:
+    year: 423
+    ages: "14 to 16 in the first year"
+    routes: ["A Guild place: they pay, and you work four years for them afterwards.", "A Hartwell loan.", "Miss Lark's one free place."]
+  graduation: { year: 426, beat: graduation_426 }
+  weekly_budget: { class_slots: 9, free_slots: 12 }
+  teaching_weeks: 12
+  holidays: "Classes are over until next term. The lift home takes an hour if you can get on it, and about half the school goes."
+  exam_weeks: "Week 6 of every term."
+economy:
+  serviceReward: 8
+  examReward: 12
+  workReward: 2
+  jobs:
+    - { id: task_bills, name: Add up the bills at the inn, pathId: numeracy, minTier: 2 }
+    - { id: task_tables, name: Wait on tables, pathId: innkeeping, minTier: 2 }
+    - { id: task_lamps, name: Polish lamps for Walt Cole, pathId: lanterns, minTier: 2 }
+  services:
+    - { id: task_yard, name: Rake the sand yard, pathId: blade, minTier: 3 }
+    - { id: task_library, name: Shelve books in the library, pathId: letters, minTier: 5 }
+    - { id: task_wards, name: Check the wards at the school gate, pathId: wards, minTier: 1 }
+  goods:
+    - { id: item_lamp_oil, name: Lamp oil, currency: coins, price: 4, faction: hartwell_company }
+    - { id: item_wind_shell, name: Wind shell, currency: merits, price: 100 }
+    - { id: item_lamp_salt, name: Lamp salt, currency: merits, price: 100 }
+    - { id: item_sea_pearl, name: Sea pearl, currency: merits, price: 100 }
+    - { id: item_green_sap, name: Green sap, currency: merits, price: 100 }
+    - { id: item_small_amber, name: Small amber, currency: merits, price: 150 }
+    - { id: item_big_amber, name: Big amber, currency: merits, price: 300 }

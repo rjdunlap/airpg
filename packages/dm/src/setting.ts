@@ -17,7 +17,7 @@ const topicsOf = (o: Entry) => (Array.isArray(o.topics) ? o.topics.map(String) :
 
 // Words too ordinary to call up a place by themselves ("the village", "a house").
 const PLAIN = new Set("the of and house village town city holds hall halls country league kingdom north south east west post lane farm gate order yard keys student training lamp quiet counting last crown".split(" "));
-const TITLES = new Set("the sister mother master instructor provost sergeant count lady lord grandmaster steward auditor examiner".split(" "));
+const TITLES = new Set("the sister mother master instructor provost sergeant count lady lord grandmaster steward auditor examiner finder captain professor king princess mr miss mrs".split(" "));
 
 const mentions = (query: string, topic: string) =>
   new RegExp(`(?<![\\p{L}])${topic.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}])`, "u").test(query);
@@ -51,8 +51,9 @@ export function publicFacts(world: World, year: number) {
     const extra = Array.isArray(p.public_facts) ? p.public_facts.map(String) : [];
     add([...nameTopics(String(p.name)), ...topicsOf(p)], `${text(p.name)}: ${[text(p.text), ...extra].join(" ")}`);
   }
+  const era = text(((raw.world.calendar ?? {}) as Entry).era);
   for (const h of list(raw.history.timeline))
-    if (h.known_by === "public" && Number(h.year) <= year) add(topicsOf(h), `${Number(h.year)} AR: ${text(h.text)}`);
+    if (h.known_by === "public" && Number(h.year) <= year) add(topicsOf(h), `${era ? `${Number(h.year)} ${era}` : `Year ${Number(h.year)}`}: ${text(h.text)}`);
   for (const f of list(raw.factions.factions))
     if (f.hidden !== true && f.public) add([...nameTopics(String(f.name)), ...topicsOf(f)], `${text(f.name)}: ${text(f.public)}`);
   for (const n of list(raw.nations.nations))
@@ -80,7 +81,7 @@ function festivals(world: World, s: GameState) {
   });
 }
 
-/** Thornwall's holiday weeks, for enrolled students. */
+/** The school's holiday weeks, for enrolled students. */
 function holidays(world: World, s: GameState) {
   const terms = (world.raw.academy.academy ?? {}) as Entry;
   const { teaching_weeks: weeks, holidays: note } = terms;
@@ -96,7 +97,7 @@ export function setting(world: World, s: GameState, playerText: string, at: { np
   let id: string | undefined =
     event?.location ??
     (at.npcId ? whereIs(world, at.npcId, s.clock) : undefined) ??
-    (s.player.flags.includes("enrolled") ? "thornwall" : "lowbell");
+    (s.player.flags.includes("enrolled") ? world.roles.school : world.roles.home);
   const here: Setting["here"] = [];
   for (; id && here.length < 3; id = world.places[id]?.parent) {
     const place = world.places[id];

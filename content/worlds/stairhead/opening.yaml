@@ -1,0 +1,415 @@
+# The first day and the story scenes. Over-the-top comedy, in plain words, played straight.
+id: stairhead_opening
+title: "The Copper Kettle"
+summary: "You wake up aged four in your family's kitchen, and lunch is winning."
+
+default_start: kitchen
+starts:
+  - id: kitchen
+    name: "The kitchen (age 4)"
+    born_year: 408
+    clock: { year: 1, term: 2, week: 3, day: 5, slot: 0 }   # a Saturday in early summer
+    location: copper_kettle
+    stats: { body: 4, mana: 6, mind: 22, spirit: 10, presence: 4 }
+    needs: { hunger: 70, physical: 20, mental: 0 }
+    flags: [memories_clear]
+    paths: {}
+
+creation:
+  questions:
+    - { id: name, ask: "What's your name in this life?" }
+
+earth_knowledge:
+  - { pathId: numeracy, tier: 3 }
+  - { pathId: anatomy, tier: 3 }
+  - { pathId: biology, tier: 3 }
+  - { pathId: chemistry, tier: 3 }
+  - { pathId: physics, tier: 3 }
+
+prologue: |
+  You died. There was a queue.
+
+  You're nearly sure about the queue. After it there's a muddle: a warm kitchen, a lot of legs,
+  somebody singing and somebody else asking them to stop. Then yesterday you chased the cat down the
+  cellar steps, and the cat stopped, and you didn't.
+
+  Now you're awake and you remember everything. Both lives. The other one had fewer crabs in it.
+
+first_scene:
+  id: kitchen_morning
+  at: { year: 1, term: 2, week: 3, day: 5, slot: 0 }
+  location: copper_kettle
+  present: [nell_finch, josie_finch, martin_finch, dot_finch]
+  weather: "Hot already."
+  guide: |
+    Type anything you want to do, or tap a suggestion.
+  text: |
+    Lunch has got your dad by the apron.
+
+    It's a crab. It's the size of a cart, it takes up most of the kitchen, and it was supposed to be
+    dead when they delivered it. Dad is a very large man and he's hitting it with a mallet. The crab
+    has a rolling pin.
+
+    "Left claw, Martin," says an old woman on a stool. She doesn't look up from her cards. "Your
+    other left."
+
+    You're on a heap of flour sacks in the corner with a lump on your head. A girl your own size is
+    sitting on your legs. She has jam on her chin and a saucepan on her head.
+
+    "{name}'s awake!" she yells, straight into your face. Then, quietly, "Gran bet me your pudding
+    you'd sleep till dinner. So you owe me a pudding."
+
+    "Josie, get off Bean." A woman backs in through the swing door with eleven dirty plates. She
+    ducks the rolling pin, puts the plates down, and holds up a hand in front of your nose. "How many
+    fingers?"
+
+    "Three," whispers Josie.
+
+    "Table six wants to know how long for the crab," says Mum.
+
+    "Tell them it's going well," says Dad, from underneath it.
+
+    You blink. There's writing on the inside of your eyelids. There's also a ginger cat on the top
+    shelf, and it has seen where the butter is.
+  narrator_notes:
+    - "The player knows nothing of this world. The family knows the child and never introduces themselves; the player learns names from what people call each other. The bump on the head excuses odd questions: they check the lump, answer, and carry on fighting lunch."
+    - "The people here are Mum (Nell), Dad (Martin, under the crab), Gran (Dot, cheating at cards against herself) and Josie, the player's twin, wearing a saucepan. The twins are four. The cat is Biscuit, who legally owns the inn for tax reasons. Everyone treats this as normal."
+    - "It is Saturday, crab day. The crab came up from Crab Beach, the third floor of the Stair, this morning. Losing it out of the swing door into a full dining room is the natural next disaster. Nobody is badly hurt by it, and somebody orders it anyway."
+    - "Grown-ups do the fighting. The twins can help in the way four-year-olds can: butter on the floor, a shout at the right moment, letting the cat in."
+    - "If the player reads the writing (their Tally), show their real sheet as their private reading. Every child here can do this from about four, so it's ordinary, but nobody else can see it."
+    - "The day has a shape and moves on whether or not the player pushes it. The crab is settled by mid-morning. Then Gran takes the twins down Market Street for more butter, past Pell's bakery, where Mabel Pell already knows about the crab, and as far as the Top Step, where they can look at the arch and watch a lift come up with something loose in it."
+    - "At lunch the long room is full. The twins sit under a table and hear people talk. One bit of talk matters: the Finder is late this year because the road flooded, and he'll be here within the fortnight. Last year in the next town he found a boy who remembered another life, and the king paid the parents a hundred gold and a commemorative plate. Someone says 'lucky'. Nell takes that table's lunch away before they've started. Play that moment straight."
+    - "In the evening Gran shows the twins her shelf of oddments, things that turn up on the Stair and nobody understands. One is something ordinary from Earth, such as a plastic comb. Gran's theory about it is confident and completely wrong. Let the player decide whether to say."
+    - "Josie has known the player all her life and is the first to notice anything different. She says so, loudly, and then something explodes or there is cake."
+    - "Each turn on this first day should give the player something concrete: a name, what the Stair is, what the Finder does, or where they're going next, as well as something going wrong."
+  suggested_actions:
+    - "Tell Mum how many fingers."
+    - "Slide the butter under the crab."
+    - "Ask Josie why she's wearing a saucepan."
+    - "Shut your eyes and read the writing."
+    - "Shout which claw is coming next."
+
+child_limits:
+  body: "Can't lift adult tools or outrun adults."
+  freedom:
+    - { until_age: 6, rule: "Stays in sight of family or Josie." }
+    - { until_age: 14, rule: "May roam the town and the first floor. Never lower." }
+    - { from_age: 14, rule: "May go to the third floor with an adult." }
+  secrecy: "Knowing what an oddment is for, or talking like a grown-up, gets noticed. Mabel Pell hears everything."
+
+# Each choice says what its button reads, what it changes and what comes of it. `flags` last, and
+# later scenes pick them up in `callbacks` and `needs`.
+beats:
+  - id: tray_412
+    name: The Finder's tray
+    at: { year: 1, term: 2, week: 4, day: 3, slot: 1 }
+    blocking: true
+    location: copper_kettle
+    cast: [silas_crane, nell_finch, josie_finch, dot_finch]
+    text: "The Finder has come. He's the most feared man in the kingdom, and he has apologised to everyone in the room and also to a chair. He puts down a tray. On it are a brass key, a plastic comb, a stopped wristwatch and a rubber duck. ‘Play with anything you like,’ he tells the children of Market Street, and he watches their hands. A boy salutes the duck. Josie eats part of the comb. You know what every one of those things is. If he works that out, you go to live with the king, for ever, and your parents get a plate."
+    choices:
+      - { id: copy_josie, label: "Eat the rest of the comb", trust: { josie_finch: [4, "Shared a comb with me"] }, flags: [tray_passed],
+          result: "It takes some chewing. The Finder writes ‘no’ next to your name, and then, after a moment, ‘poor thing’. Josie burps. It sounds like a comb." }
+      - { id: worship_the_duck, label: "Bow to the duck", flags: [tray_passed],
+          result: "You bow. The whole street bows. Within a minute there are hymns. The Finder has to ask very nicely for his duck back, and Mrs Pell follows it to the door, weeping." }
+      - { id: wind_the_watch, label: "Wind the watch", standing: { crown: [5, "The Finder noticed you"] }, flags: [finder_curious],
+          result: "The watch starts to tick. Everyone else dives under the tables. When they come out, the Finder is still looking at you. He asks Mum, politely, how old you are, and writes it down. He'll look in again when you're older. Mum smiles until he's gone, and then she breaks a plate on purpose." }
+
+  - id: last_lamp_412
+    name: The last lamp
+    at: { year: 1, term: 3, week: 2, day: 6, slot: 2 }
+    blocking: true
+    location: first_floor
+    cast: [walt_cole, hattie_cole, josie_finch]
+    text: "Old Walt Cole the lamplighter takes you and Josie down one floor to see the lamps lit. He introduces you to each lamp. His granddaughter Hattie is four, and she has brought a list of everything that could go wrong. ‘Number nine,’ she says at the last lamp. ‘Something is there.’ Something is. It's grey, about as tall as Dad, and it has no face. It looks at its bare wrist, the way people do when they're late. Then it knocks on the wall, three times. ‘Number ten,’ says Hattie. ‘It wants something.’"
+    choices:
+      - { id: hold_hatties_hand, label: "Hold Hattie's hand", trust: { hattie_cole: [6, "Held my hand at number nine"] },
+          result: "She holds on so hard that your fingers click. ‘I am extremely frightened,’ she tells the grey thing. It seems embarrassed. It shuffles back a step, bumps into another one behind it, and they both go." }
+      - { id: call_walt, label: "Yell for Walt", trust: { walt_cole: [4, "Has a fine pair of lungs"] },
+          result: "Walt strolls over and turns the lamp up, and the grey thing backs out of the light with its hands raised. ‘That's a stray,’ says Walt. ‘Harmless if you're lit.’ He pats the lamp. ‘Well done, Susan.’" }
+      - { id: knock_back, label: "Knock back", flags: [knocked_back], trust: { hattie_cole: [2, "Did something that wasn't on my list"] },
+          result: "You knock three times. The stray goes stiff with hope. It turns round and taps the shoulder of the one behind, and that one taps the next, and you hear the tapping go away down the Stair for a very long time. Walt has dropped his ladder. Hattie is asking for a pencil." }
+
+  - id: sugar_413
+    name: An offer for the inn
+    at: { year: 2, term: 1, week: 6, day: 1, slot: 1 }
+    blocking: true
+    location: copper_kettle
+    cast: [conrad_hartwell, rose_hartwell, nell_finch, martin_finch]
+    text: "Mr Hartwell, who owns the lifts, has come to buy the inn. He has already bought the chair he's sitting on. His daughter Rose has come too. She's five, like you, and she gives you a business card. It says ROSE. ‘You have one of our sugar lumps in your cheek,’ she says. ‘I'm prepared to overlook it.’ Mum has gone so polite that Dad has moved the knives. Biscuit the cat is asleep on the teapot."
+    choices:
+      - { id: show_rose_kitchen, label: "Show Rose the kitchen", trust: { rose_hartwell: [6, "Let me hit lunch"] },
+          result: "Rose is given a mallet and an eel. Nobody has ever given her either. She goes home covered in flour, with one shoe, and three days later you get a bill for ‘one (1) nice time’, marked paid." }
+      - { id: listen_under_table, label: "Get under the table and listen", flags: [heard_the_offer],
+          result: "He'll pay twice what the inn is worth, and he'd keep the family on, for wages. Mum says no, thank you. He says the offer will still be there when she's tired. Then the chair goes, because he's having it delivered." }
+      - { id: ask_the_cat, label: "Tell him he'll have to ask the owner", trust: { dot_finch: [4, "Set the cat on a banker"] }, gossip: true,
+          result: "You point at the cat. On paper Biscuit does own the inn, for tax reasons, so Mr Hartwell has to ask him. He puts his case for an hour. Biscuit is sick on the contract. ‘He drives a hard bargain,’ says Mr Hartwell, wiping his cuff, and he looks at the cat with real respect." }
+
+  - id: cellar_415
+    name: Something in the cellar
+    at: { year: 4, term: 2, week: 5, day: 0, slot: 2 }
+    blocking: true
+    location: kettle_cellar
+    cast: [josie_finch, dot_finch]
+    text: "Biscuit won't go down the cellar steps, and he's a cat who once fought a goose for fun. So Josie goes first, with a candle and a colander. Between the barrels stands a stray. It shouldn't be in your house. Behind it stands another stray, and behind that another one, all in a neat line, all facing the shelves. The one in front has picked up a ham, seems to feel it's been rude, and is trying to put it back exactly where it was. ‘WHAT'S KEEPING YOU?’ shouts Gran from the top of the steps."
+    choices:
+      - { id: tell_gran, label: "Tell Gran", trust: { dot_finch: [5, "Told me straight away"] }, flags: [gran_knows_crack],
+          result: "Gran comes down fourteen steps on two bad knees with the knife from the teapot. She takes one look at the line, and lowers it. ‘Excuse me,’ she says, and they let her through. She has Dad nail the shelves to the wall, and tells him it's for damp." }
+      - { id: look_behind_shelves, label: "Look behind the shelves", trust: { josie_finch: [4, "Our secret"] }, flags: [found_crack],
+          result: "You say ‘sorry, excuse me, sorry’ all the way to the front. Behind the shelves is a crack in the wall that goes down to the Stair, just wide enough for a child, or for Josie wearing a colander, after some pushing. She makes you swear on the ham never to tell." }
+      - { id: serve_them_soup, label: "Bring them soup", flags: [fed_a_stray],
+          result: "It's what you do with guests. You ladle out nine bowls. In the morning the bowls are washed, dried and stacked by size, and Mum gives Dad a kiss for it. He takes it. He looks worried about it all day." }
+
+  - id: who_are_you_416
+    name: Josie asks
+    at: { year: 5, term: 1, week: 3, day: 6, slot: 2 }
+    blocking: true
+    location: copper_kettle
+    cast: [josie_finch]
+    text: "It's the middle of the night, and Josie is standing over your bed with a lamp and a bucket. ‘You talk in your sleep,’ she says. ‘It isn't words I know, and I know all your words. You've done it ever since you fell down the cellar.’ You ask what the bucket is for. ‘Questions,’ says Josie. She's put on Dad's hat for this. Then her chin wobbles, which she hates. ‘You've got a secret, and you've had it for four years, and you didn't tell me.’"
+    choices:
+      - { id: tell_josie, label: "Tell her everything", trust: { josie_finch: [8, "Told me the truth"] }, flags: [josie_knows],
+          result: "She asks three questions. Did it hurt? Did you have a sister? Was she better? Then she says nobody is selling you to the king for a hundred gold, because you're worth at least two. The bucket turns out to have biscuits in it." }
+      - { id: say_its_dreams, label: "Say it's only dreams", trust: { josie_finch: [-4, "Lied to me in front of the bucket"] },
+          result: "‘All right,’ says Josie. She takes off the hat. In the morning she's just the same as ever, except that she doesn't try to steal your breakfast, and that's how you know." }
+      - { id: ask_her_to_wait, label: "Ask her to wait until you're twelve", trust: { josie_finch: [3, "Signed a contract"] }, flags: [josie_waiting],
+          result: "She makes you put it in writing. She can't spell ‘secret’, so the contract says that you owe her one big SEAGULL, to be paid when you're twelve. You both sign it in jam." }
+
+  - id: missing_sparks_417
+    name: Wick and the missing sparks
+    at: { year: 6, term: 1, week: 9, day: 4, slot: 1 }
+    blocking: true
+    location: stair_top
+    cast: [wick, bess_harrow, toby_pell]
+    text: "‘RIGHT,’ says Captain Harrow, and a flowerpot falls off a windowsill two streets away. A bag of sparks has gone from the lift. She has the rope boy, Wick, by the collar of his enormous coat. So far a spoon, a pie and somebody's left boot have fallen out of it. ‘It was a goose,’ says Wick. ‘Huge. It had a hat.’ You saw what happened. He'd left the hook open, because he was asleep on his feet, and the bag fell down the shaft. If the Captain hears that, he loses his job, and the job comes with the shed he sleeps in. Toby Pell saw it too. He's gone very pale and is warning people to move their drinks."
+    choices:
+      - { id: say_what_you_saw, label: "Say what you saw", trust: { bess_harrow: [5, "Told me the plain truth"], wick: [-3, "Told on me"] },
+          result: "The Captain docks him a week's pay and doesn't sack him. Then she asks when he last slept in a bed. She asks it quietly, and that breaks a window. Wick opens his mouth for a joke and hasn't got one." }
+      - { id: back_up_the_goose, label: "Back him up about the goose", trust: { wick: [6, "Swore to the goose"], toby_pell: [2, "Was kind, if you count the goose"] }, gossip: true,
+          result: "You describe the hat. Toby, who can't lie, says ‘honk’ and faints. By evening six people have seen the goose, there's a reward, and the Guild has sent a party down with nets. That night there's a very good stolen apple on your windowsill." }
+      - { id: offer_wick_a_bed, label: "Ask if Wick can sleep at the inn", trust: { wick: [5, "Found me a bed"], nell_finch: [-1, "Brought home a boy without asking"] }, flags: [wick_at_inn],
+          result: "Mum says absolutely not. Then he takes the coat off, and there's hardly anybody in it. He sleeps by the oven and pays in firewood. Some of the firewood has other people's door numbers on." }
+
+  - id: king_visits_417
+    name: The king comes to look
+    at: { year: 6, term: 2, week: 9, day: 5, slot: 1 }
+    blocking: true
+    location: copper_kettle
+    cast: [ellie_grey, silas_crane, josie_finch]
+    text: "The king has come for Lift Day, and the whole street is outside waving things. There's a girl under table six. She's about eight. She has on a tiara and a false moustache. ‘I'm a sailor,’ she says. Outside, soldiers are going from door to door, asking whether anyone has seen a princess, and trying to sound as if they're only curious. The Finder is with them, apologising. ‘I only want ten minutes,’ whispers the girl. The moustache is coming off. ‘Is it true that you can just go outside? Whenever you like?’"
+    callbacks:
+      - { if: finder_curious, text: "The Finder has noticed you at the window. He remembers the watch, and he waves." }
+    choices:
+      - { id: hide_the_girl, label: "Disguise her as a kitchen boy", trust: { ellie_grey: [6, "Hid me and gave me a mop"] }, flags: [helped_ellie],
+          result: "She gets half an hour. A captain of the guard asks her if she's seen the princess, and she says ‘arr’. She washes one plate, badly, and is so proud of it that she shows everyone. Then she thanks you all by name, including the cat, and walks out to the soldiers on her own." }
+      - { id: share_your_pie, label: "Get under the table with a pie", trust: { ellie_grey: [5, "Shared a pie with me"] }, flags: [helped_ellie],
+          result: "She's never had a pie without a man tasting it first. She eats four. In between she tells you about her friend Sam, who knew the names of things nobody else did, and who went to live somewhere nicer. She asks if you think that's true. Then the tablecloth goes up, and the Finder says he's so sorry." }
+      - { id: fetch_the_finder, label: "Tell the Finder she's here", standing: { crown: [5, "Helped the king's men"] }, trust: { ellie_grey: [-4, "Gave me away"] },
+          result: "He thanks you and holds out his hand to her. She takes it. ‘It was a good moustache, ma'am,’ he says. She doesn't look angry with you. She looks as if she'd expected it, and that's worse." }
+
+  - id: no_ceiling_418
+    name: The girl who hated the sky
+    at: { year: 7, term: 2, week: 6, day: 4, slot: 1 }
+    blocking: true
+    location: stair_top
+    cast: [sorrel, bess_harrow, josie_finch]
+    text: "Traders have come up from the eighth floor with forty goats and a cheese on wheels. One of them won't come out from under the arch. She's about eleven, with a spear, and she once punched a crab unconscious. She has just seen the sky. ‘WHO,’ she says, ‘is HOLDING it?’ You tell her that nobody is. She asks how long it's been like that. The goats have started to panic because she's panicking, the cheese has begun to roll, and Market Street runs downhill."
+    choices:
+      - { id: lend_her_a_hat, label: "Put a barrel over her head", trust: { sorrel: [6, "Gave me a roof"] },
+          result: "It's perfect. From inside the barrel there's no sky at all. She walks the length of Market Street, bangs into everything on it, says hello to each thing, and stops the cheese with her face. She calls it the best roof she's ever had." }
+      - { id: explain_the_sky, label: "Explain what the sky is", trust: { sorrel: [4, "Answered me properly"] },
+          result: "You tell her that it's only air, miles of it, and that the ground is a ball, going round. She listens right to the end. ‘That's so much worse,’ she says. But she's stopped shaking, because now she's angry with it. Behind you the cheese goes through the rope shop." }
+      - { id: sit_in_the_arch, label: "Sit in the arch with her", trust: { sorrel: [6, "Sat with me and didn't talk"] },
+          result: "You sit there while forty goats go past, and then the cheese, and then the owner of the rope shop. When it's dark and there's less sky to see, she takes two steps out into the street and comes back. ‘Tomorrow, three,’ she says." }
+
+  - id: tray_420
+    name: The tray again
+    at: { year: 9, term: 1, week: 8, day: 2, slot: 1 }
+    blocking: true
+    location: school_hall
+    cast: [silas_crane, penny_lark, josie_finch]
+    text: "Everyone is tested twice, once small and once at twelve. The Finder has the same tray and the same wet socks. The duck has its own cushion now, because of what happened in Stairhead. This time he puts one thing in front of you: a folded paper from another world, printed in English. It's a takeaway menu. You could read it aloud. You could do the voice. ‘Just look at it,’ he says, ‘and tell me what you see.’ Miss Lark has gone so quiet that a boy at the back confesses to something."
+    callbacks:
+      - { if: finder_curious, text: "He has kept a page about you in his notebook since the day you wound the watch. He has it open. There's a small drawing of you." }
+      - { if: josie_knows, text: "Josie knows what you are. She winks at you with both eyes and points to her stomach. She's had six pies." }
+      - { if: josie_waiting, text: "Josie has brought the contract. You're both twelve, and you owe her one SEAGULL. She looks at the menu, and at you, and works it out." }
+    choices:
+      - { id: hold_it_upside_down, label: "Hold it upside down and say ‘bird’", flags: [tray_passed_twice],
+          result: "‘Bird,’ he says, and writes it down. He looks at you for as long as it takes to count to ten. Everybody else today said ‘squiggles’. There's a picture of a chicken on the back, and you couldn't have seen it from there. He says ‘next, please, sorry’." }
+      - { id: ask_where_they_go, label: "Ask him where the children go", trust: { silas_crane: [5, "Asked me the question nobody asks"], penny_lark: [3, "Asked what I've wanted to ask"] }, flags: [asked_the_finder],
+          result: "For once he doesn't apologise. ‘To a house with a garden,’ he says. ‘There's cake. There's really a great deal of cake.’ You ask him if they can leave. He squares up the papers in front of him, though they were square already, and says it's Josie's turn." }
+      - { id: let_josie_be_sick, label: "Give Josie the nod", needs: josie_knows, trust: { josie_finch: [6, "Let me save you"] }, flags: [tray_passed_twice], gossip: true,
+          result: "It reaches the back wall. People will talk about it for years. The Finder apologises to her, the stove goes out, the duck is evacuated, and nobody writes anything next to your name. Josie bows. She says that you owe her for life, and also for six pies." }
+
+  - id: dark_shift_421
+    name: The lamps go out
+    at: { year: 10, term: 3, week: 7, day: 3, slot: 2 }
+    blocking: true
+    location: stair_top
+    cast: [hattie_cole, walt_cole, bess_harrow, josie_finch, toby_pell]
+    text: "Every lamp on the first floor has gone out at once, with thirty mushroom pickers down there. The lifts are stuck, because there's a cow in one of them. Strays are standing on the steps, dozens of them, all in line, and none of them will let anybody push in. Walt is on the kerb holding his knee. Hattie has his ladder and all three volumes of her list. ‘This is number one,’ she says. ‘I put it first because it was the worst one.’ Her voice is quite flat. ‘I can do it if somebody carries the sparks.’"
+    callbacks:
+      - { if: found_crack, text: "You and Josie know another way down: the crack behind the shelves in your cellar." }
+      - { if: gran_knows_crack, text: "Gran is at the inn door with a hammer in each hand. She's thinking about the cellar shelves too." }
+      - { if: knocked_back, text: "One of the strays has recognised you. It nudges the one behind and points." }
+    choices:
+      - { id: carry_for_hattie, label: "Carry the sparks for Hattie", trust: { hattie_cole: [8, "Went into the dark with me"] }, standing: { lamplighters: [10, "Carried sparks on the dark shift"] },
+          result: "Forty-one lamps. She says ‘I am extremely frightened’ at every one, and lights it. You say ‘sorry, excuse me’ to a great many strays. At the bottom thirty people are sitting in a ring singing, badly, to keep their spirits up, and everyone comes out. Hattie crosses off number one. Then she can't let go of the ladder, so you carry them both home." }
+      - { id: open_the_cellar, label: "Show the Captain the crack in your cellar", needs: found_crack, trust: { bess_harrow: [7, "Gave up a secret to save my people"], josie_finch: [-2, "Told, and we swore on the ham"] }, standing: { delvers_guild: [15, "Got thirty people out"] }, flags: [cellar_shown], gossip: true,
+          result: "Thirty people come up through your cellar, one at a time, past the hams. Dad gives them all soup. The thirty-first is a stray, and he gives it soup before he notices. By morning the whole town knows there's a way to the Stair under the Copper Kettle, and Mum has started charging for the view." }
+      - { id: guard_the_street, label: "Get everyone in the street indoors", trust: { toby_pell: [5, "Kept people calm with me"], mabel_pell: [4, "Kept your head"] }, standing: { delvers_guild: [5, "Kept the street clear"] },
+          result: "You shout and Toby lifts. He carries nine people indoors, two of them still in their baths. Hattie lights the lamps alone, and it takes her until dawn. Everyone comes up, one with a broken leg. Toby holds it still until the healer comes, says ‘mind your drinks’, and goes down like a tree." }
+
+  - id: the_loan_422
+    name: The loan
+    at: { year: 11, term: 2, week: 3, day: 1, slot: 1 }
+    blocking: true
+    location: copper_kettle
+    cast: [nell_finch, conrad_hartwell, rose_hartwell, bess_harrow, penny_lark]
+    text: "Mr Hartwell has bought the bank. He says he only went in for change. So now he owns the loan on the Copper Kettle, and he wants the money by New Year. It's also the year you and Josie should be thinking about Lowlight School, which costs a fortune. Three people have come to help, all at once, all shouting. Captain Harrow says the Guild will pay for everything if you both work for it for four years afterwards, once you're grown. Rose has written a contract of her own, and she's hiding it from her father behind a menu. Miss Lark has one free place, for one child, and an exam. Mum says the inn isn't your problem. She's been wiping the same glass since breakfast."
+    callbacks:
+      - { if: heard_the_offer, text: "You remember what he said when you were five and under this table. The offer would still be there when she was tired." }
+      - { if: wick_at_inn, text: "Wick has put a bag of coins on the bar. He says a goose gave it to him." }
+      - { if: cellar_shown, text: "Mr Hartwell mentions, pleasantly, that a building with its own door to the Stair is worth a good deal more. He has started measuring it." }
+    choices:
+      - { id: sign_with_guild, label: "Take the Guild's offer", trust: { bess_harrow: [5, "Signed on with us"] }, standing: { delvers_guild: [15, "Signed for four years"], hartwell_company: [-5, "Paid them off with Guild money"] }, flags: [guild_place],
+          result: "‘RIGHT!’ says the Captain, delighted, and that's the end of the glass Mum was wiping. You sign, Josie signs twice, and the cat signs for the inn. The loan is paid. Four years, starting when you're eighteen. Gran reads it through and says that it's fair, and she only ever says that about funerals." }
+      - { id: sign_with_rose, label: "Take Rose's contract", trust: { rose_hartwell: [7, "Trusted my contract"], josie_finch: [-2, "Signed with the Hartwells"] }, standing: { hartwell_company: [8, "Signed Rose's contract"] }, flags: [rose_contract],
+          result: "It's a very good contract. Low interest, ten years, and Mum keeps the keys. Mr Hartwell reads it, finds that he's been beaten to it by a fourteen-year-old, sees which one, and has to be given a chair. He's crying. ‘Clause nine,’ he keeps saying. ‘Did you see clause nine?’ He has it framed." }
+      - { id: sit_for_free_place, label: "Try for Miss Lark's free place", trust: { penny_lark: [6, "Sat my exam"], nell_finch: [4, "Took the hard way for the inn"] }, flags: [free_place],
+          result: "You win it by one mark, from a boy who'd brought his own desk. The money saved for your fees goes on the loan. Josie gets a Guild place by picking up the clerk and refusing to put him down. The inn is safe for a year. After that it depends." }
+
+  - id: first_day_lowlight_423
+    name: Five floors down
+    at: { year: 12, term: 1, week: 1, day: 2, slot: 0 }
+    blocking: true
+    set_flags: [enrolled]
+    location: lowlight_gate
+    cast: [ida_bright, josie_finch, hattie_cole, rose_hartwell, toby_pell, wick, sorrel, ellie_grey, tom_latch]
+    text: "New students walk to Lowlight, five floors, carrying their own bags. It's a rule. Rose has eleven bags and has rented them out as chairs on every landing. At the bottom the Stair opens into a cave with its own clouds, and a black lake with houses round it, and there goes Mrs Bright, who runs the place, literally. ‘Pairs!’ she shouts, going past. ‘Pick somebody to share jobs with!’ She comes round again. ‘Quickly!’ Toby is carrying five bags and Wick. Sorrel is already in the lake. A pale girl in a false moustache is sitting on a trunk with a crown on it, and it's been scratched out, badly. She's looking at a broken strap as if she'd like to speak to its manager."
+    callbacks:
+      - { if: helped_ellie, text: "You know that moustache. She's the girl from under table six. She calls herself Ellie Grey, and she shakes her head at you so hard that it comes off." }
+      - { if: guild_place, text: "A Guild clerk ticks your name and gives you a small calendar with four years on it." }
+      - { if: rose_contract, text: "Rose introduces you to the clerk as ‘one of my investments’. She means it warmly." }
+      - { if: free_place, text: "‘Lark's one!’ says Mrs Bright on her way past. ‘Good! Don't die!’" }
+    choices:
+      - { id: pair_with_ellie, label: "Mend the girl's strap and pair up with her", trust: { ellie_grey: [6, "Mended my strap"] },
+          result: "She thanks you three times, and then the strap. She says she's a clerk's daughter. She tells you that ordinary people like her simply love carrying things, and then waits for somebody to pick up the trunk." }
+      - { id: pair_with_toby, label: "Take some of Toby's bags and pair up with him", trust: { toby_pell: [6, "Took a bag"] },
+          result: "None of the bags are his. People asked him nicely. He's worried about the healing course, because he's heard there's blood in it, and saying so makes him sit down on Wick." }
+      - { id: pair_with_sorrel, label: "Jump in the lake with Sorrel", trust: { sorrel: [6, "Jumped in with me"], josie_finch: [-1, "Jumped in without me"] },
+          result: "You jump in with your bag on, and it floats, and so do most of your socks. Sorrel is on her back, looking up at solid rock with real happiness. ‘Now this,’ she says, ‘is a proper sky.’ Then something under the water takes a sock and seems to like it." }
+
+  - id: knocks_423
+    name: Somebody at the door
+    at: { year: 12, term: 3, week: 9, day: 0, slot: 2 }
+    blocking: true
+    location: lowlight_rooms
+    cast: [josie_finch, hattie_cole, tom_latch]
+    text: "The moss on the roof goes dark all at once, and the whole school screams, and then pretends it didn't. Then comes the knocking. It's a long way down, under the floor. Three knocks. A gap. Three more, louder. It's exactly how Mum knocks when Josie has been in the bath too long. Out by the lake, Tom Latch the caretaker is on his hands and knees with his ear to the stone. His shoulders are shaking. You think he's crying, and then you see that he isn't. ‘Same as the first time,’ says Hattie from under the bed. ‘Number ten. It wants something.’"
+    callbacks:
+      - { if: knocked_back, text: "You've answered that knock before, on the first floor, when you were four." }
+    choices:
+      - { id: go_to_latch, label: "Go out to Tom Latch", trust: { tom_latch: [6, "Came out in the dark and didn't ask"] },
+          result: "He wipes his eyes and moves over to make room. ‘They've been ever so patient,’ he says after a while, and that sets him off again. Then the light comes back, and he gets up, blows his nose and goes to find his broom." }
+      - { id: answer_the_knock, label: "Bang back on the floor", flags: [answered_twice],
+          result: "You bang three times with a boot. There's a silence. Then the whole floor knocks, hundreds of hands, right down through the rock. It sounds like applause. A chimney falls off. The light comes back, and by the lake Tom Latch has stopped laughing and is looking at your window." }
+      - { id: light_a_lamp, label: "Help Hattie light the big lamp", trust: { hattie_cole: [5, "Lit the big lamp with me"] }, standing: { lowlight_staff: [4, "Lit the lamp in the dark"] },
+          result: "It takes both of you, a kitchen chair, a second chair, and Josie, who is not good at being a chair. When it catches, the whole school cheers. Hattie asks you, in the same flat voice, not to let go of her just yet." }
+
+  - id: long_grass_424
+    name: The Long Grass
+    at: { year: 13, term: 2, week: 5, day: 2, slot: 1 }
+    blocking: true
+    location: long_grass
+    cast: [sorrel, josie_finch, wick, abel_dunn]
+    text: "A school trip to the eighth floor, to learn map work. By noon Mr Dunn has lost his hat, the map and a goat that wasn't his. Then Wick trips over a man. He's a Company surveyor with a broken ankle, and he's been lying in the grass for two days. He's perfectly well. He's surrounded by bowls. He's been fed soup, somebody has put a blanket on him, and there's a flat path in the grass where about fifty people have stood in line to have a look. ‘Strays,’ he says. ‘One of them plumped my pillow.’ Sorrel says nothing, very loudly. The last lift goes up in three hours, and the map is half your marks."
+    choices:
+      - { id: carry_him_up, label: "Forget the map and carry him", trust: { wick: [4, "Took the heavy end"], josie_finch: [4, "Took the other heavy end"] }, standing: { hartwell_company: [6, "Carried their man out"], delvers_guild: [4, "Brought a man up"] },
+          result: "You carry him three miles on a door. Wick won't say where he got the door. You reach the lift with a minute to spare and the goat already in it. You fail map work. Mr Dunn gives you full marks in Doors, which he's just invented." }
+      - { id: ask_sorrels_people, label: "Ask Sorrel to fetch her people", trust: { sorrel: [6, "Asked us for help"] }, standing: { camp_people: [10, "Trusted the camp with a hurt man"] },
+          result: "Sorrel whistles. Two hundred people stand up out of the grass. They'd been there the whole time, and they have notes on your map work. They take him to the lift on a goat sledge, and an old cook gives you the first bowl of stew. Then she fills another and sets it down in the grass." }
+      - { id: ask_about_bowls, label: "Ask Sorrel who left the bowls", trust: { sorrel: [5, "Asked properly"] }, flags: [asked_about_bowls],
+          result: "‘We leave soup out for the strays,’ she says at last. ‘They must have saved him some.’ She looks along the flat path. ‘It's a queue. It's always been a queue. We've told people. They say a queue for what, and we don't know, so they laugh.’ She hands you a ladle. Nobody finishes the map." }
+
+  - id: soldiers_424
+    name: Soldiers at the gate
+    at: { year: 13, term: 3, week: 6, day: 1, slot: 1 }
+    blocking: true
+    location: lowlight_dining
+    cast: [ellie_grey, silas_crane, ida_bright, rose_hartwell, josie_finch]
+    text: "Lunch. The Finder is at the gate with six soldiers, looking for Princess Eleanor. He's sorry to interrupt. Mrs Bright has made them sign the visitors' book, and now she's making them do it again in better handwriting, so you've got about four minutes. Everyone in the hall is very carefully not looking at Ellie. She's sitting under a large painting of herself. ‘I have something to tell you all,’ she says. ‘I'm not really a clerk's daughter.’ The whole school gasps, to be kind. Then she stops smiling. ‘If they take me home, I'll never find Sam.’"
+    callbacks:
+      - { if: helped_ellie, text: "‘You hid me once,’ says Ellie. ‘I've still got the plate.’" }
+      - { if: asked_the_finder, text: "You once asked the Finder if the children could leave, and he couldn't answer. He might remember that." }
+    choices:
+      - { id: hide_ellie_again, label: "Dress all sixty students as Ellie", trust: { ellie_grey: [5, "Was me, for an afternoon"] }, standing: { crown: [-10, "Hid the princess"] },
+          result: "It takes every curtain in the building. The Finder inspects sixty princesses, and Toby curtsies through a table. At the end he stops in front of the right one. ‘No,’ he says, after a while. ‘No, I don't see her.’ He says that he'll be back in the spring, and he's so sorry about the curtains." }
+      - { id: let_ellie_decide, label: "Ask Ellie what she wants to do", trust: { ellie_grey: [8, "Asked me what I wanted"] }, flags: [ellie_stood_up],
+          result: "Nobody has ever asked her that. She thinks about it. Then she peels off the moustache, walks to the gate and tells six soldiers that she's staying to finish her exams, and that it's her turn to do the washing-up. They kneel. She has to ask them to stop. The Finder bows, and for now it works." }
+      - { id: talk_to_the_finder, label: "Go and talk to the Finder yourself", needs: asked_the_finder, trust: { silas_crane: [6, "Spoke to me as if I could change"], ellie_grey: [4, "Stood in front of me"] }, flags: [finder_wavers],
+          result: "You don't lie to him. You ask him who he's missing, and it goes in like a pin. He folds up his drawing of Ellie. He folds it again, and goes on until it won't fold. ‘I find that I've missed her by a day,’ he tells the soldiers. She waves at him from the window, under the painting. ‘By a whole day,’ says the Finder." }
+
+  - id: the_spark_425
+    name: What the spark said
+    at: { year: 14, term: 2, week: 4, day: 3, slot: 2 }
+    blocking: true
+    location: lowlight_workrooms
+    cast: [abel_dunn, hattie_cole, sorrel, rose_hartwell]
+    text: "‘Stand back,’ says Mr Dunn, just after the bang. He's cracked a spark to test Hattie's new lamp. When the smoke clears, a woman's voice is coming out of the bench. ‘AND ANOTHER THING,’ it says. ‘Ninety years I've stood here, and not so much as a CHAIR.’ Then it stops, and there's only grey dust. Nobody moves. There's a spark in every lamp in the room, and in every lamp in the kingdom. ‘Told you,’ says Sorrel. ‘It's a queue.’ Mr Dunn sits down where a chair used to be. The strays are people. The whole country is running on their complaints. He looks at his notes, and then at you, and asks what on earth he should do."
+    callbacks:
+      - { if: asked_about_bowls, text: "Sorrel told you half of this already, in the Long Grass, with a ladle." }
+      - { if: fed_a_stray, text: "You think of nine bowls in your cellar, washed and stacked by size." }
+      - { if: answered_twice, text: "You think of the night the whole floor applauded." }
+    choices:
+      - { id: keep_it_quiet, label: "Ask him to wait until Hattie's lamp works", trust: { hattie_cole: [6, "Gave my lamp a chance"], abel_dunn: [-2, "Asked me to sit on it"] }, flags: [waited_for_lamp],
+          result: "People will listen better if they aren't in the dark, you tell him. Mr Dunn locks up his notes, and then has to be reminded where. Hattie adds ‘everyone is relying on me’ to her list, at number two, and doesn't go to bed for a week." }
+      - { id: tell_everyone, label: "Tell him to print it", trust: { abel_dunn: [6, "Told me to tell the truth"], sorrel: [6, "Said it out loud"] }, standing: { crown: [-10, "Printed the truth about sparks"], hartwell_company: [-8, "Hurt the spark trade"], camp_people: [10, "Told the town at last"] }, flags: [sparks_printed], gossip: true,
+          result: "It's all over town in an hour, and Mabel Pell had it ten minutes before that. Some people apologise to their lamps. Someone gives his a chair. Gran takes down the lamp from the inn sign, puts it across the table from her and deals it in. She doesn't cheat, all night." }
+      - { id: tell_the_guild_first, label: "Take it to Captain Harrow first", trust: { rose_hartwell: [4, "Thought about who'd be hurt"] }, standing: { delvers_guild: [8, "Told the Guild before the town"] }, flags: [guild_warned],
+          result: "The Captain listens to the end. ‘Every one I've broken,’ she says, in an ordinary voice. You didn't know she had one. ‘Back of the line. Ninety years.’ Then she says ‘RIGHT’, and the windows go, and the Guild never breaks another stray. By the weekend it's delivering chairs." }
+
+  - id: the_meeting_425
+    name: The meeting about the Stair
+    at: { year: 14, term: 3, week: 10, day: 2, slot: 1 }
+    blocking: true
+    location: lowlight_dining
+    cast: [ida_bright, bess_harrow, conrad_hartwell, silas_crane, sorrel, tom_latch, ellie_grey, josie_finch]
+    text: "The tenth floor is still dark, and everyone has come to Lowlight to shout about it. The king's letter says to seal the Stair and please not ask why. It says ‘please’ nine times. Mr Hartwell will pay for lamps all the way down if he can own whatever's at the bottom. The Guild wants to keep working. Forty goats have come with the camp people, and one of them has eaten the agenda. Mrs Bright is chairing it at a jog. She says that the students will have to live with whatever's decided, so one of them ought to speak. Josie pushes you off the bench. The hall goes quiet. At the back Tom Latch is holding a key that fits nothing, and for once he isn't laughing."
+    callbacks:
+      - { if: sparks_printed, text: "Everyone in the room has read Mr Dunn's paper. The lamps have been given the good seats." }
+      - { if: guild_warned, text: "The Guild hasn't sold a spark since summer, and Captain Harrow has pawned her second-best boots." }
+      - { if: waited_for_lamp, text: "Hattie has a lamp under her coat. There's no spark in it, and it's been alight for nine days. She is extremely frightened of it." }
+      - { if: ellie_stood_up, text: "Ellie is sitting at the front, under her own name. People are still being surprised, to be kind." }
+      - { if: finder_wavers, text: "The Finder has read out the king's letter without apologising for it once. People have noticed." }
+    choices:
+      - { id: say_nothing_yet, label: "Say you don't know enough to choose", trust: { ida_bright: [4, "Didn't pretend to know"] },
+          result: "It's an honest answer, and there's uproar. They agree to meet again in a year. Mrs Bright stands still to tell you that not one of them has ever said that before. Three people faint, because nobody has ever seen her stand still. One of them is Toby." }
+      - { id: speak_for_the_camps, label: "Say the people who live there should decide", trust: { sorrel: [6, "Spoke for my home"] }, standing: { camp_people: [15, "Spoke for the camps"], hartwell_company: [-8, "Argued against the Company"], crown: [-5, "Argued against the king's letter"] }, flags: [camps_decide],
+          result: "It hadn't come up. An old cook says the camps will talk it over at supper and everyone's invited. It takes four suppers, two hundred gallons of stew and a wrestling match, and at the end of it the lower floors belong to the people who live on them. Mr Hartwell asks for the recipe." }
+      - { id: speak_for_the_strays, label: "Say someone should go and open the door", needs: sparks_printed, trust: { tom_latch: [7, "Said it in front of all of them"] }, standing: { crown: [-15, "Spoke about the door in public"], open_hand: [10, "Said what we all know"] }, flags: [spoke_of_door],
+          result: "It's a queue, you say. Queues are for something. Has anyone tried the door? The Finder shuts his eyes. Nine hundred clerks' worth of secret goes pop. From under the floor comes a noise like a very long line of people saying ‘FINALLY’. Tom Latch walks the length of the hall and puts the key down in front of you." }
+      - { id: back_the_guild, label: "Back the Guild", trust: { bess_harrow: [6, "Backed us"] }, standing: { delvers_guild: [12, "Spoke for the Guild"], hartwell_company: [-4, "Turned down the Company's lamps"] }, flags: [guild_runs_stair],
+          result: "It goes to a vote. Two goats vote, and it's close enough to matter. The Guild keeps the Stair, floor by floor, with its own lamps and its own list. ‘RIGHT,’ says Captain Harrow, and then can't think of anything else, and hugs a goat." }
+
+  - id: graduation_426
+    name: Going up
+    attend: "Walk up with everyone else"
+    at: { year: 15, term: 1, week: 1, day: 0, slot: 1 }
+    blocking: true
+    set_flags: [graduated]
+    location: lowlight_gate
+    cast: [ida_bright, miss_thorn, abel_dunn, tom_latch, josie_finch]
+    text: "New Year's Day. You walked down, so you walk up, five floors, everyone together, carrying your own bags. Miss Thorn has knitted each of you a scarf, and nobody dares not to wear it. Mr Dunn has made fireworks, so everyone is walking quite fast. At the top it's snowing, and the whole town is there. Dad is standing on the Top Step. He's never come this far before. He's holding on to the arch with one hand and a tray of buns with the other, and he's crying on the buns. Josie gets there first. She says that she's nine minutes older and it's only right. Behind you the fireworks go off, all of them, downwards."
+    callbacks:
+      - { if: guild_place, text: "‘RIGHT,’ says Captain Harrow, and snow falls off every roof in the street. She has two pairs of new boots for you both." }
+      - { if: rose_contract, text: "Mr Hartwell has sent a card. It says that the first payment is due in March, and well done." }
+      - { if: free_place, text: "Miss Lark has brought her whole class to look at you. You're the proof. You try to look like proof." }
+      - { if: spoke_of_door, text: "You have a key in your pocket that fits nothing. All the way up, strays have been moving aside for you and nodding." }
+      - { if: waited_for_lamp, text: "Every fifth lamp on the way up is one of Hattie's. She's counted them, twice, and there's nothing left on her list but the weather." }
+
+chapters:
+  - { ages: "4 to 6", title: "The Copper Kettle", focus: "Survive lunch. Get past the Finder." }
+  - { ages: "7 to 9", title: "What's in the cellar", focus: "Lessons, friends, the lamps, and what Josie knows." }
+  - { ages: "10 to 14", title: "Market Street", focus: "Work, the second tray, the dark shift, the loan." }
+  - { ages: "15 to 17", title: "Lowlight", focus: "School on the fifth floor, and what the queue is for." }
