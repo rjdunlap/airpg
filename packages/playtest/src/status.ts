@@ -18,6 +18,9 @@ import {
 
 const label = (id: string) => (id.charAt(0).toUpperCase() + id.slice(1)).replaceAll("_", " ");
 
+export const SKILL_GROUPS = ["active", "dormant", "completed"] as const;
+export type SkillGroup = (typeof SKILL_GROUPS)[number];
+
 export interface StatusCard {
   name: string;
   age?: number;
@@ -27,19 +30,18 @@ export interface StatusCard {
   attributes: { id: string; label: string; grade: string; value: number }[];
   advanced: { label: string; grade: string }[];
   unallocated: number;
-  effort: number;
+  /** Training sessions left today, in words. The engine calls these effort. */
+  training: string;
   injured: boolean;
   hunger: string;
   fatigue: string;
   calling?: { name: string; rank: string; tier: number };
-  paths: { name: string; tier: number; maxTier: number; steps: number; active: boolean; progress: string }[];
+  paths: { name: string; tier: number; maxTier: number; steps: number; group: SkillGroup; progress: string }[];
   purse?: { coins: number; merits: number; items: { name: string; count: number }[] };
   works: { title: string; path: string }[];
   people: { name: string; attitude: string; trust: number; affection: number }[];
   groups: { name: string; attitude: string }[];
   marks: { name: string; text?: string }[];
-  /** What carried over from the old life: its language and what it trained you in. */
-  oldLife: string[];
 }
 
 function needText(p: GameState["player"]) {
@@ -71,15 +73,15 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
       .filter(([, v]) => typeof v === "number")
       .map(([id, v]) => ({ label: content.attributeOffers?.find(a => a.id === id)?.name ?? label(id), grade: grade(v!) })),
     unallocated: p.unallocated,
-    effort: p.effort,
+    training: trainingLeft(p.effort),
     injured: p.injuredSlots > 0,
     // Engine values are 0-100: 0 hunger is just fed, 0 fatigue is fully rested.
     ...needText(p),
     calling: p.classPath && { name: cls?.name ?? label(p.classPath.classId.replace(/^class_/, "")), rank: p.classPath.rank, tier: p.classPath.tier },
     paths: Object.values(p.paths)
-      .map(x => ({ name: pathName(x.pathId), tier: x.tier, maxTier: content.paths[x.pathId] ? maxTier(content.paths[x.pathId]!) : x.tier, steps: x.steps, active: x.status === "active" }))
-      .map(x => ({ ...x, progress: skillProgress(x) }))
-      .sort((a, b) => Number(b.active) - Number(a.active) || b.tier - a.tier),
+      .map(x => ({ name: pathName(x.pathId), tier: x.tier, maxTier: content.paths[x.pathId] ? maxTier(content.paths[x.pathId]!) : x.tier, steps: x.steps, status: x.status }))
+      .map(({ status, ...x }) => ({ ...x, group: isComplete(x) ? "completed" as const : status, progress: skillProgress(x) }))
+      .sort((a, b) => SKILL_GROUPS.indexOf(a.group) - SKILL_GROUPS.indexOf(b.group) || b.tier - a.tier),
     purse: p.economy && {
       coins: p.economy.coins,
       merits: p.economy.merits,
@@ -91,11 +93,6 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     // Only groups the player has had dealings with; the rest of the realm stays unknown.
     groups: factionWindow(world, s).filter(f => f.reasons.length).map(f => ({ name: f.name, attitude: f.attitude })),
     marks: p.achievements.filter(id => !id.startsWith("knack:")).map(id => { const mark = content.achievements.find(a => a.id === id); return { name: mark?.name ?? label(id), ...(mark?.text ? { text: mark.text } : {}) }; }),
-    oldLife: [
-      ...(p.oldLanguage ? [`Language: ${p.oldLanguage}, fluent (nobody here speaks it)`] : []),
-      ...(p.misses ? [`You miss: ${p.misses}`] : []),
-      ...p.achievements.filter(id => id.startsWith("knack:")).map(id => `Good at: ${(content.achievements.find(a => a.id === id)?.name ?? label(id.slice(6))).replace(/^([^:]+): (.+)$/, "$1 ($2)")}`),
-    ],
   };
 }
 
@@ -115,24 +112,29 @@ function people(world: CompiledWorld["world"], s: GameState) {
 
 const count = (n: number) => (+n.toFixed(2)).toLocaleString("en-US");
 
+const isComplete = (p: { tier: number; maxTier: number }) => p.tier > 0 && p.tier >= p.maxTier;
+
 /** "Tier 2 of 10 · 25 steps". A finished skill only needs to say so. */
-export function skillProgress(p: Pick<StatusCard["paths"][number], "tier" | "maxTier" | "steps" | "active">): string {
-  if (p.tier && p.tier >= p.maxTier) return "Complete";
-  return `${p.tier ? `Tier ${p.tier} of ${p.maxTier}` : "Just begun"} · ${count(p.steps)} step${p.steps === 1 ? "" : "s"}${p.active ? "" : " (set aside)"}`;
+export function skillProgress(p: Pick<StatusCard["paths"][number], "tier" | "maxTier" | "steps">): string {
+  if (isComplete(p)) return "Complete";
+  return `${p.tier ? `Tier ${p.tier} of ${p.maxTier}` : "Just begun"} · ${count(p.steps)} step${p.steps === 1 ? "" : "s"}`;
 }
+
+const trainingLeft = (n: number) => n > 0 ? `${n} session${n === 1 ? "" : "s"}` : "None";
 
 /** The same sheet as plain text, for the terminal game. */
 export function statusText(c: StatusCard): string {
   const out = [c.name, c.date];
   if (c.scene) out.push(`Now: ${c.scene}${c.actionsLeft != null ? ` (${c.actionsLeft} actions left)` : ""}`);
   out.push("", "Attributes: " + c.attributes.map(a => `${a.label} ${a.grade} (${a.value}/100)`).join("  "));
-  out.push(`Effort left today ${c.effort} · ${c.injured ? "Injured" : "Well"} · Hunger ${c.hunger} · Fatigue ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
+  out.push(`Training left today: ${c.training}${c.injured ? " · Injured" : ""} · Hunger ${c.hunger} · Fatigue ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
   for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };
-  list("From your old life", c.oldLife);
-  list("Skills", c.paths.map(p => `${p.name}: ${p.progress}`));
-  if (c.purse) list("Belongings", [`${c.purse.coins} coins, ${c.purse.merits} merits`, ...c.purse.items.map(i => `${i.name} ×${i.count}`)]);
+  list("Active skills", c.paths.filter(p => p.group === "active").map(p => `${p.name}: ${p.progress}`));
+  list("Dormant skills", c.paths.filter(p => p.group === "dormant").map(p => `${p.name}: ${p.progress}`));
+  list("Completed skills", c.paths.filter(p => p.group === "completed").map(p => p.name));
+  if (c.purse) list("Belongings", [...(c.purse.coins ? [`Coins: ${c.purse.coins}`] : []), ...(c.purse.merits ? [`Merits: ${c.purse.merits}`] : []), ...c.purse.items.map(i => `${i.name} ×${i.count}`)]);
   list("Works", c.works.map(w => `${w.title} (${w.path})`));
   list("People you know", c.people.map(p => `${p.name}: ${p.attitude}`));
   list("Standing", c.groups.map(g => `${g.name}: ${g.attitude}`));

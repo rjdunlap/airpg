@@ -18,7 +18,6 @@ const SECTIONS: [string, string[]][] = [
     "They remember a past life but arrived knowing nothing of this world. Show or explain any custom, place or object particular to it in a sentence, through what they see or what someone says.",
     "They have an adult's mind and follow everything people say. Never turn an ordinary word into a lesson.",
     "Mention hunger or tiredness only when it matters, as something felt (a rumbling stomach, heavy eyelids), never as a list or a number.",
-    "If old_life_misses is given, one ordinary smell, sound or sight in this turn may recall it, in one sentence. Don't name the memory, explain it or bring the thing itself into this world.",
     "If the player reads their Tally (the text in their head; readingTally is true), it always works: say in one or two sentences that the lines appear and are clear, and stop there. The sheet itself is shown with your text, so don't describe its contents or have the lines fade.",
   ]],
   ["People", [

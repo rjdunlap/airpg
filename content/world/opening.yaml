@@ -41,10 +41,9 @@ starts:
 # Mark-style +5% step bonus on a childhood path.
 creation:
   questions:
-    - { id: name, ask: "What's your name in this life?", note: "Asked before the game starts. The hint under the field explains family names. A family name given here replaces Fenwick for the whole family (personalizeWorld); a first name alone keeps Fenwick. The opening scene uses {name} and {family}." }
+    - { id: name, ask: "What's your name in this life?", note: "Asked before the game starts. A family name given here replaces Fenwick for the whole family (personalizeWorld); a first name alone keeps Fenwick. The opening scene uses {name} and {family}." }
     - { id: past_life, ask: "Who were you before? Where, what did you do, who did you love?", mechanical: false }
     - { id: death, ask: "How did that life end? (You can leave it blurry.)", mechanical: false }
-    - { id: keep, ask: "Is there one thing from that life you'd give anything to see again?", mechanical: false, note: "Optional on the setup screen. The narrator is reminded of it rarely (missesNow in packages/dm/src/loop.ts)." }
   # Gifted-style: the old life carries over as knowledge from Earth, not as this body's skills or
   # this world's. Earth knowledge a grown mind brings whole (numbers, noticing) starts as a
   # finished Basic path, tier 10 of 10. Stillness starts Breath only as far as sitting still and
@@ -57,31 +56,27 @@ creation:
     ask: "What were you good at in your old life?"
     options:
       - { id: numbers,   label: "Numbers: accounts, science, engineering", bonus: { pathId: numeracy, pct: 0.05 },   start_path: { pathId: numeracy, tier: 10 },
-          gives: "You keep the whole skill: Numeracy starts finished." }
+          gives: "Numeracy starts complete." }
       - { id: watcher,   label: "Noticing: police, research, nursing",     bonus: { pathId: observation, pct: 0.05 }, start_path: { pathId: observation, tier: 10 },
-          gives: "You keep the whole skill: Observation starts finished." }
+          gives: "Observation starts complete." }
       - { id: stillness, label: "Stillness: meditation, music, prayer",    bonus: { pathId: breath, pct: 0.05 },     start_path: { pathId: breath, tier: 2 },
-          gives: "You start partway: you can already sit still and count your breath." }
+          gives: "Breath starts at tier 2." }
       - { id: scholar,   label: "Words: study, teaching, languages",       bonus: { pathId: letters, pct: 0.1 },
-          gives: "You start from scratch, but learn to read and write 10% faster." }
+          gives: "You learn to read and write 10% faster." }
       - { id: athlete,   label: "Your body: sport, labour, dance",         bonus: { pathId: footing, pct: 0.1 },
-          gives: "You start from scratch, but learn to walk, climb and run 10% faster." }
+          gives: "You learn to walk, climb and run 10% faster." }
       - { id: maker,     label: "Your hands: building, repair, machines",  bonus: { pathId: bellcraft, pct: 0.1 },
-          gives: "You start from scratch, but learn your family's bell-keeping 10% faster, from age five." }
+          gives: "You learn bell-keeping 10% faster, from age five." }
   # The old life's language is a setting, not a question: English for now (the game is
   # English-only); later the host can take it from the browser's language.
 
 prologue: |
-  You died. You know it the way you know your own name: flatly, without needing to check.
+  You died. You know it the way you know your own name.
 
-  Then a long dark that was warm, and a heartbeat that wasn't yours, and then cold and light
-  and a bell so close you felt it in your teeth. Under the ringing a man said "Keeper keep us,"
-  as if he was praying, or apologising.
+  Then a warm dark, a heartbeat that wasn't yours, and a bell so close you felt it in your teeth.
 
-  After that, almost nothing for three years. A hand that smelled of rosemary. A girl shouting
-  a word in your face until you shouted it back. Then three days of fever. It broke on the morning
-  you turned four, and you were yourself again, all of you, in a body too short to reach a door
-  latch.
+  After that, almost nothing for three years. Then three days of fever. It broke on the morning
+  you turned four, and you were yourself again, in a body too short to reach a door latch.
 
 first_scene:
   id: ringing_day_morning
@@ -92,37 +87,30 @@ first_scene:
   weather: "Clear and very cold. Frost on the inside of the shutters."
   # Out-of-character orientation shown once, before the prologue. Plain words, no lore.
   guide: |
-    You remember your old life, but everything here is new to you. Ask about anything. Nobody
-    expects a four-year-old to know.
-
-    Type what you want to do in your own words, or tap a suggestion. The game keeps track of time,
-    skills and health for you.
+    Type anything you want to do, or tap a suggestion.
   text: |
     It's very early and very cold, and someone is sitting on your legs.
 
     A girl, nine or ten, with a gap where a front tooth should be. She sees your eyes open and
-    shrieks down through the floor, "Mam! Pudding's up!" Then she's back to you, talking
-    too fast to follow, though you catch "{name}". Before you can
-    work out a reply she has pushed a cold cup into your hands and is watching to make sure you drink.
+    shrieks down through the floor, "Mam! Pudding's up!" Then she's back to you, talking too fast
+    to follow, though you catch "{name}", and pushing a cold cup into your hands.
 
-    Below you a ladder takes someone's weight, one uneven rung at a time. A woman's head comes up
-    through the hatch, flour on one cheek. "Bryn. Off. You'll squash the child." The girl doesn't
-    move. The woman climbs up anyway, kneels, and puts the back of her hand to your forehead. She
-    keeps it there while the girl fidgets, and then her shoulders come down.
+    A woman comes up the ladder with flour on one cheek. "Bryn. Off. You'll squash the child." She
+    kneels and puts the back of her hand to your forehead, and her shoulders come down.
 
-    "There you are, Pudding," she says, and smooths your hair down, and then does it again.
-    "Hungry? You'll eat. Bryn, the broth."
+    "There you are, Pudding. Hungry? You'll eat. Bryn, the broth."
 
     "Why me, Mam?"
 
     "Because I said."
 
     Overhead the bell starts up and the whole loft hums. Between two strokes a man's voice calls
-    down from somewhere above the ceiling, "Hes? Is Pudding awake?" The woman shouts back, "Ring your
-    bell, Oswin," but she's smiling when she says it.
+    down, "Hes? Is Pudding awake?"
 
-    There's something else, too. It has been there since you woke, sitting at the back of your
-    mind like a word on the tip of your tongue. If you shut your eyes, you think you could read it.
+    "Ring your bell, Oswin," she shouts back, but she's smiling.
+
+    There's something else, too, at the back of your mind, like a word on the tip of your tongue.
+    If you shut your eyes, you think you could read it.
   narrator_notes:
     - "The player knows nothing of this world. The family knows the child and never introduces themselves; the player learns names from what people call each other. The fever is the in-world reason for odd questions: if the child asks who someone is, they laugh or worry, then answer."
     - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake, glad to see the child up, and acts like the father he is."

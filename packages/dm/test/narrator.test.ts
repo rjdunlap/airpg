@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "@airpg/engine/load";
 import { newGameFromWorld } from "@airpg/engine";
-import { cleanProse, missesNow, NARRATOR_RULES, play, styleNotes, type Model, type Request } from "../src/index.js";
+import { cleanProse, NARRATOR_RULES, play, styleNotes, type Model, type Request } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 const turn = (prose: string) => JSON.stringify({ player: "x", prose });
@@ -41,16 +41,4 @@ it("tells the narrator about recent slips without an extra model call", async ()
   expect(data.core.style_notes.join(" ")).toMatch(/a long moment/);
   expect(JSON.parse(seen[2]!.data).core.style_notes).toBeUndefined();
   expect(seen[1]!.system).toContain(NARRATOR_RULES);
-});
-
-it("brings back what the player misses only now and then", () => {
-  const s = newGameFromWorld(game, { seed: 7, misses: "  my gran's\n kitchen " });
-  expect(s.player.misses).toBe("my gran's kitchen");
-  const later = (day: number, week = 1) => ({ ...s, clock: { ...s.clock, week, day } });
-  expect(missesNow(s, later(1), false)).toBe(false);
-  expect(missesNow(later(6, 3), later(0, 4), false)).toBe(true);
-  expect(missesNow(later(0, 4), later(1, 4), false)).toBe(false);
-  expect(missesNow(newGameFromWorld(game, { seed: 7 }), later(0, 4), false)).toBe(true);
-  expect(missesNow(s, newGameFromWorld(game, { seed: 7 }), true)).toBe(false);
-  expect(() => newGameFromWorld(game, { seed: 7, misses: "x".repeat(101) })).toThrow(/100 characters/);
 });

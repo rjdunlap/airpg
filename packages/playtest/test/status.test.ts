@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "@airpg/engine/load";
 import { newGameFromWorld } from "@airpg/engine";
-import { progressNotes, statusCard } from "../src/status.js";
+import { progressNotes, statusCard, statusText } from "../src/status.js";
 
 it("builds a readable status sheet that only names people the player has met", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
@@ -42,11 +42,29 @@ it("writes progress notes from the engine's before and after state", () => {
   expect(notes).toContain(`Mark earned: ${game.content.achievements[0]!.name}. ${game.content.achievements[0]!.text}`);
 });
 
-it("lists what carried over from the old life, not as a mark", () => {
+// Robert: the old-life block repeated the setup answers, so it's gone. The skill it gave still shows.
+it("groups skills as active, dormant and completed, and leaves the old life off the card", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const s = newGameFromWorld(game, { seed: 7, name: "Robert", knack: "numbers", oldLanguage: "English" });
+  s.player.paths = {
+    numeracy: s.player.paths.numeracy!,
+    footing: { pathId: "footing", steps: 25, tier: 1, status: "dormant" },
+    letters: { pathId: "letters", steps: 0, tier: 0, status: "active" },
+  };
   const card = statusCard(game, s);
-  expect(card.oldLife).toEqual(["Language: English, fluent (nobody here speaks it)", "Good at: Numbers (accounts, science, engineering)"]);
-  expect(card.marks.map(m => m.name).join(" ")).not.toMatch(/Numbers/);
-  expect(card.paths.find(p => p.name === "Numeracy")).toMatchObject({ tier: 10, maxTier: 10, progress: "Complete" });
+  expect(card.paths.map(p => p.group)).toEqual(["active", "dormant", "completed"]);
+  expect(card.paths[1]!.progress).toMatch(/^Tier 1 of \d+ · 25 steps$/);
+  expect(card.paths[2]).toMatchObject({ name: "Numeracy", progress: "Complete" });
+  expect(JSON.stringify(card)).not.toMatch(/English|accounts/);
+  const text = statusText(card);
+  expect(text).toMatch(/Active skills:[\s\S]*Dormant skills:[\s\S]*Completed skills:\n {2}Numeracy/);
+  expect(text).toContain("Training left today: 4 sessions");
+});
+
+it("copes with no skills at all", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  s.player.paths = {};
+  expect(statusCard(game, s).paths).toEqual([]);
+  expect(statusText(statusCard(game, s))).not.toMatch(/skills:/);
 });

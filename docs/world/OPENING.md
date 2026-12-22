@@ -19,13 +19,11 @@ Mind is high because you have an adult's mind; Body and Presence are a small chi
 
 The setup screen asks three things: a name (the family is Fenwick unless you add a surname), how the story should refer to you, and what you were good at in your old life. The hint under the last one changes with the answer and comes from `gives` in opening.yaml, so keep it true to what the engine grants.
 
-An optional fourth question asks for one thing from that life you'd give anything to see again. It has no mechanical effect. The narrator is given it rarely (a birthday, after a long skip, otherwise about every three weeks) and may let something ordinary recall it.
-
 `creation.questions` also holds two questions the game doesn't ask: who you were, and how you died.
 
 Two things carry over from the old life, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
-- **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, shown under "From your old life". Nobody in the Bellreach speaks it.
+- **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, and not shown on the status card. Nobody in the Bellreach speaks it.
 - **What you were good at**: knowledge from Earth, never this body's skills or this world's. Earth knowledge a grown mind brings whole starts as a finished Basic path (tier 10 of 10); the rest is a faster start. A path is only given if a four-year-old body passes its unlock gates, and carried tiers pay no stats. Every child starts with Letters 1, a four-year-old's speech.
   - *Numbers* (accounts, science, engineering): Numeracy, tier 10
   - *Noticing* (police, research, nursing): Observation, tier 10
@@ -59,7 +57,7 @@ The narrator's full instructions are in `packages/dm/src/narrator.ts`. `styleNot
 
 `Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR · Fenwick house · Clear and very cold`
 
-A family name replaces Fenwick for the whole family in every name and scene (`personalizeWorld`); a first name alone keeps Fenwick. A short out-of-character guide then explains that the character knows nothing of this world and how to play.
+A family name replaces Fenwick for the whole family in every name and scene (`personalizeWorld`); a first name alone keeps Fenwick. One line above the prologue says how to play. Keep it to one line, and keep setup hints to one short sentence.
 
 The scene text lives in `content/world/opening.yaml` (`first_scene.text`). It is written for a player with no knowledge of the world: the player learns names from what people call each other, the fever explains why the child knows nothing, and every place and person is named as it's pointed at. The child knows only Bryn and Hesper at the start; anyone else is introduced when met in a scene or spoken to (`GameState.known`), and the narrator and the Ideas line never name a stranger.
 
