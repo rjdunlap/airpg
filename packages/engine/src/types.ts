@@ -184,6 +184,8 @@ export interface GameState {
   creations?: import("./projects.js").Creation[];
   projectActions?: Record<string, number>;
   practice: Record<string, PracticeStat>;
+  /** Real questions put to the player. Absent until the first one. */
+  quiz?: import("./questions.js").Quiz;
   offscreen?: import("./worldTick.js").Offscreen;
   bonds: Record<string, import("./relationships.js").Bond>;
   /** NPC ids the player has met and can name. Absent on older saves, which treat everyone as known. */
@@ -231,6 +233,8 @@ export type Intent =
   | { kind: "sleep"; minutes?: number }
   /** Minutes is the parser's estimate of how long it takes; the engine clamps it (see actionMinutes). */
   | { kind: "free"; description: string; minutes?: number; uses?: string[] }
+  /** The player's own words in reply to the open question. The engine marks them. */
+  | { kind: "answer"; text: string }
   | { kind: "ooc"; text: string };
 
 export interface TurnResult {

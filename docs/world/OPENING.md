@@ -25,10 +25,9 @@ Two things carry over from the old life, the way *Gifted*'s hero wakes with Nume
 
 - **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, and not shown on the status card. Nobody in the Bellreach speaks it.
 - **Earth knowledge**: every player remembers the same common subjects (`earth_knowledge` in opening.yaml). Only what holds in both worlds counts, never this body's skills or facts about the Bellreach.
-  - Arithmetic: tier 10 of 10, finished
-  - Anatomy, Biology, Chemistry, Physics: tier 3 of 10
+  - Arithmetic, Anatomy, Biology, Chemistry, Physics: tier 3 of 10
 
-These arrive whole when the memories are clear: at once in the awakening, at the fever in the cradle. They start dormant and pay no stats for the tiers carried over. The unfinished four stay at tier 3 until age seven, and nothing requires them. Finished Arithmetic qualifies for the mill job at eight, but the Clerk class now needs Letters V. Nobody starts with Walking or Speech.
+These arrive whole when the memories are clear: at once in the awakening, at the fever in the cradle. They start dormant and pay no stats for the tiers carried over. All five stay at tier 3 until age seven, and nothing requires them. The game sometimes asks the player a real question in one of them, and a right answer earns steps (see "Real questions" in DESIGN.md). Arithmetic qualifies for the mill job at eight, but the Clerk class now needs Letters V. Nobody starts with Walking or Speech.
 
 ## Prologue (read before the first turn)
 

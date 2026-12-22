@@ -49,7 +49,7 @@ creation:
 # holds in both worlds belongs here, never this body's skills or facts about the Bellreach. Basic
 # paths only. They start dormant and pay no stats for these tiers.
 earth_knowledge:
-  - { pathId: numeracy, tier: 10 }   # shown as Arithmetic; finished
+  - { pathId: numeracy, tier: 3 }    # shown as Arithmetic; unfinished, so real sums can earn steps (questions.yaml)
   - { pathId: anatomy, tier: 3 }
   - { pathId: biology, tier: 3 }
   - { pathId: chemistry, tier: 3 }

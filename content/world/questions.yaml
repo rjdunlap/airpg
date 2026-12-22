@@ -1,0 +1,106 @@
+# Real questions the game puts to the player (packages/engine/src/questions.ts). They test what the
+# player knows, not the character, so ask only plain facts that hold in both worlds and have one short
+# answer. `tier` is the Path tier a question suits: the hardest one within reach comes up first.
+#
+# `a` lists every wording to accept. The first is the one shown after a miss, as "It was <answer>."
+# The marking already ignores capitals, plurals, extra words and one slip in a longer word. Every
+# answer here must be right: a wrong one teaches the player something false.
+
+# Arithmetic makes its own sums, harder with each tier, so it has no list.
+sums: [numeracy]
+
+subjects:
+  anatomy:
+    - { id: pump, tier: 0, q: "Which organ pumps blood around the body?", a: [the heart, heart] }
+    - { id: breathe, tier: 0, q: "Which pair of organs do you breathe with?", a: [the lungs, lungs, lung] }
+    - { id: skull, tier: 1, q: "Which bones protect the brain?", a: [the skull, skull, cranium, cranial] }
+    - { id: ribs, tier: 1, q: "Which bones form a cage around the heart and lungs?", a: [the ribs, ribs, rib, ribcage] }
+    - { id: urine, tier: 2, q: "Which organs filter the blood and make urine?", a: [the kidneys, kidneys, kidney] }
+    - { id: thigh, tier: 2, q: "What is the proper name for the thigh bone?", a: [the femur, femur] }
+    - { id: kneecap, tier: 2, q: "What is the proper name for the kneecap?", a: [the patella, patella] }
+    - { id: collarbone, tier: 3, q: "What is the proper name for the collarbone?", a: [the clavicle, clavicle, clavical] }
+    - { id: largest_organ, tier: 3, q: "What is the largest organ of the human body?", a: [the skin, skin] }
+    - { id: bile, tier: 3, q: "Which organ makes bile?", a: [the liver, liver] }
+    - { id: away, tier: 3, q: "What do you call the vessels that carry blood away from the heart?", a: [arteries, artery] }
+    - { id: tendon, tier: 3, q: "What kind of tissue joins muscle to bone?", a: [tendon, tendons, sinew] }
+    - { id: ligament, tier: 4, q: "What kind of tissue joins one bone to another at a joint?", a: [ligament, ligaments] }
+    - { id: bones, tier: 4, q: "How many bones does a typical adult have?", a: ["206"] }
+    - { id: diaphragm, tier: 5, q: "Which sheet of muscle under the lungs does most of the work of breathing in?", a: [the diaphragm, diaphragm] }
+    - { id: insulin, tier: 6, q: "Which organ makes insulin?", a: [the pancreas, pancreas] }
+    - { id: aorta, tier: 6, q: "What is the largest artery in the body called?", a: [the aorta, aorta] }
+    - { id: cerebellum, tier: 7, q: "Which part of the brain, low at the back, coordinates balance and fine movement?", a: [the cerebellum, cerebellum] }
+    - { id: alveoli, tier: 7, q: "What are the tiny air sacs in the lungs called?", a: [alveoli, alveolus, alveolar] }
+    - { id: small_bone, tier: 8, q: "What is the smallest bone in the body, found in the ear?", a: [the stapes, stapes, stirrup] }
+    - { id: neck, tier: 8, q: "How many vertebrae are there in the human neck?", a: ["7"] }
+    - { id: nephron, tier: 9, q: "What is the name of the tiny filtering unit of the kidney?", a: [the nephron, nephron] }
+
+  biology:
+    - { id: caterpillar, tier: 0, q: "What does a caterpillar turn into?", a: [a butterfly, butterfly, moth] }
+    - { id: roots, tier: 0, q: "Which part of a plant takes up water from the soil?", a: [the roots, roots, root] }
+    - { id: plant_eater, tier: 1, q: "What do you call an animal that eats only plants?", a: [a herbivore, herbivore, herbivorous] }
+    - { id: spider, tier: 1, q: "How many legs does a spider have?", a: ["8"] }
+    - { id: whale, tier: 2, q: "Is a whale a fish, a bird, a reptile or a mammal?", a: [a mammal, mammal] }
+    - { id: insect, tier: 2, q: "How many legs does an insect have?", a: ["6"] }
+    - { id: leaf_food, tier: 3, q: "What is the process called in which plants use light to make their food?", a: [photosynthesis] }
+    - { id: green, tier: 3, q: "What is the green pigment in leaves called?", a: [chlorophyll, chlorophyl] }
+    - { id: gills, tier: 3, q: "What do fish use to take oxygen from water?", a: [gills, gill] }
+    - { id: heredity, tier: 3, q: "Which molecule carries the genetic instructions in living cells?", a: [DNA, deoxyribonucleic acid] }
+    - { id: tadpole, tier: 3, q: "What is a young frog called while it still has a tail and lives in water?", a: [a tadpole, tadpole, pollywog, polliwog] }
+    - { id: bees, tier: 4, q: "What do bees carry from flower to flower that lets plants make seeds?", a: [pollen] }
+    - { id: nucleus, tier: 4, q: "Which part of an animal cell holds most of its DNA?", a: [the nucleus, nucleus, nuclei] }
+    - { id: leaf_gas, tier: 5, q: "Which gas do plants take from the air to build their sugars?", a: [carbon dioxide, co2] }
+    - { id: chromosomes, tier: 6, q: "How many chromosomes are there in a typical human body cell?", a: ["46"] }
+    - { id: powerhouse, tier: 6, q: "Which part of a cell releases most of its energy from food?", a: [the mitochondria, mitochondria, mitochondrion] }
+    - { id: selection, tier: 7, q: "What is the process called in which better-suited creatures survive and pass on their traits?", a: [natural selection, survival of the fittest] }
+    - { id: stomata, tier: 7, q: "What are the tiny pores in a leaf called?", a: [stomata, stoma] }
+    - { id: decay, tier: 8, q: "What do you call living things that get their food by breaking down dead matter?", a: [decomposers, decomposer, saprotroph, saprophyte, detritivore] }
+    - { id: ribosome, tier: 8, q: "Which part of a cell builds proteins?", a: [the ribosome, ribosome] }
+    - { id: meiosis, tier: 9, q: "What is the kind of cell division called that makes eggs and sperm?", a: [meiosis] }
+
+  chemistry:
+    - { id: ice, tier: 0, q: "What does water become when it freezes?", a: [ice] }
+    - { id: steam, tier: 0, q: "What does water become when it boils?", a: [steam, water vapour, water vapor, vapour, vapor, gas] }
+    - { id: burning, tier: 1, q: "Which gas in the air does a fire need to burn?", a: [oxygen, o2] }
+    - { id: rust, tier: 1, q: "Which metal rusts?", a: [iron, steel] }
+    - { id: water, tier: 2, q: "What is the chemical formula for water?", a: [H2O, h 2 o] }
+    - { id: salt, tier: 2, q: "What is the chemical name for table salt?", a: [sodium chloride, NaCl] }
+    - { id: air, tier: 3, q: "Which gas makes up most of the air we breathe?", a: [nitrogen, n2] }
+    - { id: lightest, tier: 3, q: "What is the lightest element?", a: [hydrogen] }
+    - { id: diamond, tier: 3, q: "Which element is a diamond made of?", a: [carbon] }
+    - { id: neutral, tier: 3, q: "What is the pH of pure water at room temperature?", a: ["7"] }
+    - { id: gold, tier: 3, q: "Which metal has the chemical symbol Au?", a: [gold] }
+    - { id: litmus, tier: 4, q: "What colour does an acid turn blue litmus?", a: [red, pink] }
+    - { id: charge, tier: 4, q: "Which particle in an atom has a negative charge?", a: [the electron, electron] }
+    - { id: bronze, tier: 5, q: "Bronze is mostly copper. Which other metal is traditionally added to make it?", a: [tin] }
+    - { id: neutralise, tier: 5, q: "An acid and an alkali react to make water and what kind of substance?", a: [a salt, salt] }
+    - { id: quicksilver, tier: 6, q: "Which metal is liquid at room temperature?", a: [mercury, quicksilver, gallium] }
+    - { id: atomic_number, tier: 6, q: "The atomic number of an element counts which particle?", a: [protons, proton] }
+    - { id: sharing, tier: 7, q: "What kind of chemical bond forms when atoms share electrons?", a: [a covalent bond, covalent] }
+    - { id: catalyst, tier: 7, q: "What do you call a substance that speeds up a reaction without being used up?", a: [a catalyst, catalyst, enzyme] }
+    - { id: straight, tier: 8, q: "What is the process called in which a solid turns straight into a gas?", a: [sublimation, sublimates, sublimes, subliming] }
+    - { id: vinegar, tier: 8, q: "Which acid gives vinegar its sour taste?", a: [acetic acid, acetic, ethanoic acid, ethanoic] }
+    - { id: isotopes, tier: 9, q: "What do you call atoms of the same element with different numbers of neutrons?", a: [isotopes, isotope] }
+
+  physics:
+    - { id: falling, tier: 0, q: "Which force pulls things toward the ground?", a: [gravity, gravitational, gravitation] }
+    - { id: magnet, tier: 0, q: "Two north poles of magnets are brought together. Do they pull together or push apart?", a: [they push apart, push apart, push, repel, apart] }
+    - { id: rubbing, tier: 1, q: "Which force slows things down when they rub together?", a: [friction, frictional] }
+    - { id: thunder, tier: 1, q: "Which travels faster, light or sound?", a: [light] }
+    - { id: rainbow, tier: 2, q: "What does a glass prism split white light into?", a: [colours, colors, colour, color, a rainbow, rainbow, spectrum] }
+    - { id: lever, tier: 2, q: "What is the fixed point that a lever turns on called?", a: [the fulcrum, fulcrum, pivot] }
+    - { id: vacuum_sound, tier: 3, q: "Sound travels through water and through steel. What can it not travel through?", a: [a vacuum, vacuum, empty space, outer space] }
+    - { id: force_unit, tier: 3, q: "What is the standard unit of force?", a: [the newton, newton] }
+    - { id: feather, tier: 3, q: "With no air in the way, which lands first: a hammer, a feather, or neither?", a: [neither, same time, both, together, at once] }
+    - { id: bending, tier: 3, q: "What is the bending of light called when it passes from air into water?", a: [refraction, refracted, refracts] }
+    - { id: speed, tier: 3, q: "A cart covers 60 metres in 12 seconds. What is its average speed in metres per second?", a: ["5"] }
+    - { id: resist, tier: 4, q: "What is the tendency of an object to keep moving, or keep still, called?", a: [inertia] }
+    - { id: moving_energy, tier: 4, q: "What is the energy of a moving object called?", a: [kinetic energy, kinetic] }
+    - { id: force, tier: 5, q: "A 3 kilogram stone speeds up at 4 metres per second squared. What force is on it, in newtons?", a: ["12"] }
+    - { id: floats, tier: 5, q: "Ice floats because it has a lower what than water?", a: [density, dense] }
+    - { id: pitch, tier: 6, q: "A sound's pitch depends mainly on which property of its wave?", a: [its frequency, frequency, wavelength] }
+    - { id: resistance, tier: 6, q: "What is the standard unit of electrical resistance?", a: [the ohm, ohm] }
+    - { id: momentum, tier: 7, q: "What is mass multiplied by velocity called?", a: [momentum] }
+    - { id: doppler, tier: 7, q: "A sound drops in pitch as its source passes you. What is that effect called?", a: [the Doppler effect, doppler, dopler] }
+    - { id: coldest, tier: 8, q: "What is the name for the lowest possible temperature?", a: [absolute zero, zero kelvin, 0 kelvin] }
+    - { id: fall, tier: 8, q: "With no air resistance, how far does a stone fall from rest in 2 seconds, in metres? Take gravity as 10.", a: ["20"] }
+    - { id: disorder, tier: 9, q: "Which quantity, often described as disorder, never falls in an isolated system?", a: [entropy] }

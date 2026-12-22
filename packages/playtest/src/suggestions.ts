@@ -1,4 +1,4 @@
-import { activePathCount, attendLabel, choiceLabel, encounterView, everydayPath, knows, manualTally, MAX_ACTIVE_PATHS, needLevels, worstExhaustion, skillName, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
+import { activePathCount, attendLabel, choiceLabel, encounterView, everydayPath, knows, manualTally, MAX_ACTIVE_PATHS, needLevels, worstExhaustion, openQuestion, skillName, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
 
 const words = (id: string) => id.replace(/^class_/, "").replaceAll("_", " ");
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -70,6 +70,18 @@ const nameOf = (id: string, game: CompiledWorld) => skillName(game.content.paths
 export function slotNotes(events: GameState["log"], game: CompiledWorld, state: GameState): string[] {
   return events.filter(e => e.type === "path_reactivated")
     .map(e => `${nameOf(String(e.payload.pathId), game)} is active (${activePathCount(state.player)} of ${MAX_ACTIVE_PATHS} slots used)`);
+}
+
+/** The question waiting for the player. Its words come from the engine, never the narrator. */
+export function questionFor(game: CompiledWorld, state: GameState): { subject: string; text: string } | undefined {
+  const q = openQuestion(state, game.content);
+  return q && { subject: nameOf(q.pathId, game), text: q.text };
+}
+
+/** How the answer was marked. The steps it earned are listed with the turn's other progress. */
+export function answerNotes(events: GameState["log"]): string[] {
+  return events.filter(e => e.type === "question_answered")
+    .map(e => e.payload.correct ? "Right" : `Not quite. The answer is ${String(e.payload.answer)}`);
 }
 
 /** How the body feels comes from the engine, so these ideas never depend on the narrator. */

@@ -441,7 +441,7 @@ describe("romance age gate", () => {
 // Robert: no setup question. Everyone starts with the same common Earth knowledge.
 describe("what the player remembers from Earth", () => {
   const fresh = (start?: string) => newGameFromWorld(compiled, { seed: 7, name: "Wren", ...(start ? { start } : {}) });
-  const earth = { numeracy: 10, anatomy: 3, biology: 3, chemistry: 3, physics: 3 };
+  const earth = { numeracy: 3, anatomy: 3, biology: 3, chemistry: 3, physics: 3 };
   const tiers = (s: GameState) => Object.fromEntries(Object.values(s.player.paths).map((p) => [p.pathId, p.tier]));
 
   it("gives everyone the same subjects, dormant, with no stats or bonuses", () => {

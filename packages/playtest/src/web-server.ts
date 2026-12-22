@@ -10,7 +10,7 @@ import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
-import { callName, ideasFor, slotNotes } from "./suggestions.js";
+import { answerNotes, callName, ideasFor, questionFor, slotNotes } from "./suggestions.js";
 import { statusCard, progressNotes } from "./status.js";
 
 /** Shown when the game itself breaks. The real error goes to the terminal on the Mac. */
@@ -88,7 +88,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
       if (req.method === "GET" && req.url === "/api/game") {
         if (!chat) { json(res, 200, { create: creationQuestions(game) }); return; }
         const current = chat.state;
-        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), ideas: lastIdeas(current), busy }); return;
+        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), ideas: lastIdeas(current), question: questionFor(game, current), busy }); return;
       }
       if (req.method === "POST" && req.url === "/api/start") {
         if (chat) { json(res, 409, { error: "This story has already begun. Reload to carry on." }); return; }
@@ -122,7 +122,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
           if (reply.narrationIssues.length) console.error(`[narrator] ${JSON.stringify(input.text.trim().slice(0, 80))}: ${reply.narrationIssues.join(" | ")}`);
           const now = live.state;
           const ideas = ideasFor(reply.ideas, reply.suggestions, game, now);
-          const body = { header: reply.header, prose: reply.prose, refusal: reply.refusal, askSkip: reply.askSkip, suggestions: ideas, progress: [...progressNotes(sheetBefore, statusCard(game, now)), ...slotNotes(reply.result.events, game, now), ...reply.waiting.map(name => `You've taken ${skillName(name ?? "")} as far as practice alone can for now`)], view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
+          const body = { header: reply.header, prose: reply.prose, refusal: reply.refusal, askSkip: reply.askSkip, suggestions: ideas, question: questionFor(game, now), progress: [...answerNotes(reply.result.events), ...progressNotes(sheetBefore, statusCard(game, now)), ...slotNotes(reply.result.events, game, now), ...reply.waiting.map(name => `You've taken ${skillName(name ?? "")} as far as practice alone can for now`)], view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
           if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
         } catch (error) {
           if (!streaming) throw error;

@@ -607,7 +607,7 @@ classes:
   - id: class_clerk
     name: Clerk
     duty: Reconcile records, transcribe instructions and check the accounts
-    qualifyingPaths: [{ pathId: letters, minTier: 5 }] # not Arithmetic: every player starts with it finished
+    qualifyingPaths: [{ pathId: letters, minTier: 5 }] # not Arithmetic: every player starts with tiers in it
 
 
 # Attributes are optional offers, and remain available after the qualifying Path is dormant.

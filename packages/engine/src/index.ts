@@ -26,4 +26,5 @@ export { quote, taskAvailable, type EconomyState } from "./economy.js";
 export { AFFINITY_GRADES, affinitySlots, affinityGrade, spellCost, recipeKnown, ritualTarget, type AffinityGrade } from "./rituals.js";
 export { needLevels, worstExhaustion, exhausted, spent, overexertionRisk, drillStrain, NEEDS, OVEREXERTION, STRAINS, type Needs, type Strain } from "./needs.js";
 export * from "./skip.js";
+export { answersOpen, marksRight, openQuestion, MISSED_DAYS, type QuestionDef, type Quiz } from "./questions.js";
 export { attendLabel, choiceLabel, labelledIntent, CHOICE_LABELS } from "./labels.js";

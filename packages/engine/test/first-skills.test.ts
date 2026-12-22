@@ -117,7 +117,7 @@ describe("saves from before everyone shared the same Earth subjects", () => {
     const s = migrateSave(before, game);
     expect(s.ruleset).toBe("bellreach@14");
     expect(s.player.achievements).toEqual(["iron_routine"]);
-    expect(s.player.paths).toEqual({ ...earth, observation: before.player.paths.observation, letters: before.player.paths.letters });
+    expect(s.player.paths).toEqual({ ...earth, numeracy: { ...earth.numeracy!, status: "active" }, observation: before.player.paths.observation, letters: before.player.paths.letters });
     expect(migrateSave(s, game)).toBe(s);
   });
 });
