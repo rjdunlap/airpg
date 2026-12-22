@@ -71,10 +71,11 @@ magic:
     only feel their Tally as instinct ("my hands know this now") before learning to read it at four.
     A Tally is private to its owner. A Tally glass detects echoes in the soul by touch,
     but reveals no Paths, stats, Marks, Skills or Class. Nobody can write to it but the soul itself.
+  # Only concepts with `topics`, and `unmoored.public_knowledge`, reach the narrator.
   concepts:
-    - { term: Wellspring, engine: "stat mana", text: "A measure of aether potency. Actual reserves depend on core capacity." }
+    - { term: Wellspring, topics: [wellspring, magic, aether], engine: "stat mana", text: "A measure of aether potency. Actual reserves depend on core capacity." }
     - { term: Anchor, engine: "stat spirit", text: "How firmly the soul is moored in its hour. Resists the Hollow; drives wards." }
-    - { term: Tally, engine: "character sheet", text: "The soul's record of paths, steps and Marks. Private to the soul; Tally glasses detect echoes only." }
+    - { term: Tally, topics: [tally], engine: "character sheet", text: "The soul's record of paths, steps and Marks. Private to the soul; Tally glasses detect echoes only." }
     - { term: Path, engine: "PathDef", text: "A discipline the soul can etch. Worn paths (common) are easy; narrow ways (rare, legendary) take far more steps." }
     - { term: Step, engine: "path level", text: "One etched increment of mastery." }
     - { term: Threshold, engine: "tier breakthrough", text: "A soul can't cross into a new tier on steps alone. It must be ready: body or mind grown enough, a recognised trial passed, a master's witness, or a Mark." }
@@ -101,6 +102,7 @@ magic:
       between the bells; the Quiet Choir teaches that they are the reason the Sundering happened
       and must be found and kept silent. The Last Court of Sareth believes an Unmoored soul
       is the key that would finish the old working.
+    topics: [unmoored, echo, echoes, census glass]
     public_knowledge: "Folk tale and sermon. Most people think the Unmoored are a story."
 
 # --- Public qualifications ----------------------------------------------------------

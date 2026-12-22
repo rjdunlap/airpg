@@ -182,6 +182,12 @@ Dungeon World fronts, ticked weekly by the engine (DESIGN.md §4).
 - **The Dimming Stones** (childhood adventure). Lowbell's wards are failing one stone at a time, and something on the moor is testing the fence. *Does the child's presence have anything to do with it?*
 - **The Writ of Merit** (campaign). The houses and the banks against the Crown's merit students. *Will a commoner from Lowbell be allowed to sit the entrance trial at all?*
 
+A portent with a `public` line becomes village news two days after it happens (a letter, once you're at Thornwall). The rest stay hidden.
+
+### What the narrator is given
+
+Each turn `packages/dm/src/setting.ts` sends the narrator the text of the player's current place and the areas around it, any festival within a week, and up to four public facts matching what the player said. It reads only public canon: `text` on places, `known_by: public` history whose year has come, factions' `public` lines, nations, the calendar, and magic concepts that have `topics`. `private`, `method`, `secret` and hidden factions are never sent, and sentences naming someone the player hasn't met are dropped. Add `topics` to an entry to give it more words that bring it up.
+
 ## 9. People
 
 Full sheets, in the COMPANIONS.md format (hook, traits, voice, facets, values, wants, needs, fears, boundaries, likes, secrets, ties, arc beats), are in [`content/world/npcs/`](../../content/world/npcs/). Each companion candidate also has a short **childhood** note, because you can meet most of them as children.

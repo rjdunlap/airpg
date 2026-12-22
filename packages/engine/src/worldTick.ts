@@ -18,6 +18,8 @@ export interface Project {
 export interface Portent {
   at: number;
   text: string;
+  /** What people say about it. Without this the portent stays hidden from the narrator. */
+  public?: string;
   requires?: string;
   unless?: string;
   flag?: string;
@@ -34,6 +36,8 @@ export interface Offscreen {
   knowledge: Record<string, string[]>;
   gossip: { fact: string; at: number; recipient: string }[];
   news: string[];
+  /** Public portents on their way to the player. Absent on older saves. */
+  rumors?: { text: string; at: number }[];
 }
 
 export function initialWorld(w: World, content:Content, clock:GameState["clock"], seed:number): Offscreen {
@@ -118,6 +122,7 @@ export function tickWorld(s: GameState, w: World, emit: Emit) {
     if (next.unless && s.player.flags.includes(next.unless)) continue;
     o.fronts[id] = index + 1;
     if (next.flag && !s.player.flags.includes(next.flag)) s.player.flags.push(next.flag);
+    if (next.public) (o.rumors ??= []).push({ text: next.public, at: now + 6 });
     emit("portent", { id, index, text: next.text });
   }
   if (!o.gossip.length) return;
@@ -132,4 +137,15 @@ export function tickWorld(s: GameState, w: World, emit: Emit) {
       o.gossip.push({ fact: g.fact, at: now + 6, recipient: "lowbell" });
     }
   }
+}
+
+/** Hand the player public news that has had two days to travel, oldest first. Each item is told once. */
+export function tellNews(s: GameState, limit: number, emit: Emit) {
+  const waiting = s.offscreen?.rumors;
+  if (!waiting?.length) return;
+  const now = toSlotIndex(s.clock);
+  const told = waiting.filter((r) => r.at <= now).slice(0, limit);
+  if (!told.length) return;
+  s.offscreen!.rumors = waiting.filter((r) => !told.includes(r));
+  for (const r of told) emit("village_news", { text: r.text, daysOld: Math.floor((now - r.at) / 3) + 2 });
 }

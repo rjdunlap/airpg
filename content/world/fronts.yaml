@@ -1,5 +1,8 @@
 # Dungeon World fronts (DESIGN.md §4). Grim portents are engine clocks: they tick on the
 # weekly world turn unless the player's deeds stop them. Stakes questions are played to find out.
+# `text` is for us and never reaches the narrator. A portent people would hear about also has
+# `public`: what gets said in the village (or in a letter to school), two days later. Portents
+# without `public` stay hidden. Never put a secret, or a name the player may not know, in `public`.
 fronts:
   - id: unclosed_hour
     name: The Unclosed Hour
@@ -14,7 +17,7 @@ fronts:
       - { year: 1187, text: "Boundary stones flicker across the March (has begun)." }
       - { year: 1196, text: "The Choir assigns a Listener to the March census (detection)." }
       - { not_before: 1197, requires: bell_disclosed, text: "The Court learns a bell stopped somewhere in the south in 1184 (research: it needs a tower log, and Oswin cut the page out unless the player told someone)." }
-      - { not_before: 1201, text: "The Court sends a buyer to Lowbell to trace the family in the log." }
+      - { not_before: 1201, text: "The Court sends a buyer to Lowbell to trace the family in the log.", public: "A letter from home says a well-dressed stranger has been in Lowbell, paying for a look at old tower records and asking which family keeps the bell." }
     stakes:
       - "Will anyone learn what the player is before the player chooses to tell them?"
       - "Can the Choir be turned from silencing to helping?"
@@ -24,7 +27,7 @@ fronts:
     name: The empty shelf
     kind: adventure
     portents:
-      - { not_before: 1200, text: "A Thornwall scholar is bought. The Sarethi fragments go missing even if the Court has no lead in Lowbell." }
+      - { not_before: 1200, text: "A Thornwall scholar is bought. The Sarethi fragments go missing even if the Court has no lead in Lowbell.", public: "The locked lower stack in the Concord Library is shut for a count. The librarians won't say what is missing." }
     stakes: ["Who can prove what was taken?"]
 
   - id: dimming_stones
@@ -36,9 +39,9 @@ fronts:
       - { id: moor_thing, type: "Hollowkin scout", impulse: "to test the fence", doom: pestilence }
     portents:
       - { year: 1188, term: 3, week: 12, day: 6, slot: 2, text: "Two stones go dark for an hour on the Long Night, then relight (temporary)." }
-      - { not_before: 1191, text: "Sheep go missing beyond the south stones." }
-      - { not_before: 1191, term: 2, text: "Something with too many joints is seen on the moor at Vesper. Bryn sees it." }
-      - { not_before: 1192, term: 2, week: 6, day: 4, slot: 2, unless: stones_repaired, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9)." }
+      - { not_before: 1191, text: "Sheep go missing beyond the south stones.", public: "Sheep have been going missing beyond the south stones, and nobody has found so much as a scrap of wool." }
+      - { not_before: 1191, term: 2, text: "Something with too many joints is seen on the moor at Vesper. Bryn sees it.", public: "Bryn swears she saw something on the moor at Vesper with too many joints. The grown-ups tell her it was a trick of the light." }
+      - { not_before: 1192, term: 2, week: 6, day: 4, slot: 2, unless: stones_repaired, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9).", public: "The fifth boundary stone has gone dark, and this time it hasn't lit again." }
     stakes:
       - "Does Sister Ilse find out why the stones are failing?"
       - "Does the child's presence have anything to do with it?"
@@ -51,10 +54,10 @@ fronts:
       - { id: debt, faction: counting_houses, type: "Creditor", impulse: "to own what it lends to", doom: impoverishment }
     # Anchored to dates, not one tick a week: 4 portents across 11 years.
     portents:
-      - { year: 1191, text: "The king falls ill." }
-      - { not_before: 1194, text: "The Council moves to charge fees for merit students." }
-      - { not_before: 1197, text: "The Harrowgate merit trial is threatened with postponement." }
-      - { not_before: 1198, unless: testified_fees, flag: writ_repealed, text: "The Writ is repealed (only if no one testifies about the fees)." }
+      - { year: 1191, text: "The king falls ill.", public: "The king is ill. A carter brought the news down from Harrowgate." }
+      - { not_before: 1194, text: "The Council moves to charge fees for merit students.", public: "The great houses in Sollen want merit students to pay fees, whatever the king's Writ says." }
+      - { not_before: 1197, text: "The Harrowgate merit trial is threatened with postponement.", public: "People coming back from Harrowgate say the merit trial may be put off." }
+      - { not_before: 1198, unless: testified_fees, flag: writ_repealed, text: "The Writ is repealed (only if no one testifies about the fees).", public: "The Writ of Merit has been struck down. The Crown won't pay for commoners at Thornwall any more." }
     stakes:
       - "Will a commoner from Lowbell be allowed to sit the entrance trial at all?"
     fallback: "If the Writ falls, entry at 15 is still possible through a Marchwarden service bond (four years' service after graduation) or a house sponsorship (Aubrecht's or Saltash's, each with strings)."

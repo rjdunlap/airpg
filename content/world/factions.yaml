@@ -1,10 +1,12 @@
 # Factions run weekly off-screen turns (DESIGN.md §4): Force/Cunning/Wealth 1-8, one goal,
 # one action a turn, 1-2 lines of gossip. `values` (-3..+3) weight how the faction reacts to
 # what the player does (COMPANIONS.md §3.8). Standing starts at `start_standing`.
+# The narrator only ever sees `public`, and nothing at all from a `hidden: true` faction.
 factions:
   - id: crown
     project: { target: harrowgate, skill: wealth, news: "The Crown funds another trial place." }
     name: The Crown of Arvenne
+    topics: [king, crown]
     nation: arvenne
     stats: { force: 6, cunning: 4, wealth: 5 }
     goal: "Fill Thornwall and the Marchwardens with merit-trial commoners before the old king dies."
@@ -16,6 +18,7 @@ factions:
   - id: house_aubrecht
     project: { target: harrowgate, skill: cunning, news: "Aubrecht stewards petition the clerk for higher fees." }
     name: House Aubrecht
+    topics: [count, aubrecht, lord]
     nation: arvenne
     stats: { force: 5, cunning: 3, wealth: 4 }
     goal: "Win back the March's old rights from the Crown, and keep commoners out of the officer ranks."
@@ -41,6 +44,7 @@ factions:
   - id: lampfaith
     project: { target: boundary_stones, skill: cunning, news: "A sister renews a boundary ward." }
     name: The Lampfaith
+    topics: [church, keeper, keeper of the hours, faith, god, lamp sister]
     nation: arvenne
     stats: { force: 3, cunning: 5, wealth: 6 }
     goal: "Keep every bell rung and every soul counted."
@@ -62,7 +66,7 @@ factions:
     members: [aveline_marsh, mother_orsolya]
     values: { faith: 3, order: 3, secrecy: 3, mercy: -1 }
     start_standing: 0
-    public: "A contemplative order of the Lampfaith that sings the night hours. Most people think that's all it does."
+    public: "A contemplative order of the Lampfaith that sings the night hours."
     private: >
       Its Listeners are trained to hear the 'echo' of an Unmoored soul. Those it finds are
       taken to the cloister and never seen again. The Choir believes it is saving the world.
@@ -71,6 +75,7 @@ factions:
   - id: marchwardens
     project: { target: lowbell, skill: force, news: "A relief patrol arrives at the post." }
     name: The Marchwardens
+    topics: [wardens, warden, soldiers, guard]
     nation: arvenne
     stats: { force: 5, cunning: 3, wealth: 1 }
     goal: "Hold the Hollow's edge with too few soldiers and too little coin."

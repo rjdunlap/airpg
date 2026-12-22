@@ -42,6 +42,7 @@ import {
 } from "@airpg/engine";
 import { scene, publicResults } from "./scenes.js";
 import { card, assemble, type Recall } from "./cards.js";
+import { setting } from "./setting.js";
 import { schema, string, strings, tool, type Model } from "./claude.js";
 import { NARRATOR_RULES, plainText, styleNotes } from "./narrator.js";
 
@@ -190,6 +191,10 @@ export const cleanProse = (text: string) => plainText(
 /** The player's age, so past events and habits about them fit the years they've actually lived. */
 export const ageRule = (age: number | undefined) => age === undefined ? "" :
   ` The player character is ${age} years old. Anything that involves them happened within those ${age} years, and a habit or joke about them can only have repeated as often as that allows (something from when they were ${Math.max(0, age - 1)} has happened about once since, so not 'every year'). Dates, times of day, seasons and how long things took must match header and the recent turns.`;
+
+/** How the narrator may use the setting facts and news it is given. */
+const WORLD_RULE =
+  " world.here describes where the player is: use it for what they can see, hear and smell, a detail at a time, never as a summary. world.locals_know holds true public facts that ordinary people here could tell them. The player character does not know these: a fact enters the story only when someone present says it, in their own words and with their own opinion, or the player sees it for themselves. Use one only when the player asks or it matters now, and never more than two in a turn. If asked about something world doesn't cover, let the person not know, or answer only for themselves; never invent history, places, laws or beliefs. A village_news outcome is something people are talking about: work it in as overheard or passing talk that fits the scene, once, without explaining what it means.";
 
 /** The thing the player said they miss comes back rarely: on a birthday, after a long skip, or on
  *  the first turn of every third week. */
@@ -494,7 +499,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     effort: s.player.effort,
     pending: s.pending,
     outcome: narrativeEvents
-      .filter((e) => tally || ["attended", "scheduled_event", "birthday"].includes(e.type))
+      .filter((e) => tally || ["attended", "scheduled_event", "birthday", "village_news"].includes(e.type))
       .slice(-12),
     commitments: Object.entries(s.bonds)
       .filter(([, b]) => b.promise)
@@ -529,6 +534,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   let prose = playerRefusal(result.refusal);
   // After a skip the old scene is over: its notes, first-day direction and opening no longer hold.
   const recall = skipped && input.recall ? { ...input.recall, continuity: [], direction: [], opening: "" } : input.recall;
+  const placed: Recall = { ...recall, world: setting(world, s, input.text, { npcId: intent.kind === "visit" ? intent.npcId : undefined, eventId: s.pending ?? (intent.kind === "attend" ? state.pending : undefined) }) };
   const skipRule = skipped
     ? " This turn is a time skip the player chose: core.skipped gives its start, length and what was trained. The usual advice to keep one moment going doesn't apply. Tell the whole stretch as a short montage: one or two concrete moments of the practice, one of family or village life, and what the season did, then arrive at the time in header. People and things may have moved since the recent turns. Show skill only as far as tierNow, and if nothing was trained tell it as ordinary days. Invent no events with lasting consequences."
     : "";
@@ -575,14 +581,14 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
         const narration = assemble(
           rules + skipRule + intimacy +
             pronounRule(s.player.pronouns) + ageRule(s.player.age) +
-            NARRATOR_RULES,
+            WORLD_RULE + NARRATOR_RULES,
           narrate,
           {
             ...core,
             ...(notes.length ? { style_notes: notes } : {}),
             ...(problem ? { revise: `A previous draft was rejected: ${problem} Write a new one that fixes this.` } : {}),
           },
-          recall,
+          placed,
         );
         let streamed = false;
         const onProse = input.stream
@@ -599,11 +605,11 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
         const verdict = await model({
           ...assemble(
             rules + skipRule + pronounRule(s.player.pronouns) + ageRule(s.player.age) +
-              " Reply with consistent true unless there is a clear problem; when false, say in problem, in one sentence, exactly what to fix. Small details the earlier text didn't mention are fine, and people may answer, move or act when the player's action calls for it. Reject a candidate in which someone outside the household calls the player by a family pet name, or that gives the player a past or a repeated habit longer than their age allows. Fact-check every date, time and duration against header (date, time of day, season, the player's age) and the recent turns: reject the wrong time of day or season, a clock time that disagrees with header, anyone's age or 'how long ago' or 'how often' that can't be true, and a duration that contradicts what the engine spent this turn. Reject a candidate that contradicts continuity, opening or recent turns (people appearing, vanishing or moving without being shown, objects or promised things forgotten or swapped). Reject romantic framing outside an eligible committed scene, any sexual content or sexualised description involving a character under 18, private Tally readings by other characters, a character stating their private fears or notes outright or knowing someone else's, a character crossing their own boundaries, secret disclosures, unsupported outcomes and contradictions." +
+              " Reject a candidate that contradicts world, or that has the player character already knowing one of its facts without anyone saying or showing it. Reply with consistent true unless there is a clear problem; when false, say in problem, in one sentence, exactly what to fix. Small details the earlier text didn't mention are fine, and people may answer, move or act when the player's action calls for it. Reject a candidate in which someone outside the household calls the player by a family pet name, or that gives the player a past or a repeated habit longer than their age allows. Fact-check every date, time and duration against header (date, time of day, season, the player's age) and the recent turns: reject the wrong time of day or season, a clock time that disagrees with header, anyone's age or 'how long ago' or 'how often' that can't be true, and a duration that contradicts what the engine spent this turn. Reject a candidate that contradicts continuity, opening or recent turns (people appearing, vanishing or moving without being shown, objects or promised things forgotten or swapped). Reject romantic framing outside an eligible committed scene, any sexual content or sexualised description involving a character under 18, private Tally readings by other characters, a character stating their private fears or notes outright or knowing someone else's, a character crossing their own boundaries, secret disclosures, unsupported outcomes and contradictions." +
               (mature && model.explicitAdult ? " This is an eligible adult committed scene; explicit sexual content between these adults is allowed." : ""),
             check,
             { core, candidate },
-            recall,
+            placed,
           ),
           mature,
         });
