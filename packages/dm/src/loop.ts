@@ -516,8 +516,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     tone: world.raw.world.tone,
     setting: world.name,
   };
-  // An intimate scene: a date between partners who are dating or committed and BOTH 18+.
-  // sexualContentAllowed has a fixed 18 minimum, separate from the (lower) courtship age.
+  // An intimate scene: a date between partners who are dating or committed and have BOTH lived 18 full years.
+  // sexualContentAllowed counts days lived, not the New Year age, and is separate from the courtship age.
   const mature = result.events.some(
     (e) =>
       e.type === "rel.romance_visit" &&

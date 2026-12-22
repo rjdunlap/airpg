@@ -55,7 +55,7 @@ describe("optional time skips", () => {
       expect(r.state.clock).toEqual(s.clock);
       expect(r.state.player.paths).toEqual(s.player.paths);
     }
-    for (const bad of [{ focus: ["a", "b", "c", "d"], weeks: 1 }, { focus: [], weeks: 13 }, { focus: "letters", weeks: 1 }, { focus: [3], weeks: 1 }])
+    for (const bad of [{ focus: ["a", "b", "c", "d"], weeks: 1 }, { focus: [], weeks: 19 }, { focus: "letters", weeks: 1 }, { focus: [3], weeks: 1 }])
       expect(go(start(), { kind: "skip", ...bad }).refusal).toBeTruthy();
   });
 

@@ -22,7 +22,7 @@ export const DAY_SLOTS: readonly DaySlot[] = ["morning", "afternoon", "evening"]
 export interface Clock {
   year: number;
   term: number; // 1-based, TERMS_PER_YEAR per year
-  week: number; // 1-based, WEEKS_PER_TERM per term
+  week: number; // 1-based, TERM_WEEKS per term
   day: number; // 0 = Monday ... 6 = Sunday
   slot: number; // index into DAY_SLOTS
   /** Minutes already used inside the current slot. Absent means the slot has just begun. */
@@ -163,6 +163,9 @@ export interface GameState {
   ruleset: string;
   /** Incremented on every committed turn; callers pass it back to detect stale or doubled commits. */
   revision: number;
+  /** Set when a save from the 252-day year moved to the full-length one: earlier years were shorter,
+   *  and the adult lock counts them that way. */
+  shortYearsUntil?: Clock;
   seed: number;
   rngCalls: number;
   clock: Clock;

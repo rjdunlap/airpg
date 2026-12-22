@@ -1,11 +1,12 @@
 // Optional time skips: the player says how long and what to put first; the engine picks the drills.
 import { activityDrill, activityId, everydayPath } from "./everyday.js";
+import { LONGEST_TERM_WEEKS } from "./calendar.js";
 import type { Content } from "./content.js";
 import { checkGates, maxTier, skillName, tierThreshold } from "./progression.js";
 import type { Character, PathDef } from "./types.js";
 
 export const MAX_SKIP_FOCUS = 3;
-export const MAX_SKIP_WEEKS = 12; // one season
+export const MAX_SKIP_WEEKS = LONGEST_TERM_WEEKS; // one season
 
 /** Turn focus entries into Path ids. Unknown words and trivial motions come back as undefined. */
 export function skipPath(entry: string, c: Character, content: Content): string | undefined {

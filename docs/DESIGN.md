@@ -120,7 +120,7 @@ The supplied research suggests the following directions. These are proposals for
 
 ## 4. Time and world
 
-- **Clock**: 3 slots/day (morning, afternoon, evening), 7-day weeks, 12-week terms, 3 terms/year (756 slots, roughly 250 free for training once classes and events are scheduled). Only the engine advances it.
+- **Clock**: 3 slots/day (morning, afternoon, evening), 7-day weeks, 3 terms/year of 17, 17 and 18 weeks (364 days, 1,092 slots, roughly 250 free for training once classes and events are scheduled). Only the engine advances it.
 - **Montage**: train for up to 21 slots in one turn. Stops early at a blocking scheduled event (exams), at a tier bottleneck, or on refusal.
 - **Time skips**: always optional. The player picks a length (up to a season, or until the next scene) and up to three things to train, most important first, or none. Mornings and afternoons go to that list (3:2:1), evenings to home, through the same per-slot transition as manual play, so a skip never earns more than playing it out. It stops at a blocking scene and ends on a morning. A skip typed without a training choice asks for one and spends no time.
 - **Sleep and hunger**: a night's sleep always ends at the morning bell. Meals at home are implied; hard training burns food, so a full morning of drills leaves you Hungry before noon.
@@ -165,9 +165,9 @@ Jobs are keyed by campaign, branch, session and final event sequence, recovered 
 
 ### Engine contracts added after the Astra review
 
-- **Ruleset binding.** Every campaign stores `ruleset` (for example `bellreach@10`). `resolve` throws if called with different content, so a world save can never fall back to demo gates. `expectedRevision` rejects stale writes.
+- **Ruleset binding.** Every campaign stores `ruleset` (for example `bellreach@11`). `resolve` throws if called with different content, so a world save can never fall back to demo gates. `expectedRevision` rejects stale writes.
 - **Strict intents.** Unknown kinds or fields, wrong types and inherited keys are refused without spending time.
-- **Routines and attend.** A `routine` intent plays up to 12 weeks of 21 slots through the exact per-slot transition manual play uses (tested identical, including RNG). Scheduled events fire once; a blocking event sets `pending` and stops the routine. Only a final `attend` choice resolves it. While choices are available, `free` permits in-scene conversation without advancing time. In a field encounter, `attend` can spend a move or `attempt` can test an active Path against a supported objective. Both leave the decision pending. Exams roll d20 + stat/10 against a DC; mentor reviews approve or decline with the missing gates.
+- **Routines and attend.** A `routine` intent plays up to 18 weeks of 21 slots through the exact per-slot transition manual play uses (tested identical, including RNG). Scheduled events fire once; a blocking event sets `pending` and stops the routine. Only a final `attend` choice resolves it. While choices are available, `free` permits in-scene conversation without advancing time. In a field encounter, `attend` can spend a move or `attempt` can test an active Path against a supported objective. Both leave the decision pending. Exams roll d20 + stat/10 against a DC; mentor reviews approve or decline with the missing gates.
 - **Step ladders.** Use §3 for the ladders and rarity treatment. Drills above your tier are refused. A Mark earned at a held threshold waits in `reserve` and is paid when the gate opens.
 - **Maturation.** Children gain small yearly stat growth, plus a bonus for 40+ practice days on a path that year, so academy stat gates are reachable by legal play. `test/campaign.test.ts` plays both starts to graduation with routines alone and checks Swordsmanship VI, Aether Shaping VI and Wards, with the Hourglass still locked.
 - **Evidence proposals.** The narrator may only propose `evidence` (closed kinds, about someone present), `rumor` (unverified) or a `minor_npc` that doesn't reuse a canon name. No proposal carries a number.

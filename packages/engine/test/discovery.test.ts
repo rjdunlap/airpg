@@ -14,7 +14,7 @@ it("builds both foundations before manual access and cannot smuggle training int
   for (let i = 0; i < 252; i++) s = go(s, { kind: "rest" }).state;
   expect(first.player).toEqual(s.player);
   expect(first.clock).toEqual(s.clock);
-  for (let i = 0; i < 10 && !s.pending; i++) s = go(s, skip).state;
+  for (let i = 0; i < 20 && !s.pending; i++) s = go(s, skip).state;
   expect(s.pending).toBe("the_fever_1187");
   for (const id of ["footing", "letters"]) expect(s.player.paths[id]).toMatchObject({ tier: 1, steps: 10 });
   expect(s.player.paths.breath).toBeUndefined();

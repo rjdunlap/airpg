@@ -86,7 +86,7 @@ The engine schedules these as story beats. Blocking beats stop a training montag
 | Seedtide wk 3 | **The Spring Census** | Sister Ilse checks every child's soul for echoes with her glass. Yours shows a faint second line. What she does depends on how you've behaved for three weeks. |
 | Suntide wk 2 | **The Count's progress** | House Aubrecht's retinue stops in Lowbell. Corisande, four, gets stuck in the millpond. Tamsin laughs. Let her handle it, call Bryn or quietly point out the plank. Tamsin was already at the Census. |
 | Frosttide wk 2 | **An old comrade** | Aldric Varen, your mother's old sergeant (and your future Swordsmanship instructor), comes to supper. A spoon clatters on the floor before Bryn lets go. |
-| Frosttide wk 12 | **The first Long Night** | Bells all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see it. The Dimming Stones front begins. |
+| Frosttide wk 18 | **The first Long Night** | Bells all night. Two boundary stones go dark for an hour. Only you and Sister Ilse seem to see it. The Dimming Stones front begins. |
 
 ## Growing up (ages 5–15)
 
@@ -106,8 +106,8 @@ Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year
 Working now (`packages/engine`, tests in `test/world.test.ts`):
 
 - `loadWorld("content/world")` reads and cross-checks the whole bible: every place, NPC, faction, schedule, path gate, Mark and beat reference must resolve, or loading fails with a list of errors.
-- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@10` ruleset.
-- `routine` plays a weekly plan for up to 12 weeks through the same per-slot rules as manual play, stopping at blocking events (the Census, reviews, exams); `attend` resolves them. Mentor reviews decline with what's missing, and you can retake them next year. NPCs move on dated years (Bryn to Greywatch in 1194, everyone to Thornwall in 1199).
+- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@11` ruleset.
+- `routine` plays a weekly plan for up to 18 weeks (a whole season) through the same per-slot rules as manual play, stopping at blocking events (the Census, reviews, exams); `attend` resolves them. Mentor reviews decline with what's missing, and you can retake them next year. NPCs move on dated years (Bryn to Greywatch in 1194, everyone to Thornwall in 1199).
 - `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
 - The engine ages the player at Ringing Day and logs a `birthday` event.
 - `romanceAllowed(world, state, npcId)` hard-gates every romance or attraction track: both the player and the NPC must be 18+ and the NPC romanceable. Because Thornwall runs from 15 to 17, both childhood and academy relationships are platonic; romance can only begin after graduation. The relationship module must call it before moving attraction or a romance stage.

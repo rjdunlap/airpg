@@ -8,6 +8,7 @@ import {
   resolve,
   sessionSteps,
   tierThreshold,
+  toSlotIndex,
   workPerStep,
   type PathDef,
   validateProposals,
@@ -258,8 +259,11 @@ describe("cheat corpus: none of these may change progression", () => {
 
 describe("calendar and montage", () => {
   it("rolls slots into days, weeks and terms", () => {
-    const { clock } = advance({ year: 1, term: 1, week: 12, day: 6, slot: 2 }, 1);
+    const { clock } = advance({ year: 1, term: 1, week: 17, day: 6, slot: 2 }, 1);
     expect(clock).toEqual({ year: 1, term: 2, week: 1, day: 0, slot: 0 });
+    const year = advance(clock, 0).clock;
+    expect(toSlotIndex({ ...year, year: 2 }) - toSlotIndex(year)).toBe(364 * 3);
+    expect(advance({ year: 1, term: 3, week: 18, day: 6, slot: 2 }).clock).toEqual({ year: 2, term: 1, week: 1, day: 0, slot: 0 });
   });
 
   it("stops a montage when a scheduled exam arrives", () => {

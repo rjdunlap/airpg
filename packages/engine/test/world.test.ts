@@ -58,7 +58,7 @@ function restUntilYear(s: GameState, year: number): GameState {
 describe("world bible", () => {
   it("compiles with every reference and number checked", () => {
     expect(compileWorld(raw()).errors).toEqual([]);
-    expect(content.id).toBe("bellreach@10");
+    expect(content.id).toBe("bellreach@11");
   });
 
   it("catches broken references", () => {
@@ -110,7 +110,7 @@ describe("world bible", () => {
 describe("ruleset binding", () => {
   it("throws if a world save is resolved without its ruleset, instead of using demo rules", () => {
     const s = start();
-    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@10/);
+    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@11/);
     expect(go(s, { kind: "unlock_path", pathId: "blade" }).refusal).toMatch(/not open to you/);
   });
 
@@ -217,7 +217,7 @@ describe("the awakening opening", () => {
   it("supports the cradle start, whose memories clear at the fever", () => {
     let s = start({ start: "cradle" });
     expect(s.player.age).toBe(0);
-    expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 0 · Stillday evening 6:00 PM, Week 12 of Frosttide, 1184 AR");
+    expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 0 · Stillday evening 6:00 PM, Week 18 of Frosttide, 1184 AR");
     expect(s.player.flags).toEqual(["memories_fogged"]);
     s = restUntilYear(s, 1);
     expect(s.player.flags).toEqual(["memories_clear"]);
@@ -392,17 +392,19 @@ describe("romance age gate", () => {
     expect(romanceAllowed(world, s, "tamsin_reed")).toEqual({ ok: false, why: "Tamsin Reed is not an age-mate" });
   });
 
-  it("allows nothing sexual until both are 18, whatever the courtship age", () => {
-    for (const year of [1199, 1200, 1201]) {
+  it("allows nothing sexual until both have lived 18 full years, whatever the courtship age", () => {
+    for (const year of [1199, 1200, 1201, 1202]) {
       for (const npc of ["tamsin_reed", "corisande_aubrecht", "rhodri_iskarsson", "aveline_marsh", "imogen_saltash"]) {
         expect(sexualContentAllowed(world, at(year), npc)).toBe(false);
       }
     }
     expect(romanceAllowed(world, at(1201), "tamsin_reed").ok).toBe(true); // player 17, Tamsin 18: courting only
     expect(sexualContentAllowed(world, at(1201), "tamsin_reed")).toBe(false);
-    expect(sexualContentAllowed(world, at(1202), "tamsin_reed")).toBe(true); // player 18, Tamsin 19
-    expect(sexualContentAllowed(world, at(1202), "imogen_saltash")).toBe(false); // Imogen 17
-    expect(sexualContentAllowed(world, at(1203), "imogen_saltash")).toBe(true);
+    // Ringing Day 1203: called 19, but a few days short of 18 full-length years.
+    expect(sexualContentAllowed(world, at(1203), "tamsin_reed")).toBe(false);
+    expect(sexualContentAllowed(world, at(1204), "tamsin_reed")).toBe(true);
+    expect(sexualContentAllowed(world, at(1204), "imogen_saltash")).toBe(false); // a year younger
+    expect(sexualContentAllowed(world, at(1205), "imogen_saltash")).toBe(true);
     // A world can't lower it: the 18 minimum is fixed.
     const lowered = { ...world, romanceMinAge: 1 };
     expect(sexualContentAllowed(lowered, at(1200), "tamsin_reed")).toBe(false);

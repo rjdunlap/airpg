@@ -294,7 +294,7 @@ it("keeps relationship preferences hidden for minors and exposes an adult agreem
 
 it("gives a companion their own company and keeps independent romance events out of the player narrative and dream", async () => {
   const s = start();
-  s.clock.year = clockYearOf(game.world, 1203);
+  s.clock.year = clockYearOf(game.world, 1205); // Finn and Tamsin have both lived 18 full years
   s.clock.day = 3;
   s.clock.slot = 2;
   s.schedule = [];

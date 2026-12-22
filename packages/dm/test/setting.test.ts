@@ -34,6 +34,16 @@ it("keeps the facts out of out-of-character answers", async () => {
   expect(data.world).toBeUndefined();
 });
 
+it("says when Thornwall is on holiday, to its students only", () => {
+  const s = start();
+  s.clock.week = 13;
+  expect(ask("hello", s)).not.toMatch(/Classes are over/);
+  s.player.flags.push("enrolled");
+  expect(ask("hello", s)).toMatch(/Classes are over/);
+  s.clock.week = 12;
+  expect(ask("hello", s)).not.toMatch(/Classes are over/);
+});
+
 it("follows a visit, a scene and enrolment", () => {
   const s = start();
   s.clock.day = 2;

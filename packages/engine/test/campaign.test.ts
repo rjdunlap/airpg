@@ -63,6 +63,6 @@ describe("legal campaign", () => {
       expect(p.circles?.tier ?? 0).toBeGreaterThanOrEqual(6);
       expect(p.wards).toBeDefined();
       expect(p.hourglass).toBeUndefined(); // elite: needs Dask's approval and age 15, which routines alone never grant
-    }, 60_000);
+    }, 120_000); // a full-length childhood takes longer to simulate
   }
 });

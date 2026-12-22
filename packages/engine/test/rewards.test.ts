@@ -112,7 +112,7 @@ it("supports sibling variants, ignores idle tiers in mastery tax and retains ant
   const r = earn(s, "everyday_brewing", 2);
   const dropped = go(r.state, { kind: "drop_path", pathId: "everyday_brewing" }).state;
   expect(workPerStep(everydayPath("everyday_weaving")!, 0, dropped.player)).toBe(2);
-  dropped.clock = { year: 1, term: 3, week: 12, day: 6, slot: 2 };
+  dropped.clock = { year: 1, term: 3, week: 18, day: 6, slot: 2 };
   expect(go(dropped, { kind: "rest" }).state.player.noviceGains).toBeUndefined();
 });
 it("gives prerequisite overlap once and only to active successors", () => {
@@ -154,7 +154,7 @@ it("never turns saved partial work into extra steps after the annual reset", () 
   const pathId = "everyday_brewing";
   s.player.paths[pathId] = { pathId, tier: 0, status: "active", steps: 0 };
   s.player.noviceGains = { mind: 20 };
-  s.clock = { year: 1, term: 3, week: 12, day: 6, slot: 2 };
+  s.clock = { year: 1, term: 3, week: 18, day: 6, slot: 2 };
   const r = go(s, { kind: "practice", activity: "brewing" });
   expect(r.state.player.paths[pathId]!.work).toBeLessThan(1);
   expect(r.state.player.paths[pathId]!.steps).toBe(0);

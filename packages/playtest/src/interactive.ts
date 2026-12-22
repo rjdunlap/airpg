@@ -3,7 +3,7 @@ import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Chat, Memory } from "@airpg/dm";
-import { newGameFromWorld } from "@airpg/engine";
+import { migrateSave, newGameFromWorld } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
@@ -32,7 +32,8 @@ async function main() {
       const next = await lines.next();
       return next.done ? "" : String(next.value).trim();
     };
-    let state = memory.loadSave(session);
+    const stored = memory.loadSave(session);
+    let state = stored && migrateSave(stored, game);
     const fresh = !state;
     while (!state) {
       // Ask who the player is, unless the environment already says.

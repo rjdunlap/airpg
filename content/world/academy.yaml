@@ -19,7 +19,8 @@ academy:
   graduation: { year: 1202, beat: graduation_1202, note: "Ringing Day 1202, the cohort is 17 to 19." }
 
   # A week is 21 slots. Classes take 9; 12 are free (training, people, work, rest).
-  # That's about 430 free slots a year, of which events and life use some: plan on ~300.
+  # That's about 430 free slots in term time, of which events and life use some: plan on ~300.
+  # The 16 holiday weeks add about 330 more.
   weekly_budget:
     class_slots: 9
     free_slots: 12
@@ -33,6 +34,9 @@ academy:
     - { id: field, name: Field Studies, examples: "Surveying, wilderness survival, navigation and patrol work" }
   curriculum: "Students choose subjects within their weekly budget, with required foundations and examinations for each enrolled subject. Subject placement reflects practical results and technique. Public performance standings reveal no Tally values. Elective timetable and standings are planned engine features."
   exam_weeks: "Week 6 of every term (midterms) and week 12 (finals)."
+  # Classes fill weeks 1-12 of each term. The rest of the season is holiday.
+  teaching_weeks: 12
+  holidays: "Classes are over until the new term. Some students go home; others stay on the island."
   remediation: "Failed midterms can be re-sat next term. Two failed terms in a row means academic probation; three means dismissal unless a sponsor intervenes."
   service_alternatives: "Lamp Chapel ward-service, Library reading for Master Dask, Warden patrols on the shore: each pays practice on a path instead of a class."
 

@@ -2,7 +2,7 @@ import { compare, toSlotIndex } from "./calendar.js";
 import type { Emit } from "./relationships.js";
 import type { Romance } from "./romance.js";
 import type { GameState } from "./types.js";
-import { adultNpcEligible, npcAge, whereIs, type World } from "./world.js";
+import { adultNpcEligible, npcCompletedAdult, npcAge, whereIs, type World } from "./world.js";
 
 export interface NpcBond {
   people: [string, string];
@@ -77,6 +77,7 @@ export function socializeOffscreen(s: GameState, w: World, emit: Emit, busyNpc?:
 
     if (!graduation || compare(s.clock, graduation.at) < 0 || bond.rapport < 50 ||
         !adultNpcEligible(w, s.clock, a).ok || !adultNpcEligible(w, s.clock, b).ok ||
+        !npcCompletedAdult(w, s, a) || !npcCompletedAdult(w, s, b) ||
         !w.npcs[a]!.adult_interests?.includes(b) || !w.npcs[b]!.adult_interests?.includes(a) ||
         playerCourtship(s, a, now) || playerCourtship(s, b, now) ||
         [a, b].some((id) => npcCompany(s, id).some((other) => other !== bond && committed(other)))) continue;

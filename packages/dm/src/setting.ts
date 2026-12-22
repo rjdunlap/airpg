@@ -80,6 +80,14 @@ function festivals(world: World, s: GameState) {
   });
 }
 
+/** Thornwall's holiday weeks, for enrolled students. */
+function holidays(world: World, s: GameState) {
+  const terms = (world.raw.academy.academy ?? {}) as Entry;
+  const { teaching_weeks: weeks, holidays: note } = terms;
+  const enrolled = s.player.flags.includes("enrolled") && !s.player.flags.includes("graduated");
+  return enrolled && typeof weeks === "number" && s.clock.week > weeks ? [text(note)] : [];
+}
+
 export function setting(world: World, s: GameState, playerText: string, at: { npcId?: string; eventId?: string } = {}): Setting {
   const clean = withoutStrangers(world, s);
   // The engine tracks no room for the player. A scene or a visit fixes the place; otherwise it is
@@ -107,7 +115,7 @@ export function setting(world: World, s: GameState, playerText: string, at: { np
     .map((f) => clean(f.text));
 
   let room = LIMITS.chars - here.reduce((n, p) => n + p.text.length, 0);
-  const locals_know = [...new Set([...festivals(world, s).map(clean), ...matched])]
+  const locals_know = [...new Set([...holidays(world, s), ...festivals(world, s).map(clean), ...matched])]
     .filter((f) => f && !f.endsWith(":") && (room -= f.length) >= 0);
   return { here, ...(locals_know.length ? { locals_know } : {}) };
 }

@@ -10,7 +10,7 @@ import { everydayPath } from "./everyday.js";
 
 import { choices } from "./decisions.js";
 import { initialWorld, type Project, type Portent } from "./worldTick.js";
-import { toSlotIndex, compare, formatTimeOfDay, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
+import { toSlotIndex, compare, formatTimeOfDay, TERMS_PER_YEAR, weeksInTerm, daysLived, REAL_YEAR_DAYS } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
 import { MAX_ACTIVE_PATHS, DAILY_EFFORT, checkGates as failingGates, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
@@ -141,7 +141,8 @@ export interface CompiledWorld {
 /** Courtship (crushes, dates, going steady) is never allowed below this age, whatever the content says.
  *  Below SEXUAL_CONTENT_MIN_AGE it stays innocent, and only between age-mates. */
 export const ROMANCE_MIN_AGE = 15;
-/** Anything sexual needs both characters to be at least this old. Fixed: content can't change it. */
+/** Anything sexual needs both characters to have completed this many full-length years of life, not the
+ *  world's New Year count, which runs up to a year ahead. Fixed: content can't change it. */
 export const SEXUAL_CONTENT_MIN_AGE = 18;
 /** When either partner is under SEXUAL_CONTENT_MIN_AGE, their ages may differ by at most this much. */
 export const YOUNG_ROMANCE_MAX_GAP = 2;
@@ -158,7 +159,7 @@ function clockOf(v: unknown): Clock | undefined {
   if (!v || typeof v !== "object") return undefined;
   const c = v as Obj;
   if (!isInt(c.year) || !isInt(c.term) || !isInt(c.week) || !isInt(c.day) || !isInt(c.slot)) return undefined;
-  if (c.term < 1 || c.term > TERMS_PER_YEAR || c.week < 1 || c.week > WEEKS_PER_TERM || c.day < 0 || c.day > 6 || c.slot < 0 || c.slot >= DAY_SLOTS.length) return undefined;
+  if (c.term < 1 || c.term > TERMS_PER_YEAR || c.week < 1 || c.week > weeksInTerm(c.term) || c.day < 0 || c.day > 6 || c.slot < 0 || c.slot >= DAY_SLOTS.length) return undefined;
   return { year: c.year, term: c.term, week: c.week, day: c.day, slot: c.slot };
 }
 
@@ -1049,7 +1050,7 @@ export function adultNpcEligible(world: World, clock: Clock, npcId: string, min 
 }
 
 /** Courtship between the player and an NPC: both at least the romance minimum (15), and age-mates
- *  (at most two years apart) while either is under 18. This never permits anything sexual. */
+ *  (at most two years apart) until both have lived 18 full years. This never permits anything sexual. */
 export function romanceAllowed(world: World, state: GameState, npcId: string): { ok: boolean; why?: string } {
   const min = romanceMin(world);
   const playerAge = ageAt(state.clock, state.player.bornYear);
@@ -1057,15 +1058,25 @@ export function romanceAllowed(world: World, state: GameState, npcId: string): {
   const npc = adultNpcEligible(world, state.clock, npcId, min);
   if (!npc.ok) return npc;
   const age = npcAge(world, npcId, state.clock)!;
-  if ((playerAge < SEXUAL_CONTENT_MIN_AGE || age < SEXUAL_CONTENT_MIN_AGE) && Math.abs(playerAge - age) > YOUNG_ROMANCE_MAX_GAP)
+  if (!(completedAdult(state, state.player.bornYear) && npcCompletedAdult(world, state, npcId)) && Math.abs(playerAge - age) > YOUNG_ROMANCE_MAX_GAP)
     return { ok: false, why: `${world.npcs[npcId]!.name} is not an age-mate` };
   return { ok: true };
 }
 
-/** Sexual content: courtship allowed AND both the player and the NPC at least 18. Fixed; not configurable. */
+/** Has this person certainly completed 18 full-length years? Unknown or malformed births fail closed. */
+function completedAdult(state: GameState, bornClockYear: number | undefined): boolean {
+  const days = daysLived(state.clock, bornClockYear, state.shortYearsUntil);
+  return days !== undefined && days >= SEXUAL_CONTENT_MIN_AGE * REAL_YEAR_DAYS;
+}
+
+export function npcCompletedAdult(world: World, state: GameState, npcId: string): boolean {
+  const born = Object.hasOwn(world.npcs, npcId) ? world.npcs[npcId]!.born : undefined;
+  return isInt(born) && completedAdult(state, clockYearOf(world, born));
+}
+
+/** Sexual content: courtship allowed AND both the player and the NPC have lived 18 full years. Fixed;
+ *  not configurable. The New Year count that courtship uses never opens this. */
 export function sexualContentAllowed(world: World, state: GameState, npcId: string): boolean {
-  const playerAge = ageAt(state.clock, state.player.bornYear);
-  const age = npcAge(world, npcId, state.clock);
-  return romanceAllowed(world, state, npcId).ok && playerAge !== undefined && age !== undefined &&
-    playerAge >= SEXUAL_CONTENT_MIN_AGE && age >= SEXUAL_CONTENT_MIN_AGE;
+  return romanceAllowed(world, state, npcId).ok &&
+    completedAdult(state, state.player.bornYear) && npcCompletedAdult(world, state, npcId);
 }
