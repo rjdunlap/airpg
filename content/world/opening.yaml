@@ -44,7 +44,7 @@ creation:
     - { id: name, ask: "What's your name in this life?", note: "Asked before the game starts. The hint under the field explains family names. A family name given here replaces Fenwick for the whole family (personalizeWorld); a first name alone keeps Fenwick. The opening scene uses {name} and {family}." }
     - { id: past_life, ask: "Who were you before? Where, what did you do, who did you love?", mechanical: false }
     - { id: death, ask: "How did that life end? (You can leave it blurry.)", mechanical: false }
-    - { id: keep, ask: "Name one thing from that life you'd give anything to see again.", mechanical: false, note: "A quiet hook the narrator may echo years later." }
+    - { id: keep, ask: "Is there one thing from that life you'd give anything to see again?", mechanical: false, note: "Optional on the setup screen. The narrator is reminded of it rarely (missesNow in packages/dm/src/loop.ts)." }
   # Gifted-style: the old life carries over as knowledge from Earth, not as this body's skills or
   # this world's. Earth knowledge a grown mind brings whole (numbers, noticing) starts as a
   # finished Basic path, tier 10 of 10. Stillness starts Breath only as far as sitting still and
@@ -124,7 +124,7 @@ first_scene:
     There's something else, too. It has been there since you woke, sitting at the back of your
     mind like a word on the tip of your tongue. If you shut your eyes, you think you could read it.
   narrator_notes:
-    - "The player knows nothing of this world. The family knows the child and never introduces themselves; the player learns names from what people call each other. The fever is the in-world reason for odd questions: if the child asks who someone is, they laugh or worry, then answer. Teach a word or two at a time."
+    - "The player knows nothing of this world. The family knows the child and never introduces themselves; the player learns names from what people call each other. The fever is the in-world reason for odd questions: if the child asks who someone is, they laugh or worry, then answer."
     - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake, glad to see the child up, and acts like the father he is."
     - "If the player reads the Tally, show their real sheet (paths, steps, stats as grades) as their private reading, and explain in a line what each part means. Nobody else can see it."
     - "Hesper senses something changed in the child after the fever. She won't say so."
@@ -132,7 +132,7 @@ first_scene:
     - "Today is Ringing Day, the New Year: every bell rings at once and everyone turns a year older, so the child is four today. The family treats it as a birthday and a holiday at once."
     - "The day has a shape, and it moves on whether or not the player pushes it. After breakfast Mam gets the child washed and into a clean smock, because the whole village gathers on the green this morning. Bryn is wild to go and keeps saying so. By mid-morning they walk out to the green: neighbours, children the child's age, someone selling hot chestnuts, all of Lowbell waiting for the great ringing at Noon."
     - "At the Noon bell every bell in Lowbell rings at once from Da's tower. Afterwards Oswin (Da) comes down, finds the family on the green with honey cake, and lifts the child up to see. The afternoon is games and visiting; evening is supper at home and early bed."
-    - "Each turn on this first day should teach the player something concrete: a word, a name, what the bell is, what happened during the fever, what today is, or where the family is going next."
+    - "Each turn on this first day should teach the player something concrete: a name, what the bell is, what happened during the fever, what today is, or where the family is going next."
   suggested_actions:
     - "Ask Bryn where you are."
     - "Shut your eyes and try to read it."
