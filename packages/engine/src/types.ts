@@ -94,6 +94,8 @@ export interface Character {
   needs?: import("./needs.js").Needs;
   /** How the narrator refers to the player (player only). */
   pronouns?: Pronouns;
+  /** The language of the player's old life, e.g. English. Known fully; nobody here speaks it. */
+  oldLanguage?: string;
   /** The player's family surname (NPC learners leave it unset). */
   familyName?: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades

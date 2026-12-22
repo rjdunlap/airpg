@@ -35,6 +35,8 @@ export interface StatusCard {
   people: { name: string; attitude: string; trust: number; affection: number }[];
   groups: { name: string; attitude: string }[];
   marks: string[];
+  /** What carried over from the old life: its language and what it trained you in. */
+  oldLife: string[];
 }
 
 function needText(p: GameState["player"]) {
@@ -84,7 +86,11 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     people: people(world, s),
     // Only groups the player has had dealings with; the rest of the realm stays unknown.
     groups: factionWindow(world, s).filter(f => f.reasons.length).map(f => ({ name: f.name, attitude: f.attitude })),
-    marks: p.achievements.map(id => content.achievements.find(a => a.id === id)?.name ?? label(id)),
+    marks: p.achievements.filter(id => !id.startsWith("knack:")).map(id => content.achievements.find(a => a.id === id)?.name ?? label(id)),
+    oldLife: [
+      ...(p.oldLanguage ? [`Language: ${p.oldLanguage}, fluent (nobody here speaks it)`] : []),
+      ...p.achievements.filter(id => id.startsWith("knack:")).map(id => `Trained in: ${(content.achievements.find(a => a.id === id)?.name ?? label(id.slice(6))).replace(/^([^:]+): (.+)$/, "$1 ($2)")}`),
+    ],
   };
 }
 
@@ -111,7 +117,8 @@ export function statusText(c: StatusCard): string {
   for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };
-  list("Paths", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
+  list("From your old life", c.oldLife);
+  list("Skills", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
   if (c.purse) list("Belongings", [`${c.purse.coins} coins, ${c.purse.merits} merits`, ...c.purse.items.map(i => `${i.name} ×${i.count}`)]);
   list("Works", c.works.map(w => `${w.title} (${w.path})`));
   list("People you know", c.people.map(p => `${p.name}: ${p.attitude}`));

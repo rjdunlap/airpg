@@ -12,7 +12,7 @@ import { choices } from "./decisions.js";
 import { initialWorld, type Project, type Portent } from "./worldTick.js";
 import { toSlotIndex, compare, formatTimeOfDay, TERMS_PER_YEAR, WEEKS_PER_TERM } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
-import { MAX_ACTIVE_PATHS, DAILY_EFFORT, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
+import { MAX_ACTIVE_PATHS, DAILY_EFFORT, checkGates as failingGates, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
   DAY_SLOTS,
   PRONOUNS,
@@ -122,6 +122,8 @@ export interface World {
   starts: Record<string, StartOption>;
   defaultStart: string;
   knacks: Record<string, string>; // knack id -> achievement id
+  /** What a knack carries over from the old life as real skill: a childhood path at a low tier. */
+  knackPaths: Record<string, { pathId: string; tier: number }>;
   /** Opening beats plus every expanded recurring event, sorted by time. */
   events: Beat[];
   projects: Record<string, Project>;
@@ -645,6 +647,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   if (!starts[defaultStart]) err(`opening: default_start ${defaultStart} is not a start option`);
 
   const knacks: Record<string, string> = {};
+  const knackPaths: Record<string, { pathId: string; tier: number }> = {};
   const knackOptions = arr((((op.creation ?? {}) as Obj).knack as Obj | undefined)?.options);
   for (const k of knackOptions) {
     const kid = String(k.id);
@@ -655,6 +658,13 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
     const achId = `knack:${kid}`;
     knacks[kid] = achId;
+    const sp = k.start_path as Obj | undefined;
+    if (sp !== undefined) {
+      const def = paths[String(sp.pathId)];
+      if (!def || def.inherited || !isInt(sp.tier) || Number(sp.tier) < 1 || Number(sp.tier) > LIMITS.startTier)
+        err(`knack ${kid}: start_path needs a known, non-inherited path and tier 1-${LIMITS.startTier}`);
+      else knackPaths[kid] = { pathId: String(sp.pathId), tier: Number(sp.tier) };
+    }
     achievements.push({ id: achId, name: String(k.label ?? kid), bonus: { pathId: String(b.pathId), pct: Number(b.pct) }, check: () => false });
   }
 
@@ -769,6 +779,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     starts,
     defaultStart,
     knacks,
+    knackPaths,
     projects, portents,
     events,
     raw,
@@ -837,6 +848,8 @@ export interface NewWorldGameOptions {
   pronouns?: string;
   start?: string;
   knack?: string;
+  /** The language the player spoke in their old life; remembered, not a skill of this world. */
+  oldLanguage?: string;
 }
 
 /** The surname the family YAML is written with. A player-chosen family name replaces it everywhere. */
@@ -929,6 +942,20 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     ...(start.needs ? { needs: { ...start.needs } } : {}),
   };
   applyBirthProfile(player,content,start.birth);
+  // The old life carries over as skill, Gifted-style: the knack's path at a low tier, but only if
+  // this body could have started it (its unlock gates pass); otherwise just the step bonus remains.
+  const carried = opts.knack !== undefined ? world.knackPaths[opts.knack] : undefined;
+  const def = carried && content.paths[carried.pathId];
+  if (carried && def && failingGates(player, def.unlockGates, carried.pathId).length === 0) {
+    const have = player.paths[carried.pathId];
+    if (!have || have.tier < carried.tier)
+      player.paths[carried.pathId] = { pathId: carried.pathId, steps: Math.max(have?.steps ?? 0, tierThreshold(def, carried.tier)), tier: carried.tier, status: "active" };
+  }
+  if (opts.oldLanguage !== undefined) {
+    const lang = opts.oldLanguage.trim();
+    if (!/^[\p{L}][\p{L} '’-]{0,29}$/u.test(lang)) throw new Error("Give the language as a word or two, like English.");
+    player.oldLanguage = lang;
+  }
   const schedule: ScheduledEvent[] = world.events
     .filter((e) => e.id !== "first_scene" && compare(e.at, start.clock) > 0)
     .map(({ location: _l, text: _t, cast: _c, ...ev }) => ev);

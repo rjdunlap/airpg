@@ -418,7 +418,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       .map((id) => { const c = card(world, s, id); return c && { ...c, introduced: knows(s, id) }; })
       .filter(Boolean),
     readingTally: readsTally(input.text),
-    player: { name: s.player.name, familyName: s.player.familyName, pronouns: s.player.pronouns ?? "they" },
+    player: { name: s.player.name, familyName: s.player.familyName, pronouns: s.player.pronouns ?? "they", ...(s.player.oldLanguage ? { oldLanguage: s.player.oldLanguage } : {}) },
     condition: needLevels(s.player),
     factionStanding: factionWindow(world, s).map(({ id, standing, attitude }) => ({ id, standing, attitude })),
     news: s.offscreen?.news,

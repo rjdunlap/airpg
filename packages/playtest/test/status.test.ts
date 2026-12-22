@@ -40,3 +40,12 @@ it("writes progress notes from the engine's before and after state", () => {
   expect(notes).toContain(`Body +1 (${s.player.stats.body}/100)`);
   expect(notes.some(n => n.startsWith("Mark earned: "))).toBe(true);
 });
+
+it("lists what carried over from the old life, not as a mark", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert", knack: "numbers", oldLanguage: "English" });
+  const card = statusCard(game, s);
+  expect(card.oldLife).toEqual(["Language: English, fluent (nobody here speaks it)", "Trained in: Numbers (accounts, science, engineering)"]);
+  expect(card.marks.join(" ")).not.toMatch(/Numbers/);
+  expect(card.paths.map(p => p.name)).toContain("Path of Numeracy");
+});

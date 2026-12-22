@@ -433,3 +433,21 @@ describe("romance age gate", () => {
     expect(romanceAllowed(broken, at(1210), "tamsin_reed").ok).toBe(false);
   });
 });
+
+// Robert: like Gifted, the old life should carry over as skills (Numeracy, a language), not stats.
+describe("old-life skills", () => {
+  it("starts the knack's path at a low tier when the body can use it, and remembers the old language", () => {
+    const numbers = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", oldLanguage: "English" });
+    expect(numbers.player.paths.numeracy).toMatchObject({ tier: 1, status: "active" });
+    expect(numbers.player.oldLanguage).toBe("English");
+    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "scholar" }).player.paths.letters!.tier).toBe(2);
+    // Bellcraft opens at five: the maker knack is only a head start, and no stats are given.
+    const maker = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "maker" });
+    expect(maker.player.paths.bellcraft).toBeUndefined();
+    const plain = newGameFromWorld(compiled, { seed: 7, name: "Wren" });
+    expect(numbers.player.stats).toEqual(plain.player.stats);
+    // The cradle start is a newborn: no numeracy yet.
+    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", start: "cradle" }).player.paths.numeracy).toBeUndefined();
+    expect(() => newGameFromWorld(compiled, { seed: 7, name: "Wren", oldLanguage: "<script>" })).toThrow(/like English/);
+  });
+});
