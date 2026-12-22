@@ -119,3 +119,28 @@ export function statusText(c: StatusCard): string {
   list("Marks", c.marks);
   return out.join("\n");
 }
+
+/** Engine-written lines for what changed this turn (paths, attributes, marks, people), so progress
+ *  is shown from the real state and never invented or missed by the narrator. */
+export function progressNotes(before: StatusCard, after: StatusCard): string[] {
+  const notes: string[] = [];
+  const was = new Map(before.paths.map(p => [p.name, p]));
+  for (const p of after.paths) {
+    const old = was.get(p.name);
+    if (!old) notes.push(`New path: ${p.name}`);
+    else if (p.tier > old.tier) notes.push(`${p.name} reached tier ${p.tier}`);
+    else if (p.steps > old.steps) notes.push(`${p.name} +${+(p.steps - old.steps).toFixed(2)} step${p.steps - old.steps === 1 ? "" : "s"} (${+p.steps.toFixed(2)} total)`);
+  }
+  const stats = new Map(before.attributes.map(a => [a.id, a]));
+  for (const a of after.attributes) {
+    const old = stats.get(a.id);
+    if (old && a.value > old.value) notes.push(`${a.label} +${a.value - old.value} (${a.value}/100${a.grade !== old.grade ? `, now ${a.grade}` : ""})`);
+  }
+  for (const m of after.marks.filter(m => !before.marks.includes(m))) notes.push(`Mark earned: ${m}`);
+  const people = new Map(before.people.map(p => [p.name, p.attitude]));
+  for (const p of after.people) {
+    const old = people.get(p.name);
+    if (old && old !== p.attitude) notes.push(`${p.name}: now ${p.attitude}`);
+  }
+  return notes;
+}

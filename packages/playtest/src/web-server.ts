@@ -11,7 +11,7 @@ import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
 import { ideasFor } from "./suggestions.js";
-import { statusCard } from "./status.js";
+import { statusCard, progressNotes } from "./status.js";
 
 export function createGameServer(model: Model, dir: string, token: string) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -91,11 +91,12 @@ export function createGameServer(model: Model, dir: string, token: string) {
         const send = (event: unknown) => { if (!res.writableEnded) res.write(JSON.stringify(event) + "\n"); };
         if (streaming) res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
         try {
+          const sheetBefore = statusCard(game, live.state);
           const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined);
           if (reply.narrationIssues.length) console.error(`[narrator] ${JSON.stringify(input.text.trim().slice(0, 80))}: ${reply.narrationIssues.join(" | ")}`);
           const now = live.state;
           const ideas = ideasFor(reply.ideas, reply.suggestions, game, now);
-          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
+          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, progress: progressNotes(sheetBefore, statusCard(game, now)), view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
           if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
         } catch (error) {
           if (!streaming) throw error;

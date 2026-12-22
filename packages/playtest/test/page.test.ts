@@ -61,3 +61,9 @@ it("hides the waiting indicator once the story starts streaming in", () => {
   const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
   expect(page).toContain("pending.insertBefore(draft,thinking);thinking.hidden=true}");
 });
+
+it("shows the engine's progress notes under the story", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("reply.status,reply.progress)");
+  expect(page).toContain("const p=element('div','','progress')");
+});
