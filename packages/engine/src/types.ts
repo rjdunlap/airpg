@@ -53,6 +53,8 @@ export interface DrillDef {
   designTier: number;
   /** Stat that drives the quality roll. */
   stat: StatId;
+  /** What it wears out, when the stat alone would guess wrong (see drillStrain). */
+  strain?: import("./needs.js").Strain;
 }
 
 export interface PathDef {
@@ -90,7 +92,7 @@ export type Pronouns = (typeof PRONOUNS)[number];
 export interface Character {
   id: string;
   name: string;
-  /** Hunger and fatigue (player only; absent on older saves, which start fed and rested). */
+  /** Hunger and exhaustion (player only; absent on older saves, which start fed and rested). */
   needs?: import("./needs.js").Needs;
   /** How the narrator refers to the player (player only). */
   pronouns?: Pronouns;
@@ -116,8 +118,9 @@ export interface Character {
   achievements: string[];
   examsPassed: string[];
   mentorApprovals: string[]; // "npcId:pathId"
-  effort: number; // daily training budget
   injuredSlots: number; // future slots in which training is refused
+  /** What the latest injury hurt. Only meaningful while injuredSlots is above zero. */
+  injury?: import("./needs.js").Strain;
   ritualRecoveryUntil?: number; // absolute expiry for offscreen ritual recovery
   /** Clock year of birth (may be <= 0). Unset only for adult demo characters. */
   bornYear?: number;

@@ -1,3 +1,4 @@
+import { spent } from "./needs.js";
 import type { Content } from "./content.js";
 import type { Character, GameState, PathDef } from "./types.js";
 import { wallet, earnedTier, type EconomyDef } from "./economy.js";
@@ -66,13 +67,12 @@ export function recipeKnown(c: Character, r: RitualDef, content: Content): boole
 export function brew(s: GameState, content: Content, id: string, emit: Emit): boolean {
   const recipe = content.rituals?.find((r) => r.id === id);
   const c = s.player;
-  if (!recipe || !recipeKnown(c, recipe, content) || c.injuredSlots || c.effort < 1) return false;
+  if (!recipe || !recipeKnown(c, recipe, content) || c.injuredSlots || spent(c, ["mental"])) return false;
   if (Object.entries(recipe.ingredients).some(([item, count]) => (c.economy?.items[item] ?? 0) < count)) return false;
   const e = wallet(c);
   for (const [item, count] of Object.entries(recipe.ingredients)) e.items[item]! -= count;
   const potion = elixirId(id);
   e.items[potion] = (e.items[potion] ?? 0) + 1;
-  c.effort--;
   emit("elixir_brewed", { recipeId: id, itemId: potion });
   return true;
 }
@@ -88,7 +88,7 @@ export function ritualTarget(
     !recipeKnown(c, recipe, content) ||
     s.clock.slot !== 2 ||
     c.injuredSlots ||
-    c.effort < 1 ||
+    spent(c, ["aether"]) ||
     (c.economy?.items[elixirId(recipe.id)] ?? 0) < 1
   )
     return;
@@ -122,7 +122,6 @@ export function performRitual(
   const c = s.player;
   // Called only after eligibility checks, with the engine's own roll.
   wallet(c).items[elixirId(recipe.id)]!--;
-  c.effort--;
   const total = roll + Math.floor(c.stats.spirit / 10);
   const passed = total >= recipe.dc;
   emit("ritual_resolved", { recipeId: recipe.id, roll, total, dc: recipe.dc, passed });

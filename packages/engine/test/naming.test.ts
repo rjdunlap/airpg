@@ -4,7 +4,7 @@ import { loadWorld } from "../src/load.js";
 import { formatWorldDate, knows, newGameFromWorld, parsePlayerName, personalizeWorld, resolve, romanceAllowed } from "../src/index.js";
 
 // The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
-const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, physical: 0, mental: 0 }; return s; };
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 
@@ -120,12 +120,12 @@ describe("timed training", () => {
     expect(formatWorldDate(game.world, two.clock)).toMatch(/morning 8:00 AM/);
     expect(untimed.clock.slot).toBe(1); // without a stated time a session still fills the slot
     expect(two.player.paths.footing!.steps).toBe(untimed.player.paths.footing!.steps);
-    expect(two.player.effort).toBe(untimed.player.effort);
+    expect(two.player.needs!.physical).toBe(16 + 5); // the same load, plus two hours awake
   });
 
-  it("charges an effort per started two hours and clamps the length", () => {
+  it("tires in proportion to the time and clamps the length", () => {
     const four = resolve(fresh(), { ...drill, minutes: 240 }, game.content).state;
-    expect(fresh().player.effort - four.player.effort).toBe(2);
+    expect(four.player.needs!.physical).toBe(32 + 10);
     expect(formatWorldDate(game.world, four.clock)).toMatch(/10:00 AM/);
     const huge = resolve(fresh(), { ...drill, minutes: 6000 }, game.content).state;
     expect(huge.clock).toEqual(four.clock);
@@ -133,15 +133,15 @@ describe("timed training", () => {
     expect(formatWorldDate(game.world, tiny.clock)).toMatch(/6:30 AM/);
   });
 
-  it("can't beat the daily effort limit with many short sessions", () => {
+  it("can't get more from a day with many short sessions", () => {
     let s = fresh();
     const start = s.player.paths.footing!.steps;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 16; i++) {
       const r = resolve(s, { ...drill, minutes: 30 }, game.content);
       if (r.refusal) break;
       s = r.state;
     }
-    expect(s.player.effort).toBe(0);
+    expect(s.player.needs!.physical).toBeGreaterThanOrEqual(70);
     const long = resolve(fresh(), { ...drill, minutes: 240 }, game.content).state;
     let full = long;
     full = resolve(full, { ...drill, minutes: 240 }, game.content).state;

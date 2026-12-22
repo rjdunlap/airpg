@@ -20,7 +20,7 @@ import {
 } from "../src/index.js";
 
 // The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
-const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, physical: 0, mental: 0 }; return s; };
 
 const WORLD_DIR = fileURLToPath(new URL("../../../content/world", import.meta.url));
 const compiled = loadWorld(WORLD_DIR);
@@ -58,7 +58,7 @@ function restUntilYear(s: GameState, year: number): GameState {
 describe("world bible", () => {
   it("compiles with every reference and number checked", () => {
     expect(compileWorld(raw()).errors).toEqual([]);
-    expect(content.id).toBe("bellreach@11");
+    expect(content.id).toBe("bellreach@12");
   });
 
   it("catches broken references", () => {
@@ -110,7 +110,7 @@ describe("world bible", () => {
 describe("ruleset binding", () => {
   it("throws if a world save is resolved without its ruleset, instead of using demo rules", () => {
     const s = start();
-    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@11/);
+    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@12/);
     expect(go(s, { kind: "unlock_path", pathId: "blade" }).refusal).toMatch(/not open to you/);
   });
 

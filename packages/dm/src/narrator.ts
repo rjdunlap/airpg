@@ -18,6 +18,7 @@ const SECTIONS: [string, string[]][] = [
     "They remember a past life but arrived knowing nothing of this world. Show or explain any custom, place or object particular to it in a sentence, through what they see or what someone says.",
     "They have an adult's mind and follow everything people say. Never turn an ordinary word into a lesson.",
     "Mention hunger or tiredness only when it matters, as something felt (a rumbling stomach, heavy eyelids), never as a list or a number.",
+    "condition gives physical, mental and, for those who use it, aether exhaustion. When one reads Exhausted, make it plain in the scene that going on could hurt them, then leave the choice to the player. An overexertion event means they pushed on past that point. An injury event is what it cost: physical is a strain or a fall, mental is a blinding headache and a mind that won't hold a thought, aether is burned channels. If there is no injury event, they were not hurt.",
     "If old_life_misses is given, one ordinary smell, sound or sight in this turn may recall it, in one sentence. Don't name the memory, explain it or bring the thing itself into this world.",
     "If the player reads their Tally (the text in their head; readingTally is true), it always works: say in one or two sentences that the lines appear and are clear, and stop there. The sheet itself is shown with your text, so don't describe its contents or have the lines fade.",
   ]],

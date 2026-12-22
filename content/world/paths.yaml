@@ -198,8 +198,8 @@ paths:
     unlockGates: [{ kind: age, min: 9 }, { kind: path, pathId: footing, minTier: 3 }, { kind: stat, stat: body, min: 12 }]
     drills:
       - { id: target, name: "Draw a practice bow and shoot a straw target", baseSteps: 5, designTier: 0, stat: body }
-      - { id: varied_range, name: "Shoot at changing distances", baseSteps: 7, designTier: 3, stat: mind }
-      - { id: moving_target, name: "Read moving targets and variable wind", baseSteps: 10, designTier: 6, stat: mind }
+      - { id: varied_range, name: "Shoot at changing distances", baseSteps: 7, designTier: 3, stat: mind, strain: physical }
+      - { id: moving_target, name: "Read moving targets and variable wind", baseSteps: 10, designTier: 6, stat: mind, strain: physical }
       - { id: field_course, name: "Complete the changing field course", baseSteps: 13, designTier: 9, stat: body }
     tierGates:
       7: [{ kind: age, min: 12 }]
@@ -213,7 +213,7 @@ paths:
     unlockGates: [{ kind: age, min: 9 }, { kind: path, pathId: footing, minTier: 3 }]
     drills:
       - { id: stance, name: "Practise the grip and thrust with a wooden spear", baseSteps: 5, designTier: 0, stat: body }
-      - { id: distance, name: "Control distance against a moving partner", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: distance, name: "Control distance against a moving partner", baseSteps: 7, designTier: 3, stat: mind, strain: physical }
       - { id: formations, name: "Adapt a spear formation to uneven ground", baseSteps: 10, designTier: 6, stat: body }
       - { id: pressure, name: "Defend under coordinated pressure", baseSteps: 13, designTier: 9, stat: body }
     tierGates:
@@ -228,9 +228,9 @@ paths:
     unlockGates: [{ kind: age, min: 10 }, { kind: path, pathId: footing, minTier: 3 }]
     drills:
       - { id: grip, name: "Practise safe handling with a blunted knife", baseSteps: 5, designTier: 0, stat: body }
-      - { id: angles, name: "Practise feints and retreating angles", baseSteps: 7, designTier: 3, stat: mind }
+      - { id: angles, name: "Practise feints and retreating angles", baseSteps: 7, designTier: 3, stat: mind, strain: physical }
       - { id: counters, name: "Read and counter a partner's measured attack", baseSteps: 10, designTier: 6, stat: body }
-      - { id: pressure, name: "Adapt to unfamiliar close-range patterns", baseSteps: 13, designTier: 9, stat: mind }
+      - { id: pressure, name: "Adapt to unfamiliar close-range patterns", baseSteps: 13, designTier: 9, stat: mind, strain: physical }
     tierGates:
       7: [{ kind: age, min: 12 }]
 
@@ -262,7 +262,7 @@ paths:
       - { kind: path, pathId: blade, minTier: 5 }
     drills:
       - { id: escort, name: "Shield a partner on the causeway course", baseSteps: 6, designTier: 0, stat: body }
-      - { id: rally, name: "Re-form a broken shield line", baseSteps: 12, designTier: 3, stat: presence }
+      - { id: rally, name: "Re-form a broken shield line", baseSteps: 12, designTier: 3, stat: presence, strain: physical }
     tierGates:
       3: [{ kind: achievement, id: iron_routine }]
       4: [{ kind: exam, id: blade_midterm }]
@@ -307,8 +307,8 @@ paths:
     tierStats: { spirit: 1 }
     unlockGates: [{ kind: path, pathId: circles, minTier: 5 }, { kind: stat, stat: spirit, min: 25 }]
     drills:
-      - { id: warding, name: Ward weaving, baseSteps: 6, designTier: 0, stat: spirit }
-      - { id: interlock, name: "Interlock two failing boundary wards", baseSteps: 12, designTier: 3, stat: spirit }
+      - { id: warding, name: Ward weaving, baseSteps: 6, designTier: 0, stat: spirit, strain: aether }
+      - { id: interlock, name: "Interlock two failing boundary wards", baseSteps: 12, designTier: 3, stat: spirit, strain: aether }
     tierGates:
       3: [{ kind: mentor, npcId: sister_ilse }]
 

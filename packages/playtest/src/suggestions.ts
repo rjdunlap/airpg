@@ -1,4 +1,4 @@
-import { attendLabel, choiceLabel, encounterView, everydayPath, knows, needLevels, skillName, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
+import { attendLabel, choiceLabel, encounterView, everydayPath, knows, needLevels, worstExhaustion, skillName, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
 
 const words = (id: string) => id.replace(/^class_/, "").replaceAll("_", " ");
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -57,12 +57,13 @@ export function ideasFor(narrated: string[], intents: Intent[], game: CompiledWo
 
 /** How the body feels comes from the engine, so these ideas never depend on the narrator. */
 export function needIdeas(state: GameState): string[] {
-  const { hunger, fatigue } = needLevels(state.player);
+  const { hunger } = needLevels(state.player);
+  const tired = worstExhaustion(state.player);
   const ideas: string[] = [];
   if (hunger === "Hungry" || hunger === "Starving") ideas.push("Find something to eat");
-  if (fatigue === "Exhausted") ideas.push("Go to sleep");
-  else if (fatigue === "Tired") ideas.push("Lie down for a nap");
-  if (state.player.injuredSlots > 0 && fatigue !== "Exhausted") ideas.push("Rest and let it heal");
+  if (tired === "Exhausted") ideas.push("Go to sleep");
+  else if (tired === "Tired") ideas.push("Lie down for a nap");
+  if (state.player.injuredSlots > 0 && tired !== "Exhausted") ideas.push("Rest and let it heal");
   return ideas;
 }
 

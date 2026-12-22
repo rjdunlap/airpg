@@ -15,13 +15,11 @@ import { socializeOffscreen } from "./npcBonds.js";
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
 import { tickRelationships, visit, VISITS, type Visit } from "./relationships.js";
-import { eat, exert, nap, NEEDS, passAwake, PORTIONS, restSlot, sleepMinutes, sleepNight, trainingCondition, type Portion } from "./needs.js";
+import { drillStrain, eat, exert, exhausted, nap, NEEDS, overexertionRisk, passAwake, PORTIONS, restSlot, sleepMinutes, sleepNight, spent, SPENT_REASON, trainingCondition, type Portion, type Strain } from "./needs.js";
 import { LONGEST_TERM_WEEKS, actionMinutes, trainingSession, MINUTE_VISITS, advance, compare, minutesLeftInSlot, toSlotIndex } from "./calendar.js";
 import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
   checkGates,
-  DAILY_EFFORT,
-  dailyEffort,
   HARD_INJURY_CHANCE,
   INJURY_SLOTS,
   MAX_ACTIVE_PATHS,
@@ -70,7 +68,6 @@ export function newGame(seed: number, name = "Student"): GameState {
     achievements: [],
     examsPassed: [],
     mentorApprovals: [],
-    effort: DAILY_EFFORT,
     injuredSlots: 0,
     flags: [],
   };
@@ -322,10 +319,7 @@ class Turn {
       // Mornings follow a night's sleep; every slot begins with a meal at home or the refectory.
       if (newDays > 0 && this.player.needs) sleepNight(this.player);
       if (this.player.needs) eat(this.player);
-      if (newDays > 0) {
-        this.s.drillsToday = {};
-        this.player.effort = dailyEffort(this.player);
-      }
+      if (newDays > 0) this.s.drillsToday = {};
       if (newDays && clock.term === 2 && clock.week === 1 && clock.day === 0)
         finishRepairs(this.s, this.emit.bind(this));
       if (clock.year !== year) this.newYear();
@@ -403,7 +397,7 @@ class Turn {
         // An inheritor may spend this weekly evening on the next known family rite.
         const rite=content.rituals?.find(r=>r.kind==="lineage" && r.target && c.paths[r.target]?.status==="active" &&
           c.paths[r.target]!.tier===r.from && recipeKnown(c,r,content));
-        if(rite && c.effort>0 && !c.injuredSlots){
+        if(rite && !c.injuredSlots){
           const target=ritualTarget(local.s,content,rite);
           if(target){
             if(!performRitual(local.s,content,rite,target,local.roll(20),local.emit.bind(local))){
@@ -441,7 +435,6 @@ class Turn {
         // NPCs prefer a calling supported by their first-listed specialty.
         const preferred = plan.map(id => offers.find(def => def.qualifyingPaths.some(g => g.pathId === id))).find(Boolean);
         if (preferred) chooseClass(c, content, clock, preferred.id, local.emit.bind(local));
-        c.effort = dailyEffort(c);
         const next = lesson(c,plan,content,clock);
         if (next) {
           if (!c.paths[next.path.id]) local.unlock(next.path);
@@ -653,7 +646,7 @@ class Turn {
 
   /**
    * One training session. Known-state problems (no such path, drill not yet within reach,
-   * held at a threshold, dormant) cost no time. In-world failures (no effort, injured) do.
+   * held at a threshold, dormant) cost no time. In-world failures (injured) do.
    */
   train(pathId: string, drillId: string, hard: boolean, incidental = false, aid?: Creation, minutes?: number): TrainRefusal | "discovered" | undefined {
     // A timed session (the player said how long) uses minutes; otherwise it fills the slot.
@@ -689,11 +682,14 @@ class Turn {
       // when the drill is outgrown and the next tier requires that Mark.
       if (outgrown && !hybrid && !hard && this.content.achievements.some(a =>
           a.practiceDrill === practiceKey(pathId, drillId) && !this.player.achievements.includes(a.id))) {
-        if (this.player.injuredSlots || this.player.effort < 1) return { reason: "Rest before practising.", costsTime: true };
-        this.player.effort--;
+        const kinds = [drillStrain(drill)];
+        const blocked = this.unfit(kinds, "Rest before practising.");
+        if (blocked) return blocked;
+        const hurt = this.toil(kinds);
         this.recordPractice(pathId, drillId);
         this.emit("training", { pathId, drillId, steps: 0, slot: DAY_SLOTS[this.s.clock.slot], discipline: true });
         this.spendSlots(1);
+        if (hurt) this.injure(hurt);
         return;
       }
       if (progress && this.isHeld(path, progress)) {
@@ -709,11 +705,9 @@ class Turn {
       return;
     }
     if (this.player.injuredSlots > 0) return { reason: "You are injured and need to recover first.", costsTime: true };
-    const condition = this.player.id === "player" ? trainingCondition(this.player) : { penalty: 0 };
+    const kinds = [...new Set(ready.map((r) => drillStrain(r.drill)))];
+    const condition = this.player.id === "player" ? trainingCondition(this.player, kinds) : { penalty: 0 };
     if (condition.refusal) return { reason: condition.refusal, costsTime: false };
-    const cost = (hard ? 2 : 1) * (timed?.effort ?? 1);
-    if (this.player.effort < cost)
-      return { reason: timed && this.player.effort >= (hard ? 2 : 1) ? "You don't have the energy left to train that long today. Try a shorter session." : "You are out of effort for today. You can train again tomorrow.", costsTime: !timed };
 
     if (!hybrid && !this.player.paths[pathId] && this.unlock(ready[0]!.path) === "dormant") {
       // Discovery occupies the activity slot. Only slotted practice earns steps or rolls.
@@ -743,8 +737,10 @@ class Turn {
       else delete progress.work;
       return { path, drill, key, repeats, steps, quality: earned.quality, tierBefore: tier };
     });
-    this.player.effort -= cost;
-    if (this.player.id === "player") exert(this.player, cost);
+    // The risk comes from how worn out they were going in; hard sessions tire twice as fast.
+    const load = (hard ? 2 : 1) * (timed?.scale ?? 1);
+    const overexerting = this.player.id === "player" ? overexertionRisk(this.player, kinds, load) : 0;
+    if (this.player.id === "player") exert(this.player, kinds, load);
     for (const { path, drill, key, repeats, steps, quality, tierBefore } of awards) {
       this.s.drillsToday[key] = repeats + 1;
       if (hybrid && steps === 0) continue;
@@ -755,16 +751,66 @@ class Turn {
       if (steps > 0 && tierBefore - drill.designTier < 3)
         progressClass(this.player, this.content, this.s.clock, path.id, this.emit.bind(this));
     }
-    const injured = hard && this.chance(HARD_INJURY_CHANCE) && !absorbInjury(this.player,this.s.clock,this.emit.bind(this));
+    const hurt = this.risk(kinds, (hard ? HARD_INJURY_CHANCE : 0) + overexerting, overexerting > 0);
     if (timed) {
       this.emit("training_time", { minutes: timed.minutes });
       this.spendMinutes(timed.minutes);
     } else this.spendSlots(1);
-    if (injured) {
-      this.player.injuredSlots = INJURY_SLOTS; // set after the session's own slot, so exactly 3 future slots
-      this.emit("injury", { pathId, slots: INJURY_SLOTS });
-    }
+    if (hurt) this.injure(hurt, pathId); // after the session's own slot, so exactly 3 future slots
     return undefined;
+  }
+
+  /** What a drill, or both halves of a hybrid, would wear out. */
+  strains(pathId: string, drillId: string): Strain[] {
+    const parts = this.content.hybrids?.find((h) => h.id === drillId && h.parts[0]?.pathId === pathId)?.parts ?? [{ pathId, drillId }];
+    return [...new Set(parts.flatMap((p) => {
+      const drill = own(this.content.paths, p.pathId)?.drills.find((d) => d.id === p.drillId);
+      return drill ? [drillStrain(drill)] : [];
+    }))];
+  }
+
+  /** What ordinary work on a Path wears out: a paid job, a duty or a project. */
+  pathStrain(pathId: string | undefined): Strain[] {
+    const drill = pathId === undefined ? undefined : own(this.content.paths, pathId)?.drills[0];
+    return [drill ? drillStrain(drill) : "physical"];
+  }
+
+  /** Why this work can't be done at all right now. Being Exhausted is a risk, not a refusal. */
+  unfit(kinds: readonly Strain[], whenInjured: string): TrainRefusal | undefined {
+    if (this.player.injuredSlots > 0) return { reason: whenInjured, costsTime: true };
+    const empty = kinds.find((k) => spent(this.player, [k]));
+    return empty && { reason: SPENT_REASON[empty], costsTime: true };
+  }
+
+  /** One session's worth of any work other than training. Returns what gave out, if anything did.
+   *  NPC learners reuse Turn and never tire. */
+  toil(kinds: readonly Strain[]): Strain | undefined {
+    if (this.player.id !== "player") return undefined;
+    const p = overexertionRisk(this.player, kinds);
+    exert(this.player, kinds, 1);
+    return this.risk(kinds, p, p > 0);
+  }
+
+  /** Roll for an injury. A guard spell takes a physical one; it can't shield a tired mind. */
+  risk(kinds: readonly Strain[], p: number, overexerted: boolean): Strain | undefined {
+    if (p <= 0) return undefined;
+    const kind = [...kinds].sort((a, b) => (this.player.needs?.[b] ?? 0) - (this.player.needs?.[a] ?? 0))[0]!;
+    if (overexerted) this.emit("overexertion", { kind });
+    if (!this.chance(p)) return undefined;
+    if (kind === "physical" && absorbInjury(this.player, this.s.clock, this.emit.bind(this))) return undefined;
+    return kind;
+  }
+
+  injure(kind: Strain, pathId?: string) {
+    this.player.injuredSlots = Math.max(this.player.injuredSlots, INJURY_SLOTS);
+    this.player.injury = kind;
+    this.emit("injury", { kind, ...(pathId ? { pathId } : {}), slots: INJURY_SLOTS });
+  }
+
+  /** A slot of rest inside a batch, the same as choosing to rest. */
+  restThrough() {
+    if (this.player.needs) restSlot(this.player);
+    this.spendSlots(1);
   }
 
   /** People in an attended scene or spoken to are introduced: the player can name them from now on. */
@@ -813,11 +859,12 @@ class Turn {
     if (!def) return {reason:"That spell pattern is not available to study.",costsTime:false};
     const progress = this.player.magic?.spells[id];
     if (progress && progress.study >= def.study) return {reason:"You already know this spell.",costsTime:false};
-    if (this.player.effort < 1 || this.player.injuredSlots > 0)
-      return {reason:"Rest before studying a spell.",costsTime:true};
-    this.player.effort--;
+    const blocked = this.unfit(["mental"], "Rest before studying a spell.");
+    if (blocked) return blocked;
+    const hurt = this.toil(["mental"]);
     studySpell(this.player,def,this.emit.bind(this));
     this.spendSlots(1);
+    if (hurt) this.injure(hurt);
   }
 
   castMagic(id: string): TrainRefusal | undefined {
@@ -831,11 +878,12 @@ class Turn {
     const cost=spellCost(c,this.content,def);
     if (magic.remaining < cost || magic.channels < def.flow)
       return {reason:"Your reserve or channels cannot sustain that spell.",costsTime:false};
-    if (c.effort < 1 || (c.injuredSlots > 0 && def.effect !== "mend"))
-      return {reason:"You need enough effort and a steady body to cast.",costsTime:true};
+    if (c.injuredSlots > 0 && def.effect !== "mend")
+      return {reason:"You need to recover before you can cast that.",costsTime:true};
+    if (spent(c, ["aether"])) return {reason:SPENT_REASON.aether,costsTime:true};
     if (!spellUseful(c,def,this.s.clock))
       return {reason:"There is no useful application for this spell right now.",costsTime:false};
-    c.effort--;
+    const hurt = this.toil(["aether"]);
     magic.remaining -= cost;
     const roll = this.roll(20);
     const total = roll + Math.floor(c.stats.mind/10) + Math.floor((c.advanced.channelcraft ?? 0)/10) + Math.floor(progress.familiarity/5);
@@ -843,6 +891,12 @@ class Turn {
     this.emit("spell_cast",{spellId:id,roll,total,dc:def.dc,passed,cost});
     if (passed) applySpell(c,def,this.s.clock,this.emit.bind(this),affinity);
     this.spendSlots(1);
+    if (hurt) this.injure(hurt);
+  }
+
+  dutyStrain(): Strain[] {
+    const id = this.player.classPath?.classId;
+    return this.pathStrain(this.content.classPaths?.find((entry) => entry.id === id)?.qualifyingPaths[0]?.pathId);
   }
 
   classWork(): TrainRefusal | undefined {
@@ -852,12 +906,14 @@ class Turn {
       return { reason: "You have no unfinished Class Path.", costsTime: false };
     if (progress.lastPracticeDay === Math.floor(toSlotIndex(this.s.clock) / 3))
       return { reason: "Your Class Path has already earned its steps today.", costsTime: false };
-    if (this.player.injuredSlots > 0 || this.player.effort < 1)
-      return { reason: "Rest before doing your Class duties.", costsTime: true };
-    this.player.effort--;
+    const kinds = this.dutyStrain();
+    const blocked = this.unfit(kinds, "Rest before doing your Class duties.");
+    if (blocked) return blocked;
+    const hurt = this.toil(kinds);
     this.emit("class_duty", { classId: def.id, duty: def.duty });
     progressClass(this.player, this.content, this.s.clock, undefined, this.emit.bind(this));
     this.spendSlots(1);
+    if (hurt) this.injure(hurt);
   }
 
   /**
@@ -891,13 +947,15 @@ class Turn {
     // Finish on a morning, so play resumes at the start of a day.
     while (!this.s.pending && (used < total || this.s.clock.slot !== 0)) {
       let trained = false;
-      if (this.s.clock.slot < 2 && order.length && used < total && this.player.effort > 0 && !this.player.injuredSlots) {
+      if (this.s.clock.slot < 2 && order.length && used < total && !this.player.injuredSlots) {
         const preferred = ids[order[turn++ % order.length]!]!;
         for (const id of [preferred, ...ids.filter((x) => x !== preferred)]) {
           if (!usable(id)) continue;
           const path = this.content.paths[id]!;
           const known = own(this.player.paths, id);
           const drill = (!known && path.drills.find((d) => d.id === first.get(id) && d.designTier === 0)?.id) || skipDrill(path, known?.tier ?? 0);
+          // A skip never works anyone past exhaustion; it turns to something else or rests.
+          if (drill && exhausted(this.player, this.strains(id, drill))) continue;
           const why = drill ? this.train(id, drill, false) : undefined;
           if (!drill || (why && why !== "discovered")) continue;
           if (!why) sessions[id] = (sessions[id] ?? 0) + 1;
@@ -905,10 +963,7 @@ class Turn {
           break;
         }
       }
-      if (!trained) {
-        this.player.effort = Math.min(dailyEffort(this.player), this.player.effort + 1);
-        this.spendSlots(1);
-      }
+      if (!trained) this.restThrough();
       used++;
     }
     const stopped = ids.filter((id) => manual && !usable(id));
@@ -939,7 +994,8 @@ class Turn {
         break;
       }
       const entry = week[aligned ? this.s.clock.day * 3 + this.s.clock.slot : used % week.length]!;
-      let rest = (this.content.world && !manualTally(this.s)) || entry === "rest" || this.player.effort < 1 || this.player.injuredSlots > 0;
+      let rest = (this.content.world && !manualTally(this.s)) || entry === "rest" || this.player.injuredSlots > 0 ||
+        exhausted(this.player, entry === "class_work" ? this.dutyStrain() : this.strains(entry.pathId, entry.drillId));
       if (!rest && entry !== "rest") {
         const why = entry === "class_work" ? this.classWork() : this.train(entry.pathId, entry.drillId, false);
         if (!why) {
@@ -954,8 +1010,7 @@ class Turn {
         }
       }
       if (rest) {
-        this.player.effort = Math.min(dailyEffort(this.player), this.player.effort + 1);
-        this.spendSlots(1);
+        this.restThrough();
         rested++;
       }
       used++;
@@ -1020,7 +1075,11 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     if (pending) {
       const used = s.projectActions ??= {};
       used[pending.id] = (used[pending.id] ?? 0) + 1;
-    } else t.spendSlots(1, intent.npcId);
+    } else {
+      const hurt = t.toil(t.pathStrain(intent.pathId));
+      t.spendSlots(1, intent.npcId);
+      if (hurt) t.injure(hurt);
+    }
     return { state: s, events: t.events };
   }
   if (intent.kind === "attempt") {
@@ -1035,29 +1094,39 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     return t.refuse("The Tally is still hidden. Childhood practice happens on its own.", false);
 
   switch (intent.kind) {
-    case "brew_elixir":
+    case "brew_elixir": {
       if(!brew(s,content,intent.recipeId,t.emit.bind(t)))return t.refuse("This preparation is unavailable or ingredients are missing.",false);
+      const hurt = t.toil(["mental"]);
       t.spendSlots(1);
+      if (hurt) t.injure(hurt);
       return {state:s,events:t.events};
+    }
     case "perform_ritual": {
       const recipe=content.rituals?.find(r=>r.id===intent.recipeId);
       const target=recipe&&ritualTarget(s,content,recipe,intent.affinityId);
       if(!recipe||!target)return t.refuse("The ritual cannot proceed under these conditions.",false);
       const passed=performRitual(s,content,recipe,target,t.roll(20),t.emit.bind(t));
+      const hurt = t.toil(["aether"]);
       t.spendSlots(1);
+      if (hurt) t.injure(hurt);
       if(!passed){
         c.injuredSlots=Math.max(c.injuredSlots,3);
+        c.injury="aether";
         t.emit("ritual_injury",{slots:3});
       }
       return {state:s,events:t.events};
     }
 
     case "work":
-    case "merit_service":
+    case "merit_service": {
       if(!content.economy || !doTask(s,content.economy,intent.taskId,intent.kind==="merit_service",t.emit.bind(t)))
         return t.refuse("That task is unavailable.",false);
+      const task = [...content.economy.jobs, ...content.economy.services].find((d) => d.id === intent.taskId);
+      const hurt = t.toil(t.pathStrain(task?.pathId));
       t.spendSlots(1);
+      if (hurt) t.injure(hurt);
       return {state:s,events:t.events};
+    }
     case "buy":
       if(!content.economy || !buyGood(s,content.economy,intent.itemId,t.emit.bind(t)))
         return t.refuse("That purchase is unavailable or you cannot afford it.",false);
@@ -1107,8 +1176,8 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
           stopReason = `interrupted by ${blocker.name}`;
           break;
         }
-        if (c.effort < 1 || c.injuredSlots > 0) {
-          t.spendSlots(1); // rest through the slot
+        if (c.injuredSlots > 0 || exhausted(c, t.strains(intent.pathId, intent.drillId))) {
+          t.restThrough();
           done++;
           continue;
         }
@@ -1156,7 +1225,11 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
         t.addSteps(letters, 1, "conversation");
       }
       if (Object.hasOwn(MINUTE_VISITS, intent.action)) t.spendMinutes(actionMinutes(intent), intent.npcId);
-      else t.spendSlots(1, intent.npcId);
+      else {
+        const hurt = intent.action === "help" ? t.toil(["physical"]) : undefined;
+        t.spendSlots(1, intent.npcId);
+        if (hurt) t.injure(hurt);
+      }
       return { state: s, events: t.events };
     }
     case "attend":
@@ -1177,7 +1250,6 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     }
 
     case "rest": {
-      c.effort = Math.min(dailyEffort(c), c.effort + 1);
       if (c.needs) restSlot(c);
       t.emit("rest", {});
       t.spendSlots(1);

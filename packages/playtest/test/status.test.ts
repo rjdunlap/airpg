@@ -42,6 +42,19 @@ it("writes progress notes from the engine's before and after state", () => {
   expect(notes).toContain(`Mark earned: ${game.content.achievements[0]!.name}. ${game.content.achievements[0]!.text}`);
 });
 
+// Robert: no daily training count; show how worn out the player is instead.
+it("shows exhaustion by kind, and what an injury hurt", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  expect(statusCard(game, s).exhaustion.map(e => e.label)).toEqual(["Physical exhaustion", "Mental exhaustion"]);
+  s.player.needs = { hunger: 0, physical: 82, mental: 40, aether: 5 };
+  s.player.injuredSlots = 2;
+  s.player.injury = "mental";
+  const card = statusCard(game, s);
+  expect(card.exhaustion.map(e => e.text)).toEqual(["Exhausted (82/100), pushing on risks injury", "Tired (40/100)", "Rested (5/100)"]);
+  expect(card.health).toMatch(/Burned out/);
+});
+
 it("lists what carried over from the old life, not as a mark", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const s = newGameFromWorld(game, { seed: 7, name: "Robert", knack: "numbers", oldLanguage: "English" });

@@ -68,7 +68,7 @@ it("shares the daily cap between qualifying training and paid career work", () =
   s = go(s, { kind: "rest" }).state;
   const work = go(s, { kind: "class_work", steps: 10000 });
   expect(work.state.player.classPath).toMatchObject({ steps: 16, tier: 1 });
-  expect(work.state.player.effort).toBe(s.player.effort - 1);
+  expect(work.state.player.needs!.physical).toBeGreaterThan(s.player.needs!.physical);
   expect(work.state.rngCalls).toBe(s.rngCalls);
   const manual = go(go(work.state, { kind: "rest" }).state, { kind: "rest" }).state;
   let next = manual;

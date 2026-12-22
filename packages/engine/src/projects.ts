@@ -1,4 +1,5 @@
 // Names describe player intent only. Effects, identities and costs come from the resolver.
+import { spent } from "./needs.js";
 import { modify, reachable, type Emit } from "./relationships.js";
 import type { GameState, Intent } from "./types.js";
 import type { World } from "./world.js";
@@ -63,7 +64,7 @@ export function makeProject(s: GameState, world: World, intent: Extract<Intent, 
     return "Choose an active Path you have trained to at least tier I.";
   const aid = workFor(s, workId);
   if (workId && !aid) return "That preparation is unavailable.";
-  if (s.player.injuredSlots || (!s.pending && s.player.effort < 1)) return "Rest before starting a project.";
+  if (s.player.injuredSlots || (!s.pending && spent(s.player))) return "Rest before starting a project.";
   if (purpose === "opening") {
     if (!s.pending || openingAt(s, s.pending)) return "Only one opening can extend a live field encounter.";
   } else if (purpose === "service") {
@@ -73,7 +74,6 @@ export function makeProject(s: GameState, world: World, intent: Extract<Intent, 
     if (s.creations?.some(w => w.npcId === npcId)) return "You already have a standing project with them.";
   } else if (!aid && portable(s).length >= 4) return "Use one of your four preparations first.";
   const check = skillTest(s, pathId, roll, aid);
-  if (!s.pending) s.player.effort--;
   const id = "work_" + s.revision;
   const creation: Creation = { id, title, pathId, purpose, ...(npcId ? { npcId } : {}), ...(s.pending ? {origin: s.pending} : {}) };
   if (check.passed) {

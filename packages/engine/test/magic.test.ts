@@ -123,7 +123,12 @@ it("offers only earned attributes, uses two slots, and prices allocation", () =>
   c = go(c, { kind: "allocate", target: "channelcraft", amount: 10 }).state;
   expect(c.player.advanced.channelcraft).toBe(20);
   expect(c.player.unallocated).toBe(90);
-  expect(go(c, { kind: "routine", week: ["rest"], weeks: 1 }).state.player.effort).toBe(5);
+  // Endurance makes the same work less tiring.
+  const walk = { kind: "train", pathId: "wards", drillId: "warding", minutes: 120 };
+  tier(c, "wards", 0);
+  const weaker = structuredClone(c);
+  delete weaker.player.advanced.endurance;
+  expect(go(c, walk).state.player.needs!.aether).toBeLessThan(go(weaker, walk).state.player.needs!.aether!);
 });
 
 it("Spellwright completion rewards upgrade reserve and channels once, and Adept adds an attribute slot", () => {

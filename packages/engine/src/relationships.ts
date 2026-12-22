@@ -1,3 +1,4 @@
+import { spent } from "./needs.js";
 import { toSlotIndex, WEEKS_PER_YEAR } from "./calendar.js";
 import { validateProposals } from "./proposals.js";
 import type { GameState } from "./types.js";
@@ -201,7 +202,7 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
   const need = currentNeed(s, npc);
   if (action === "help" && (!need || !old || STAGES.indexOf(old.stage) < 1))
     return "There is no open request you can help with.";
-  if (action === "help" && (s.player.effort < 1 || s.player.injuredSlots || old?.promise))
+  if (action === "help" && (spent(s.player) || s.player.injuredSlots || old?.promise))
     return "You need a free, healthy shift to help.";
   if (action === "maintain" && (!old || old.promise)) return "No available bond to maintain.";
   const b = bond(s, id, now);
@@ -217,7 +218,6 @@ export function visit(s: GameState, w: World, id: string, action: Visit, proposa
     emit("rel.promise_kept", { npcId: id });
     modify(s, id, "Returned as promised", { familiarity: 8, trust: 8, affection: 6, respect: 4 }, emit);
   } else if (action === "help" && need) {
-    s.player.effort--;
     b.deeds.push(need.id);
     modify(s, id, "Helped with " + need.id, { familiarity: 8, trust: 8, affection: 8, respect: 8 }, emit);
   } else {

@@ -82,7 +82,7 @@ it("moves an old save over, keeping every elapsed time", () => {
   const then = toSlotIndex(s.clock);
   expect(old).toEqual(before); // the stored save is untouched
   expect(s.clock).toEqual(old.clock);
-  expect(s.ruleset).toBe("bellreach@11");
+  expect(s.ruleset).toBe("bellreach@12");
   expect(Math.floor(then / 3) - s.practice.footing!.lastDay).toBe(2);
   const b = s.bonds.tamsin_reed!;
   expect(then - b.lastContact).toBe(40);
