@@ -93,6 +93,7 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     marks: p.achievements.filter(id => !id.startsWith("knack:")).map(id => { const mark = content.achievements.find(a => a.id === id); return { name: mark?.name ?? label(id), ...(mark?.text ? { text: mark.text } : {}) }; }),
     oldLife: [
       ...(p.oldLanguage ? [`Language: ${p.oldLanguage}, fluent (nobody here speaks it)`] : []),
+      ...(p.misses ? [`You miss: ${p.misses}`] : []),
       ...p.achievements.filter(id => id.startsWith("knack:")).map(id => `Good at: ${(content.achievements.find(a => a.id === id)?.name ?? label(id.slice(6))).replace(/^([^:]+): (.+)$/, "$1 ($2)")}`),
     ],
   };
