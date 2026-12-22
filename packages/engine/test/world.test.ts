@@ -27,7 +27,7 @@ const WORLD_DIR = fileURLToPath(new URL("../../../content/world", import.meta.ur
 const compiled = loadWorld(WORLD_DIR);
 const { world, content } = compiled;
 const go = (s: GameState, i: Intent | unknown) => resolve(s, i, content);
-const start = (opts: { knack?: string; start?: string } = {}) => rested(newGameFromWorld(compiled, { seed: 7, name: "Wren", ...opts }));
+const start = (opts: { start?: string } = {}) => rested(newGameFromWorld(compiled, { seed: 7, name: "Wren", ...opts }));
 const raw = (): RawWorld => readWorldDir(WORLD_DIR);
 const errorsOf = (mutate: (r: RawWorld) => void) => {
   const r = raw();
@@ -59,7 +59,7 @@ function restUntilYear(s: GameState, year: number): GameState {
 describe("world bible", () => {
   it("compiles with every reference and number checked", () => {
     expect(compileWorld(raw()).errors).toEqual([]);
-    expect(content.id).toBe("bellreach@13");
+    expect(content.id).toBe("bellreach@14");
   });
 
   it("catches broken references", () => {
@@ -111,7 +111,7 @@ describe("world bible", () => {
 describe("ruleset binding", () => {
   it("throws if a world save is resolved without its ruleset, instead of using demo rules", () => {
     const s = start();
-    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@13/);
+    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@14/);
     expect(go(s, { kind: "unlock_path", pathId: "blade" }).refusal).toMatch(/not open to you/);
   });
 
@@ -146,11 +146,11 @@ describe("intent boundary", () => {
 
 describe("the awakening opening", () => {
   it("starts a four-year-old on Ringing Day 1188", () => {
-    const s = start({ knack: "scholar" });
+    const s = start();
     expect(s.player.age).toBe(4);
     expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 4 · Firstbell morning 6:00 AM, Week 1 of Seedtide, 1188 AR");
-    expect(s.player.paths).toEqual({}); // Walking and Speech are found by doing them
-    expect(s.player.achievements).toEqual(["knack:scholar"]);
+    expect(Object.keys(s.player.paths)).toEqual(world.earthKnowledge.map((k) => k.pathId)); // Walking and Speech are found by doing them
+    expect(s.player.achievements).toEqual([]);
     expect(s.player.flags).toContain("memories_clear");
   });
 
@@ -438,26 +438,54 @@ describe("romance age gate", () => {
   });
 });
 
-// Robert: like Gifted, the old life should carry over as skills (Numeracy, a language), not stats.
-describe("old-life skills", () => {
-  it("starts the knack's path at a low tier when the body can use it, and remembers the old language", () => {
-    const numbers = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", oldLanguage: "English" });
-    expect(numbers.player.paths.numeracy).toMatchObject({ tier: 10, status: "dormant" }); // a finished Basic path holds no slot
-    expect(numbers.player.oldLanguage).toBe("English");
-    // Robert: Earth knowledge only. This world's language and this body are learned from nothing.
-    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "scholar" }).player.paths).toEqual({});
-    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "athlete" }).player.paths).toEqual({});
-    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "stillness" }).player.paths.breath!.tier).toBe(2);
-    // Bellcraft opens at five: the maker knack is only a head start, and no stats are given.
-    const maker = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "maker" });
-    expect(maker.player.paths.bellcraft).toBeUndefined();
-    const plain = newGameFromWorld(compiled, { seed: 7, name: "Wren" });
-    expect(numbers.player.stats).toEqual(plain.player.stats);
-    // Further practice on a finished path can't overflow it or pay stats twice.
-    const practised = resolve(numbers, { kind: "train", pathId: "numeracy", drillId: "practice", minutes: 60 }, compiled.content).state;
-    expect(practised.player.paths.numeracy!.tier).toBe(10);
-    // The cradle start is a newborn: no numeracy yet.
-    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", start: "cradle" }).player.paths.numeracy).toBeUndefined();
-    expect(() => newGameFromWorld(compiled, { seed: 7, name: "Wren", oldLanguage: "<script>" })).toThrow(/like English/);
+// Robert: no setup question. Everyone starts with the same common Earth knowledge.
+describe("what the player remembers from Earth", () => {
+  const fresh = (start?: string) => newGameFromWorld(compiled, { seed: 7, name: "Wren", ...(start ? { start } : {}) });
+  const earth = { numeracy: 10, anatomy: 3, biology: 3, chemistry: 3, physics: 3 };
+  const tiers = (s: GameState) => Object.fromEntries(Object.values(s.player.paths).map((p) => [p.pathId, p.tier]));
+
+  it("gives everyone the same subjects, dormant, with no stats or bonuses", () => {
+    const s = fresh();
+    expect(tiers(s)).toEqual(earth);
+    expect(Object.values(s.player.paths).every((p) => p.status === "dormant")).toBe(true);
+    expect(s.player.stats).toEqual(world.starts.awakening!.stats);
+    expect(s.player.achievements).toEqual([]);
+    expect(newGameFromWorld(compiled, { seed: 7, oldLanguage: "English" }).player.oldLanguage).toBe("English");
+    expect(() => newGameFromWorld(compiled, { seed: 7, oldLanguage: "<script>" })).toThrow(/like English/);
+  });
+
+  it("holds the unfinished subjects at tier 3 until the child is seven", () => {
+    let s = resolve(fresh(), { kind: "reactivate_path", pathId: "anatomy" }, compiled.content).state;
+    s.player.paths.anatomy!.steps = 99;
+    s = resolve(s, { kind: "practice", activity: "anatomy" }, compiled.content).state;
+    expect(s.player.paths.anatomy).toMatchObject({ steps: 100, tier: 3 });
+  });
+
+  it("opens no other path and no class", () => {
+    const ids = Object.keys(earth);
+    const wanted = Object.values(compiled.content.paths).flatMap((p) => [...p.unlockGates, ...Object.values(p.tierGates ?? {}).flat()]).filter((g) => g.kind === "path" && ids.includes(g.pathId));
+    expect(wanted).toEqual([]);
+    expect(compiled.content.classPaths!.filter((c) => c.qualifyingPaths.some((q) => ids.includes(q.pathId))).map((c) => c.id)).toEqual([]);
+  });
+
+  it("comes back to a cradle start with the fever, keeping anything learned further", () => {
+    let s = fresh("cradle");
+    expect(s.player.paths).toEqual({});
+    const fever = world.events.find((e) => e.setFlags?.includes("memories_clear"))!;
+    s.clock = { ...fever.at };
+    s.pending = fever.id;
+    s.player.paths.anatomy = { pathId: "anatomy", steps: 120, tier: 4, status: "active" };
+    const after = resolve(s, { kind: "attend" }, compiled.content);
+    expect(after.refusal).toBeUndefined();
+    expect(tiers(after.state)).toMatchObject({ ...earth, anatomy: 4 });
+    expect(after.state.player.paths.anatomy!.status).toBe("active");
+  });
+
+  it("refuses an advanced path or an impossible tier as Earth knowledge", () => {
+    for (const bad of [{ pathId: "fieldcraft", tier: 1 }, { pathId: "anatomy", tier: 11 }, { pathId: "nope", tier: 1 }]) {
+      const raw = structuredClone(compiled.world.raw);
+      raw.opening.earth_knowledge = [bad];
+      expect(compileWorld(raw).errors.join()).toMatch(/earth_knowledge/);
+    }
   });
 });

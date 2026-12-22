@@ -20,7 +20,7 @@ The player sees only a public introduction, recent dialogue, personal notes, clo
 
 ## Experiments
 
-- Choose one of twelve profiles or `--profile all`. `--runs N` repeats each profile on N consecutive seeds beginning at `--seed` (default 7). Counterparts share cloned starting saves. The character is Wren Fenwick with the maker knack throughout.
+- Choose one of twelve profiles or `--profile all`. `--runs N` repeats each profile on N consecutive seeds beginning at `--seed` (default 7). Counterparts share cloned starting saves. The character is Wren Fenwick throughout.
 - Checkpoints use legal rest routines and default attendance up to the requested encounter. They represent a low-training playthrough. Use `--scenario opening` for an organic history. A focused scenario stops on resolution or at the turn cap. `--campaign childhood` continues to enrolment and `--campaign full` to graduation, subject to the cap and stall detection.
 - `--branch` gives different first-turn goals at the fair or ford. Check the committed choices in the report, since the player or DM may deviate. Combine with a campaign to compare later consequences. `ford-regression` instead fixes the exact disputed utterance after one clock comparison. It tests parsing and narration, not autonomous action selection.
 - Default play uses GPT-6 Luna for both roles. Set `--dm-model` and `--player-model` independently. For the Responses API use `--provider api` with `OPENAI_API_KEY` in the environment. API calls are billed separately. The CLI adds substantial input overhead per call. Measure the provider before scaling up.

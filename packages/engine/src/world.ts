@@ -13,7 +13,7 @@ import { initialWorld, type Project, type Portent } from "./worldTick.js";
 import { toSlotIndex, compare, formatTimeOfDay, TERMS_PER_YEAR, weeksInTerm, daysLived, REAL_YEAR_DAYS } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
 import { STRAINS } from "./needs.js";
-import { MAX_ACTIVE_PATHS, checkGates as failingGates, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
+import { MAX_ACTIVE_PATHS, checkGates as failingGates, maxTier, recallEarth, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
   DAY_SLOTS,
   PRONOUNS,
@@ -122,9 +122,8 @@ export interface World {
   schedules: Record<string, Schedule>;
   starts: Record<string, StartOption>;
   defaultStart: string;
-  knacks: Record<string, string>; // knack id -> achievement id
-  /** What a knack carries over from the old life as real skill: a childhood path at a low tier. */
-  knackPaths: Record<string, { pathId: string; tier: number }>;
+  /** Subjects every player remembers from Earth, and the tier each starts at. */
+  earthKnowledge: { pathId: string; tier: number }[];
   /** Opening beats plus every expanded recurring event, sorted by time. */
   events: Beat[];
   projects: Record<string, Project>;
@@ -656,29 +655,13 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
   const defaultStart = String(op.default_start ?? Object.keys(starts)[0] ?? "");
   if (!starts[defaultStart]) err(`opening: default_start ${defaultStart} is not a start option`);
 
-  const knacks: Record<string, string> = {};
-  const knackPaths: Record<string, { pathId: string; tier: number }> = {};
-  const knackOptions = arr((((op.creation ?? {}) as Obj).knack as Obj | undefined)?.options);
-  for (const k of knackOptions) {
-    const kid = String(k.id);
-    const b = k.bonus as Obj | undefined;
-    if (!b || !pathIds.has(String(b.pathId)) || !isNum(b.pct, 0, LIMITS.markPct)) {
-      err(`knack ${kid}: needs bonus {pathId, pct 0-${LIMITS.markPct}}`);
-      continue;
-    }
-    const achId = `knack:${kid}`;
-    knacks[kid] = achId;
-    const sp = k.start_path as Obj | undefined;
-    if (sp !== undefined) {
-      const def = paths[String(sp.pathId)];
-      // Knowledge from the old life may be a whole finished Basic path (Robert: a finished basic
-      // path doesn't break progression); Advanced and Elite paths stay at the usual start cap.
-      const cap = def && def.category === "basic" ? maxTier(def) : LIMITS.startTier;
-      if (!def || def.inherited || !isInt(sp.tier) || Number(sp.tier) < 1 || Number(sp.tier) > cap)
-        err(`knack ${kid}: start_path needs a known, non-inherited path and tier 1-${cap}`);
-      else knackPaths[kid] = { pathId: String(sp.pathId), tier: Number(sp.tier) };
-    }
-    achievements.push({ id: achId, name: String(k.label ?? kid), bonus: { pathId: String(b.pathId), pct: Number(b.pct) }, check: () => false });
+  const earthKnowledge: World["earthKnowledge"] = [];
+  for (const k of arr(op.earth_knowledge)) {
+    const pathId = String(k.pathId);
+    const def = Object.hasOwn(paths, pathId) ? paths[pathId] : undefined;
+    if (!def || def.category !== "basic" || def.inherited || !isInt(k.tier) || k.tier < 1 || k.tier > maxTier(def) || earthKnowledge.some((e) => e.pathId === pathId))
+      err(`earth_knowledge ${pathId}: needs a basic, non-inherited path listed once, with a tier it has`);
+    else earthKnowledge.push({ pathId, tier: k.tier });
   }
 
   const events: Beat[] = [];
@@ -791,8 +774,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     schedules,
     starts,
     defaultStart,
-    knacks,
-    knackPaths,
+    earthKnowledge,
     projects, portents,
     events,
     raw,
@@ -860,7 +842,6 @@ export interface NewWorldGameOptions {
   /** he, she or they; the narrator uses it so it never has to guess. */
   pronouns?: string;
   start?: string;
-  knack?: string;
   /** The language the player spoke in their old life; remembered, not a skill of this world. */
   oldLanguage?: string;
 }
@@ -922,12 +903,6 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   if (!start) throw new Error(`Unknown start option ${opts.start ?? world.defaultStart}`);
   const { given, family } = parsePlayerName(opts.name, opts.familyName);
   if (opts.pronouns !== undefined && !(PRONOUNS as readonly string[]).includes(opts.pronouns)) throw new Error("Pronouns must be he, she or they.");
-  const achievements: string[] = [];
-  if (opts.knack !== undefined) {
-    const k = world.knacks[opts.knack];
-    if (!k) throw new Error(`Unknown knack ${opts.knack}`);
-    achievements.push(k);
-  }
   const bornYear = clockYearOf(world, start.bornYear);
   const paths: Character["paths"] = {};
   for (const [pathId, tier] of Object.entries(start.paths)) {
@@ -944,7 +919,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     skillSeeds: 0,
     seeds: [],
     paths,
-    achievements,
+    achievements: [],
     examsPassed: [],
     mentorApprovals: [],
     injuredSlots: 0,
@@ -954,18 +929,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     ...(start.needs ? { needs: { ...start.needs } } : {}),
   };
   applyBirthProfile(player,content,start.birth);
-  // The old life carries over as skill, Gifted-style: the knack's path at its authored tier (up to a
-  // finished Basic path), but only if this body could have started it (its unlock gates pass);
-  // otherwise just the step bonus remains. Tier gates on age are skipped: this is remembered
-  // knowledge, not childhood learning. Carried tiers pay no stats: the skill came with the soul,
-  // not with this body.
-  const carried = opts.knack !== undefined ? world.knackPaths[opts.knack] : undefined;
-  const def = carried && content.paths[carried.pathId];
-  if (carried && def && failingGates(player, def.unlockGates, carried.pathId).length === 0) {
-    const have = player.paths[carried.pathId];
-    if (!have || have.tier < carried.tier)
-      player.paths[carried.pathId] = { pathId: carried.pathId, steps: Math.max(have?.steps ?? 0, tierThreshold(def, carried.tier)), tier: carried.tier, status: carried.tier >= maxTier(def) ? "dormant" : "active" };
-  }
+  recallEarth(player, content);
   if (opts.oldLanguage !== undefined) {
     const lang = opts.oldLanguage.trim();
     if (!/^[\p{L}][\p{L} '’-]{0,29}$/u.test(lang)) throw new Error("Give the language as a word or two, like English.");

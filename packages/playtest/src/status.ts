@@ -101,7 +101,7 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     people: people(world, s),
     // Only groups the player has had dealings with; the rest of the realm stays unknown.
     groups: factionWindow(world, s).filter(f => f.reasons.length).map(f => ({ name: f.name, attitude: f.attitude })),
-    marks: p.achievements.filter(id => !id.startsWith("knack:")).map(id => { const mark = content.achievements.find(a => a.id === id); return { name: mark?.name ?? label(id), ...(mark?.text ? { text: mark.text } : {}) }; }),
+    marks: p.achievements.map(id => { const mark = content.achievements.find(a => a.id === id); return { name: mark?.name ?? label(id), ...(mark?.text ? { text: mark.text } : {}) }; }),
   };
 }
 

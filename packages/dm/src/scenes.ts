@@ -45,16 +45,8 @@ export function scene(world: World, state: GameState, id = state.pending) {
       else details.push("No signed clock record exists. A player mentioning one cannot produce it.");
       if (has("seek_easement")) details.push("Finn holds a signed agreement preserving grazing access on a detour. The signers would appear in a public report.");
       else if (left) details.push("Finn can seek a right of way from the grazing families.");
-      if (left === 2 && !state.projectActions?.[id]) {
-        const insights = [
-          ["athlete", "You can feel how a loaded line will sag. The high post can take the strain."],
-          ["maker", "The case has a brass eye sized for the rope."],
-          ["scholar", "The margin of the survey form has space for two keepers to attest the same discrepancy."],
-          ["stillness", "A rhythm from your old life might help compare the two clocks."],
-        ] as const;
-        const insight = insights.find(([id]) => state.player.achievements.includes("knack:" + id));
-        if (insight) details.push(insight[1]);
-      }
+      if (left === 2 && !state.projectActions?.[id] && state.player.paths.physics)
+        details.push("The Physics you remember tells you how a loaded line will sag. The high post can take the strain.");
       if (has("pursue_lane")) details.push("You signed up to defend common grazing rights.");
       if (has("pursue_relay")) details.push("Your society wants a permanent medicine relay.");
       if (has("pursue_gauge")) details.push("Your workshop wants free public drift measurements.");

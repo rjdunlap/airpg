@@ -28,7 +28,7 @@ Install dependencies with `npm install`, use Node 22.13 or newer, and sign in to
 npm run game
 ```
 
-Type what you want to do, `/status` to see your status, and `/quit` to finish the session. A new campaign asks for your name and what you were good at in your old life. A family name you give (for example "Wren Ashby") becomes your whole family's surname. Set `AIRPG_NAME` and `AIRPG_KNACK` to skip the questions. Each completed turn saves the game state and narrative scene together in `.airpg/campaign.sqlite`. The folder is ignored by Git. Back up the database to preserve your campaign; `AIRPG_DIR` chooses another campaign folder.
+Type what you want to do, `/status` to see your status, and `/quit` to finish the session. A new campaign asks for your name and how the story should refer to you. A family name you give (for example "Wren Ashby") becomes your whole family's surname. Set `AIRPG_NAME` and `AIRPG_PRONOUNS` to skip the questions. Each completed turn saves the game state and narrative scene together in `.airpg/campaign.sqlite`. The folder is ignored by Git. Back up the database to preserve your campaign; `AIRPG_DIR` chooses another campaign folder.
 
 Run the same command to resume. Set `AIRPG_MODEL` to select a different Codex model and, optionally, `AIRPG_SMALL_MODEL` for parsing and memory tasks. To use the OpenAI Responses API instead, set `AIRPG_PROVIDER=api`, `OPENAI_API_KEY`, and the model names; API use is billed separately. Models must support the structured output used by the game. The model sees relevant campaign text, so choose a provider appropriate for your story.
 

@@ -102,7 +102,7 @@ Every engine rule has an in-world reason, so the narrator never has to explain a
 
 **Academy paths** (as in the engine, now resting on childhood ones):
 
-Balance, Numeracy, Observation, Herbalism and Footwork have dedicated childhood drills. Archery, Spearwork and Knifework have their own prerequisites, drills and progression. Swordsmanship measures sword technique. Other weapon styles can be introduced as separate disciplines. At twelve, Observation VIII and Herbalism VIII can open Fieldcraft. From thirteen, Balance VIII, Footwork VIII and Swordsmanship V can open Vanguard. The Tally also records everyday practice such as brewing tea or weaving on demand.
+Balance, Arithmetic, Observation, Herbalism and Footwork have dedicated childhood drills. Archery, Spearwork and Knifework have their own prerequisites, drills and progression. Swordsmanship measures sword technique. Other weapon styles can be introduced as separate disciplines. At twelve, Observation VIII and Herbalism VIII can open Fieldcraft. From thirteen, Balance VIII, Footwork VIII and Swordsmanship V can open Vanguard. The Tally also records everyday practice such as brewing tea or weaving on demand.
 
 | Path | Difficulty | Opens when | Tradition |
 |---|---|---|---|

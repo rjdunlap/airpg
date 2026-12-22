@@ -154,21 +154,21 @@ export function attempt(s: GameState, intent: Extract<Intent, {kind: "attempt"}>
 
 const projects = [
   {
-    id: "relay", npc: "vera_mallin", classes: ["class_lampkeeper", "class_marchguard"], knack: "stillness",
+    id: "relay", npc: "vera_mallin", classes: ["class_lampkeeper", "class_marchguard"],
     help: "Vera brings six empty bottles and the bill for filling them. The bursar accepts her figures.",
     pitch: "Vera wants fever boxes on both banks. If turned down she will sell her field kit to stock just one.",
     completed: "Both banks have a stocked fever box. Vera takes the first winter shift.",
     fallback: "Vera sold her field kit. Only the near bank has a fever box.",
   },
   {
-    id: "lane", npc: "finn_torran", classes: ["class_heathscout", "class_clerk"], knack: "athlete",
+    id: "lane", npc: "finn_torran", classes: ["class_heathscout", "class_clerk"],
     help: "Finn brings a mason’s signed quote, folded inside his cap.",
     pitch: "Finn needs stone markers for a common lane. Without funds he will fence off the cart track himself.",
     completed: "Finn laid the markers. Flocks and carts now have separate lanes.",
     fallback: "Finn fenced the cart track. The flock can pass but drivers are petitioning the Moot.",
   },
   {
-    id: "gauge", npc: "maren_wick", classes: ["class_clockwright", "class_circlewright"], knack: "maker",
+    id: "gauge", npc: "maren_wick", classes: ["class_clockwright", "class_circlewright"],
     help: "Maren unrolls a set of workshop invoices. She has priced each fitting in the margin.",
     pitch: "Maren wants a public drift gauge. If the fund refuses she will sign the design over to a toll house.",
     completed: "Maren posted her gauge plans in every free workshop.",
@@ -187,9 +187,7 @@ export function winterProject(s: GameState) {
   const harm = unresolved(s);
   if (harm) return harm;
   const score = (p: typeof projects[number]) =>
-    (s.bonds[p.npc]?.axes.trust ?? 0) + (p.classes.some(c => c === s.player.classPath?.classId) ? 6 : 0)
-    + (s.player.achievements.includes("knack:" + p.knack) ? 3 : 0)
-    + (p.id === "lane" && s.player.achievements.includes("knack:scholar") ? 3 : 0);
+    (s.bonds[p.npc]?.axes.trust ?? 0) + (p.classes.some(c => c === s.player.classPath?.classId) ? 6 : 0);
   return projects.reduce((a, b) => score(b) > score(a) ? b : a);
 }
 

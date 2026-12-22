@@ -35,38 +35,25 @@ starts:
     paths: {}
 
 # Character creation. Answers become canon facts about the player, attributed to the player
-# (they can never become credentials, mentors or deeds). Only `knack` is mechanical: one
-# Mark-style +5% step bonus on a childhood path.
+# (they can never become credentials, mentors or deeds).
 creation:
   questions:
     - { id: name, ask: "What's your name in this life?", note: "Asked before the game starts. A family name given here replaces Fenwick for the whole family (personalizeWorld); a first name alone keeps Fenwick. The opening scene uses {name} and {family}." }
     - { id: past_life, ask: "Who were you before? Where, what did you do, who did you love?", mechanical: false }
     - { id: death, ask: "How did that life end? (You can leave it blurry.)", mechanical: false }
-  # Gifted-style: the old life carries over as knowledge from Earth, not as this body's skills or
-  # this world's. Earth knowledge a grown mind brings whole (numbers, noticing) starts as a
-  # finished Basic path, tier 10 of 10. Stillness starts Breath only as far as sitting still and
-  # counting goes (tier 2): feeling the Wellspring is this world's, and the well opens at seven.
-  # Words, body and hands are this world's language, a four-year-old's legs and tools too big to
-  # hold, so they give a faster start (+10% steps) rather than tiers. Nobody starts with
-  # Walking or Speech: the player finds them on the first day and makes them active.
-  # `gives` is what the setup screen tells the player; keep it true to `bonus` and `start_path`.
-  knack:
-    ask: "What were you good at in your old life?"
-    options:
-      - { id: numbers,   label: "Numbers: accounts, science, engineering", bonus: { pathId: numeracy, pct: 0.05 },   start_path: { pathId: numeracy, tier: 10 },
-          gives: "Numeracy starts complete." }
-      - { id: watcher,   label: "Noticing: police, research, nursing",     bonus: { pathId: observation, pct: 0.05 }, start_path: { pathId: observation, tier: 10 },
-          gives: "Observation starts complete." }
-      - { id: stillness, label: "Stillness: meditation, music, prayer",    bonus: { pathId: breath, pct: 0.05 },     start_path: { pathId: breath, tier: 2 },
-          gives: "Breath starts at tier 2." }
-      - { id: scholar,   label: "Words: study, teaching, languages",       bonus: { pathId: letters, pct: 0.1 },
-          gives: "You learn to read and write 10% faster." }
-      - { id: athlete,   label: "Your body: sport, labour, dance",         bonus: { pathId: footing, pct: 0.1 },
-          gives: "You learn to walk 10% faster." }
-      - { id: maker,     label: "Your hands: building, repair, machines",  bonus: { pathId: bellcraft, pct: 0.1 },
-          gives: "You learn bell-keeping 10% faster, from age five." }
   # The old life's language is a setting, not a question: English for now (the game is
   # English-only); later the host can take it from the browser's language.
+
+# Every player remembers the same subjects from Earth, once the old life is clear (the
+# `memories_clear` flag: at once for the awakening, at the fever for the cradle). Only knowledge that
+# holds in both worlds belongs here, never this body's skills or facts about the Bellreach. Basic
+# paths only. They start dormant and pay no stats for these tiers.
+earth_knowledge:
+  - { pathId: numeracy, tier: 10 }   # shown as Arithmetic; finished
+  - { pathId: anatomy, tier: 3 }
+  - { pathId: biology, tier: 3 }
+  - { pathId: chemistry, tier: 3 }
+  - { pathId: physics, tier: 3 }
 
 prologue: |
   You died. You know it the way you know your own name.

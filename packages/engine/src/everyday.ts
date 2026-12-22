@@ -33,6 +33,12 @@ const authored: Record<string, [string, string]> = {
   reading: ["letters", "reading"],
   writing: ["letters", "slate"],
   counting: ["numeracy", "practice"],
+  arithmetic: ["numeracy", "practice"],
+  // The Earth subjects start at tier 3, so their first drill would teach nothing.
+  anatomy: ["anatomy", "exercises"],
+  biology: ["biology", "exercises"],
+  chemistry: ["chemistry", "exercises"],
+  physics: ["physics", "exercises"],
   observing: ["observation", "practice"],
   balancing: ["balance", "practice"],
   sparring: ["blade", "sparring"],

@@ -52,7 +52,7 @@ There is daylight for **two field actions** before the survey closes. The player
 
 Give the player the changed situation after each action. If they have already committed their last bit of daylight, avoid promising a rescue. They can still choose the road. A bridge takes weeks and cannot deliver medicine tonight.
 
-Three design influences informed this scene. [Robin Laws on 4e’s second DM guide](https://slyflourish.com/four_questions_with_robin_laws.html) describes his focus on collaborative storytelling. Here a player can add a formative memory. [Larian’s account of BG3 character creation](https://blog.playstation.com/2023/09/14/how-your-choices-in-baldurs-gate-3s-character-creator-carry-through-your-entire-playthrough/) inspired the different insights for each knack. [The making of Original Sin 2](https://www.pcgamer.com/the-making-of-divinity-original-sin-2/) discusses system combinations and conflicting companion goals. Here the order of rope and case changes what happens, and helping Finn now can make a later choice harder.
+Three design influences informed this scene. [Robin Laws on 4e’s second DM guide](https://slyflourish.com/four_questions_with_robin_laws.html) describes his focus on collaborative storytelling. Here a player can add a formative memory. [Larian’s account of BG3 character creation](https://blog.playstation.com/2023/09/14/how-your-choices-in-baldurs-gate-3s-character-creator-carry-through-your-entire-playthrough/) inspired drawing an insight from the character’s own past. [The making of Original Sin 2](https://www.pcgamer.com/the-making-of-divinity-original-sin-2/) discusses system combinations and conflicting companion goals. Here the order of rope and case changes what happens, and helping Finn now can make a later choice harder.
 
 ## Improvisation and risk
 
@@ -62,7 +62,7 @@ The engine rolls a seeded d20 and adds the active Path tier up to eight. A total
 
 ## The last winter grant
 
-Only one application fits on the bursar’s docket. A cause chosen at entrance has first priority. Otherwise an unresolved survey problem determines who comes forward. With no outstanding problem, trust, profession and the player’s old knack determine who asks. A past-life story alone grants no expertise.
+Only one application fits on the bursar’s docket. A cause chosen at entrance has first priority. Otherwise an unresolved survey problem determines who comes forward. With no outstanding problem, trust and profession determine who asks. A past-life story alone grants no expertise.
 
 | Applicant | What brings them to the table | If left to act alone |
 |---|---|---|

@@ -1,6 +1,7 @@
 // Step and tier math. Shape follows Gifted's step-threshold tiers; the numbers are airpg's
 // own starting points to tune in playtesting.
 
+import type { Content } from "./content.js";
 import type { StatId, Character, Difficulty, DrillDef, Gate, PathCategory, PathDef } from "./types.js";
 
 export const DIFFICULTY_MULT: Record<Difficulty, number> = {
@@ -176,4 +177,20 @@ export function tierReward(path: PathDef, tier: number): Reward {
   }
   if (tier <= 2) return {stat,points:2};
   return {points:0,grade:tier===3?"minor":tier===4?"lesser":"greater"};
+}
+
+/**
+ * Once the old life is clear, the player has the world's Earth subjects at their authored tiers. The
+ * paths' own gates are skipped, because this is remembered and not learned by this body. The tiers pay
+ * no stats and take no slot, and anything already practised further is kept.
+ */
+export function recallEarth(c: Character, content: Content): void {
+  if (!c.flags.includes("memories_clear")) return;
+  for (const { pathId, tier } of content.world?.earthKnowledge ?? []) {
+    const def = content.paths[pathId]!;
+    const have = c.paths[pathId];
+    if (have && have.tier >= tier) continue;
+    const status = have && tier < maxTier(def) ? have.status : "dormant";
+    c.paths[pathId] = { pathId, steps: Math.max(have?.steps ?? 0, tierThreshold(def, tier)), tier, status };
+  }
 }

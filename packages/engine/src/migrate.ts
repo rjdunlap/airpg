@@ -2,10 +2,11 @@
 //   10 to 11: the 252-day year became a full-length one.
 //   11 to 12: the daily effort count and single fatigue number became physical and mental exhaustion.
 //   12 to 13: Letters split into Speech (spoken) and Letters (written).
+//   13 to 14: the setup question and its bonuses went; everyone remembers the same Earth subjects.
 import { oldSlotIndex, toSlotIndex } from "./calendar.js";
 import { activityId } from "./everyday.js";
 import { grownSpeech } from "./students.js";
-import { MAX_ACTIVE_PATHS } from "./progression.js";
+import { MAX_ACTIVE_PATHS, recallEarth } from "./progression.js";
 import type { GameState } from "./types.js";
 import type { CompiledWorld } from "./world.js";
 
@@ -77,13 +78,15 @@ function splitSpeech(s: GameState): void {
 /** Returns the save ready for `compiled`, or unchanged if there is nothing to convert. */
 export function migrateSave(saved: GameState, compiled: CompiledWorld): GameState {
   const { world, content } = compiled;
-  const from = [10, 11, 12].find((v) => saved.ruleset === `${world.id}@${v}`);
-  if (!from || content.id !== `${world.id}@13`) return saved;
+  const from = [10, 11, 12, 13].find((v) => saved.ruleset === `${world.id}@${v}`);
+  if (!from || content.id !== `${world.id}@14`) return saved;
   const s = structuredClone(saved);
   if (from < 11) lengthenYear(s, world);
   if (from < 12) exhaustion(s);
-  splitSpeech(s);
-  for (const { character: c } of Object.values(s.offscreen?.learners ?? {})) if (!c.paths.speech && (c.age ?? 0) >= 4) c.paths.speech = grownSpeech(content);
+  if (from < 13) splitSpeech(s);
+  if (from < 13) for (const { character: c } of Object.values(s.offscreen?.learners ?? {})) if (!c.paths.speech && (c.age ?? 0) >= 4) c.paths.speech = grownSpeech(content);
+  s.player.achievements = s.player.achievements.filter((id) => !id.startsWith("knack:"));
+  recallEarth(s.player, content);
   s.ruleset = content.id;
   return s;
 }

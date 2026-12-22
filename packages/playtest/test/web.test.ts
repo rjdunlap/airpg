@@ -38,11 +38,11 @@ it("requires the key and saves a phone turn across server restarts", async (test
     expect((await fetch(url + "/api/game")).status).toBe(401);
     const headers = { Authorization: "Bearer test-key", "Content-Type": "application/json" };
     const asked = await (await fetch(url + "/api/game", { headers })).json();
-    expect(asked.create.knacks.map((k: { id: string }) => k.id)).toContain("maker");
+    expect(Object.keys(asked.create)).toEqual(["name"]);
     expect((await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "I look around." }) })).status).toBe(409);
-    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "<b>", knack: "maker" }) })).status).toBe(400);
-    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Wren Ashby", knack: "maker", pronouns: "she" }) })).status).toBe(200);
-    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Again", knack: "maker" }) })).status).toBe(409);
+    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "<b>" }) })).status).toBe(400);
+    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Wren Ashby", pronouns: "she" }) })).status).toBe(200);
+    expect((await fetch(url + "/api/start", { method: "POST", headers, body: JSON.stringify({ name: "Again" }) })).status).toBe(409);
     const before = await (await fetch(url + "/api/game", { headers })).json();
     expect(before.history).toHaveLength(0);
     expect(before.name).toBe("Wren Ashby");
