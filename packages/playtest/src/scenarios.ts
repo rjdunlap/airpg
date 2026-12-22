@@ -80,6 +80,5 @@ export function creationQuestions(game: CompiledWorld) {
     name: creation.questions?.find(q => q.id === "name")?.ask ?? "What's your name?",
     knack: creation.knack?.ask ?? "What did your old life train you for?",
     knacks: (creation.knack?.options ?? []).map(({ id, label }) => ({ id, label })),
-    language: creation.old_language?.ask ?? "What language did you speak?",
   };
 }

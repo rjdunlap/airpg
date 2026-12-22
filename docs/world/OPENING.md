@@ -26,7 +26,7 @@ Four questions and one choice:
 
 The answers become canon facts about you with **no mechanical effect**. Two answers carry over, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
-- **Your old language** (default English): known fluently, shown under "From your old life". Nobody in the Bellreach speaks it.
+- **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, shown under "From your old life". Nobody in the Bellreach speaks it.
 - **What your old life trained you in**: one childhood path starts at a low tier, plus a permanent +5% step bonus on it. The tier is capped at 2 and only given if a four-year-old body passes the path's unlock gates; no stats change.
   - *Numbers* (accounts, science, engineering): Numeracy, tier 1
   - *Words* (study, teaching, languages): Letters, tier 2

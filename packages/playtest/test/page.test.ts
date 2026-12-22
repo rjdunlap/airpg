@@ -67,3 +67,8 @@ it("shows the engine's progress notes under the story", () => {
   expect(page).toContain("reply.status,reply.progress)");
   expect(page).toContain("const p=element('div','','progress')");
 });
+
+it("doesn't ask for the old life's language; the server defaults it", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).not.toContain("c.language");
+});
