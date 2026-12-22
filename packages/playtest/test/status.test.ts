@@ -47,5 +47,5 @@ it("lists what carried over from the old life, not as a mark", () => {
   const card = statusCard(game, s);
   expect(card.oldLife).toEqual(["Language: English, fluent (nobody here speaks it)", "Trained in: Numbers (accounts, science, engineering)"]);
   expect(card.marks.join(" ")).not.toMatch(/Numbers/);
-  expect(card.paths.map(p => p.name)).toContain("Path of Numeracy");
+  expect(card.paths.find(p => p.name === "Path of Numeracy")).toMatchObject({ tier: 10, maxTier: 10 });
 });

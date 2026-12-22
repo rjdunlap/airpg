@@ -438,7 +438,7 @@ describe("romance age gate", () => {
 describe("old-life skills", () => {
   it("starts the knack's path at a low tier when the body can use it, and remembers the old language", () => {
     const numbers = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", oldLanguage: "English" });
-    expect(numbers.player.paths.numeracy).toMatchObject({ tier: 1, status: "active" });
+    expect(numbers.player.paths.numeracy).toMatchObject({ tier: 10, status: "active" }); // a finished Basic path
     expect(numbers.player.oldLanguage).toBe("English");
     expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "scholar" }).player.paths.letters!.tier).toBe(2);
     // Bellcraft opens at five: the maker knack is only a head start, and no stats are given.
@@ -446,6 +446,9 @@ describe("old-life skills", () => {
     expect(maker.player.paths.bellcraft).toBeUndefined();
     const plain = newGameFromWorld(compiled, { seed: 7, name: "Wren" });
     expect(numbers.player.stats).toEqual(plain.player.stats);
+    // Further practice on a finished path can't overflow it or pay stats twice.
+    const practised = resolve(numbers, { kind: "train", pathId: "numeracy", drillId: "practice", minutes: 60 }, compiled.content).state;
+    expect(practised.player.paths.numeracy!.tier).toBe(10);
     // The cradle start is a newborn: no numeracy yet.
     expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", start: "cradle" }).player.paths.numeracy).toBeUndefined();
     expect(() => newGameFromWorld(compiled, { seed: 7, name: "Wren", oldLanguage: "<script>" })).toThrow(/like English/);

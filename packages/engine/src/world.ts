@@ -661,8 +661,11 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     const sp = k.start_path as Obj | undefined;
     if (sp !== undefined) {
       const def = paths[String(sp.pathId)];
-      if (!def || def.inherited || !isInt(sp.tier) || Number(sp.tier) < 1 || Number(sp.tier) > LIMITS.startTier)
-        err(`knack ${kid}: start_path needs a known, non-inherited path and tier 1-${LIMITS.startTier}`);
+      // Knowledge from the old life may be a whole finished Basic path (Robert: a finished basic
+      // path doesn't break progression); Advanced and Elite paths stay at the usual start cap.
+      const cap = def && def.category === "basic" ? maxTier(def) : LIMITS.startTier;
+      if (!def || def.inherited || !isInt(sp.tier) || Number(sp.tier) < 1 || Number(sp.tier) > cap)
+        err(`knack ${kid}: start_path needs a known, non-inherited path and tier 1-${cap}`);
       else knackPaths[kid] = { pathId: String(sp.pathId), tier: Number(sp.tier) };
     }
     achievements.push({ id: achId, name: String(k.label ?? kid), bonus: { pathId: String(b.pathId), pct: Number(b.pct) }, check: () => false });
@@ -942,8 +945,11 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     ...(start.needs ? { needs: { ...start.needs } } : {}),
   };
   applyBirthProfile(player,content,start.birth);
-  // The old life carries over as skill, Gifted-style: the knack's path at a low tier, but only if
-  // this body could have started it (its unlock gates pass); otherwise just the step bonus remains.
+  // The old life carries over as skill, Gifted-style: the knack's path at its authored tier (up to a
+  // finished Basic path), but only if this body could have started it (its unlock gates pass);
+  // otherwise just the step bonus remains. Tier gates on age are skipped: this is remembered
+  // knowledge, not childhood learning. Carried tiers pay no stats: the skill came with the soul,
+  // not with this body.
   const carried = opts.knack !== undefined ? world.knackPaths[opts.knack] : undefined;
   const def = carried && content.paths[carried.pathId];
   if (carried && def && failingGates(player, def.unlockGates, carried.pathId).length === 0) {
