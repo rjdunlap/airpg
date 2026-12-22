@@ -5,6 +5,7 @@ import { absorbInjury, applySpell, magicTick, spellOptions, spellUseful, studySp
 import { classOptions, chooseClass, progressClass } from "./classPaths.js";
 import { lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
+import { MAX_SKIP_FOCUS, MAX_SKIP_WEEKS, skipDrill, skipOrder, skipPath } from "./skip.js";
 import { makeProject, parseProject, preparedRoll, validWorkId, workFor, type Creation } from "./projects.js";
 import { attempt, invite, takeMove, remainingActions } from "./encounters.js";
 import { decide, options, finishRepairs } from "./decisions.js";
@@ -170,6 +171,11 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       }
       return { intent: { kind, week, weeks: o.weeks } };
     }
+    case "skip": {
+      if (!Array.isArray(o.focus) || o.focus.length > MAX_SKIP_FOCUS || !o.focus.every(isStr)) return { error: `skip needs up to ${MAX_SKIP_FOCUS} focus names` };
+      if (!isInt(o.weeks) || o.weeks < 0 || o.weeks > MAX_SKIP_WEEKS) return { error: `skip covers 0-${MAX_SKIP_WEEKS} weeks` };
+      return { intent: { kind, focus: [...new Set(o.focus as string[])], weeks: o.weeks } };
+    }
     case "breakthrough":
     case "unlock_path":
     case "drop_path":
@@ -216,6 +222,7 @@ type TrainRefusal = { reason: string; costsTime: boolean };
 const dayIndex = (c: Clock) => Math.floor(toSlotIndex(c) / DAY_SLOTS.length);
 
 class Turn {
+  private asleep = false;
   readonly events: GameEvent[] = [];
   constructor(
     public s: GameState,
@@ -275,7 +282,25 @@ class Turn {
   awake(minutes: number) {
     // NPC learners reuse Turn for offscreen practice; only the player has needs.
     if (minutes > 0 && this.player.id === "player" && (this.player.needs || (this.content.world && manualTally(this.s))))
-      passAwake(this.player, minutes);
+      passAwake(this.player, minutes, this.asleep);
+  }
+
+  /** Sleep. A night, or any sleep that would outlast the evening, ends at the morning bell. */
+  sleep(requested?: number) {
+    const minutes = sleepMinutes(requested);
+    const evening = this.s.clock.slot === DAY_SLOTS.length - 1;
+    const night = evening && (requested === undefined || minutes >= 180 || minutes >= minutesLeftInSlot(this.s.clock));
+    this.asleep = true;
+    let left = night ? minutesLeftInSlot(this.s.clock) : minutes;
+    if (!night) nap(this.player, minutes);
+    this.emit("slept", night ? { night: true } : { minutes });
+    const day = this.s.clock.day;
+    while (left > 0 && !this.s.pending && this.s.clock.day === day) {
+      const step = Math.min(left, minutesLeftInSlot(this.s.clock));
+      this.spendMinutes(step);
+      left -= step;
+    }
+    this.asleep = false;
   }
 
   /** The one slot transition used by every action, manual or batched. */
@@ -833,6 +858,65 @@ class Turn {
     this.spendSlots(1);
   }
 
+  /**
+   * An optional time skip: up to a season of ordinary days through the same per-slot transition.
+   * Mornings and afternoons go to the focus list, evenings to home. Stops at a blocking scene.
+   */
+  skip(focus: string[], weeks: number): TurnResult {
+    const manual = !this.content.world || manualTally(this.s);
+    const chosen = [...new Set(focus.map((f) => skipPath(f, this.player, this.content)))];
+    if (chosen.some((id) => !id || !own(this.content.paths, id)))
+      return this.refuse("You can't practise that. Name one thing you'd do, like climbing or weaving.", false);
+    const ids = chosen as string[];
+    // A named activity starts at the drill it describes; after that the hardest one in reach.
+    const first = new Map(focus.map((f) => [skipPath(f, this.player, this.content)!, activityDrill(f)]));
+    const usable = (id: string) => {
+      const p = own(this.player.paths, id);
+      const path = this.content.paths[id]!;
+      if (path.category === "elite" || path.inherited || !path.drills.length) return false;
+      if (!p) return path.category === "basic" && !checkGates(this.player, path.unlockGates, id).length;
+      return p.status === "active" && p.tier < maxTier(path) && !this.isHeld(path, p);
+    };
+    const barred = ids.filter((id) => !usable(id));
+    if (manual && barred.length)
+      return this.refuse(`${barred.map((id) => own(this.player.paths, id) ? this.content.paths[id]!.name : "One of those skills").join(" and ")} can't be trained right now. Choose something else to put first.`, false);
+    const total = (weeks || MAX_SKIP_WEEKS) * 7 * DAY_SLOTS.length;
+    const order = manual ? skipOrder(ids.length) : [];
+    const sessions: Record<string, number> = {};
+    const from = { ...this.s.clock };
+    let used = 0;
+    let turn = 0;
+    // Finish on a morning, so play resumes at the start of a day.
+    while (!this.s.pending && (used < total || this.s.clock.slot !== 0)) {
+      let trained = false;
+      if (this.s.clock.slot < 2 && order.length && used < total && this.player.effort > 0 && !this.player.injuredSlots) {
+        const preferred = ids[order[turn++ % order.length]!]!;
+        for (const id of [preferred, ...ids.filter((x) => x !== preferred)]) {
+          if (!usable(id)) continue;
+          const path = this.content.paths[id]!;
+          const known = own(this.player.paths, id);
+          const drill = (!known && path.drills.find((d) => d.id === first.get(id) && d.designTier === 0)?.id) || skipDrill(path, known?.tier ?? 0);
+          const why = drill ? this.train(id, drill, false) : undefined;
+          if (!drill || (why && why !== "discovered")) continue;
+          if (!why) sessions[id] = (sessions[id] ?? 0) + 1;
+          trained = true;
+          break;
+        }
+      }
+      if (!trained) {
+        this.player.effort = Math.min(dailyEffort(this.player), this.player.effort + 1);
+        this.spendSlots(1);
+      }
+      used++;
+    }
+    const stopped = ids.filter((id) => manual && !usable(id));
+    this.emit("time_skipped", {
+      from, days: Math.floor(toSlotIndex(this.s.clock) / DAY_SLOTS.length) - Math.floor(toSlotIndex(from) / DAY_SLOTS.length),
+      sessions, stopped, interrupted: this.pendingEvent()?.name,
+    });
+    return { state: this.s, events: this.events };
+  }
+
   /** A batched season: the same per-slot transition as manual play, stopping at blocking events. */
   routine(week: RoutineSlot[], weeks: number): TurnResult {
     if (weeks < 1 || weeks > MAX_ROUTINE_WEEKS) return this.refuse(`A routine covers 1-${MAX_ROUTINE_WEEKS} weeks.`, false);
@@ -904,6 +988,10 @@ export function resolve(input: GameState, rawIntent: Intent | unknown, content: 
 
   const ids = Object.keys(input.player.paths);
   if (intent.kind === "practice") ids.push(activityId(intent.activity)!);
+  if (intent.kind === "skip") for (const f of intent.focus) {
+    const id = skipPath(f, input.player, content);
+    if (id) ids.push(id);
+  }
   const t = new Turn(structuredClone(input), withEveryday(content, ids));
   const result = dispatch(t, intent, opts.proposals ?? []);
   result.state.revision++;
@@ -938,7 +1026,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
   if (pending && intent.kind !== "attend" && !(intent.kind === "free" && options(s, pending).length)) return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
 
   const automatic = content.world && !manualTally(s);
-  if (automatic && !["free", "rest", "attend", "routine", "eat", "sleep"].includes(intent.kind))
+  if (automatic && !["free", "rest", "attend", "routine", "skip", "eat", "sleep"].includes(intent.kind))
     return t.refuse("The Tally is still hidden. Childhood practice happens on its own.", false);
 
   switch (intent.kind) {
@@ -1043,6 +1131,9 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       return { state: s, events: t.events };
     }
 
+    case "skip":
+      return t.skip(intent.focus, intent.weeks);
+
     case "routine":
       return t.routine(intent.week, intent.weeks);
 
@@ -1076,10 +1167,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     }
 
     case "sleep": {
-      const minutes = sleepMinutes(intent.minutes);
-      nap(c, minutes);
-      t.emit("slept", { minutes });
-      t.spendMinutes(minutes);
+      t.sleep(intent.minutes);
       return { state: s, events: t.events };
     }
 
@@ -1114,7 +1202,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       if (own(c.paths, path.id)) return t.refuse(`You already have ${path.name}.`, false);
       if (path.inherited) return t.refuse("This lineage can only be inherited at birth.",false);
       const missing = checkGates(c, path.unlockGates, path.id);
-      if (missing.length) return t.refuse(`${path.name} is not open to you: ${missing.join("; ")}.`, true);
+      if (missing.length) return t.refuse(`${path.name} is not open to you: ${missing.join("; ")}.`, false);
       t.unlock(path);
       t.spendSlots(1);
       return { state: s, events: t.events };
