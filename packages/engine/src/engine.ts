@@ -6,6 +6,7 @@ import { classOptions, chooseClass, progressClass } from "./classPaths.js";
 import { grownSpeech, lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
 import { MAX_SKIP_FOCUS, MAX_SKIP_WEEKS, skipDrill, skipOrder, skipPath } from "./skip.js";
+import { answerQuestion, lapse, maybeAsk } from "./questions.js";
 import { makeProject, parseProject, preparedRoll, validWorkId, workFor, type Creation } from "./projects.js";
 import { attempt, invite, takeMove, remainingActions } from "./encounters.js";
 import { decide, options, finishRepairs } from "./decisions.js";
@@ -52,6 +53,7 @@ import {
 export const MAX_MONTAGE_SLOTS = 21; // one week
 export const MAX_ROUTINE_WEEKS = LONGEST_TERM_WEEKS; // one season
 export const MAX_FREE_TEXT = 280;
+const ANSWER_MINUTES = 5;
 
 export function newGame(seed: number, name = "Student"): GameState {
   const player: Character = {
@@ -190,6 +192,9 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       if (typeof o.description !== "string") return { error: "free needs a description" };
       return { intent: { kind, description: o.description, ...(Number.isInteger(o.minutes) ? { minutes: Number(o.minutes) } : {}),
         ...(Array.isArray(o.uses) && o.uses.some(isStr) ? { uses: o.uses.filter(isStr).slice(0, 4) } : {}) } };
+    case "answer":
+      if (!isStr(o.text) && !(typeof o.text === "string" && o.text.length <= 500 && o.text.trim())) return { error: "answer needs text" };
+      return { intent: { kind, text: o.text as string } };
     case "ooc":
       return { intent: { kind, text: String(o.text ?? "") } };
     case "improvise": {
@@ -526,6 +531,19 @@ class Turn {
     p.steps += amount;
     this.emit("steps", { pathId: path.id, source, steps: amount, total: p.steps });
     this.climb(path, fromMark ? amount : 0);
+  }
+
+  /** Steps for something the player already knew. Knowing isn't practice, so a dormant subject earns
+   *  them too. Returns what was kept: anything past a held threshold is lost, as in training. */
+  credit(path: PathDef, amount: number): number {
+    const p = this.player.paths[path.id];
+    if (!p || p.tier >= maxTier(path)) return 0;
+    const before = p.steps;
+    p.steps += amount;
+    this.climb(path);
+    const kept = p.steps - before;
+    this.emit("steps", { pathId: path.id, source: "question", steps: kept, total: p.steps });
+    return kept;
   }
 
   /** True when the path's steps sit at a threshold whose tier gates fail. */
@@ -1078,6 +1096,12 @@ export function resolve(input: GameState, rawIntent: Intent | unknown, content: 
   // News reaches the player between scenes, one item a turn, or a few after a long stretch.
   if (!result.refusal && !result.state.pending && !["attend", "sleep"].includes(intent.kind))
     tellNews(t.s, ["montage", "routine"].includes(intent.kind) ? 3 : 1, t.emit.bind(t));
+  lapse(t.s);
+  if (!result.refusal && ["free", "visit", "train", "practice", "eat"].includes(intent.kind) && (!content.world || manualTally(t.s))) {
+    const practised = t.events.filter((e) => e.type === "training").map((e) => String(e.payload.pathId));
+    const asked = maybeAsk(t.s, content, practised);
+    if (asked) t.emit("question_asked", asked);
+  }
   result.state.revision++;
   // Hand back copies so callers can't mutate the committed log through the event list.
   return { ...result, events: structuredClone(result.events) };
@@ -1262,6 +1286,16 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     }
     case "attend":
       return t.attend(intent.choice);
+
+    case "answer": {
+      const marked = answerQuestion(s, content, intent.text);
+      if (!marked) return t.refuse("There's no question waiting for an answer.", false);
+      const { path, text, answer, correct } = marked;
+      const steps = correct ? t.credit(path, marked.steps) : 0;
+      t.emit("question_answered", { pathId: path.id, question: text, correct, answer, steps });
+      t.spendMinutes(ANSWER_MINUTES);
+      return { state: s, events: t.events };
+    }
 
     case "eat": {
       const portion = intent.portion ?? "meal";

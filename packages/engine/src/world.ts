@@ -13,6 +13,7 @@ import { initialWorld, type Project, type Portent } from "./worldTick.js";
 import { toSlotIndex, compare, formatTimeOfDay, TERMS_PER_YEAR, weeksInTerm, daysLived, REAL_YEAR_DAYS } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
 import { STRAINS } from "./needs.js";
+import { marksRight, type QuestionDef } from "./questions.js";
 import { MAX_ACTIVE_PATHS, checkGates as failingGates, maxTier, recallEarth, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
   DAY_SLOTS,
@@ -44,11 +45,12 @@ export interface RawWorld {
   academy: Obj;
   schedules: Obj;
   opening: Obj;
+  questions: Obj;
   npcs: Obj[];
   minorNpcs: Obj[];
 }
 
-export const REQUIRED_FILES = ["world", "geography", "nations", "factions", "history", "fronts", "paths", "events", "academy", "schedules", "opening"] as const;
+export const REQUIRED_FILES = ["world", "geography", "nations", "factions", "history", "fronts", "paths", "events", "academy", "schedules", "opening", "questions"] as const;
 
 export interface Place {
   id: string;
@@ -664,6 +666,25 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     else earthKnowledge.push({ pathId, tier: k.tier });
   }
 
+  // ---- questions put to the player ----
+  const sums = strs(raw.questions.sums);
+  for (const id of sums) if (!Object.hasOwn(paths, id)) err(`questions: unknown path ${id}`);
+  const items: QuestionDef[] = [];
+  for (const [pathId, list] of Object.entries((raw.questions.subjects ?? {}) as Record<string, unknown>)) {
+    const def = Object.hasOwn(paths, pathId) ? paths[pathId] : undefined;
+    if (!def || def.category !== "basic" || sums.includes(pathId)) { err(`questions: ${pathId} needs to be a basic path without sums`); continue; }
+    for (const q of arr(list)) {
+      const id = `${pathId}:${String(q.id)}`;
+      const answers = arr(q.a).map(String);
+      const item = { id, pathId, tier: Number(q.tier), text: String(q.q ?? ""), answers };
+      if (!str(q.id) || items.some((x) => x.id === id)) err(`question ${id}: missing or duplicate id`);
+      if (!isInt(q.tier) || q.tier < 0 || q.tier >= maxTier(def)) err(`question ${id}: tier must be 0-${maxTier(def) - 1}`);
+      if (!item.text || !answers.length || !answers.every((a) => a.trim() && marksRight(item, a))) err(`question ${id}: needs a question and answers that mark as right`);
+      items.push(item);
+    }
+  }
+  const questions = { sums, items };
+
   const events: Beat[] = [];
   const eventIds = new Set<string>();
   const addEvent = (b: Beat) => {
@@ -780,7 +801,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     raw,
   };
   const version = isInt(raw.world.canon_version) ? raw.world.canon_version : 0;
-  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids, classPaths, attributeOffers, spells, economy, affinities, rituals }, errors };
+  return { world, content: { id: `${world.id}@${version}`, paths, achievements, maturation, world, hybrids, classPaths, attributeOffers, spells, economy, affinities, rituals, questions }, errors };
 }
 
 /** Turn a declarative Mark condition into the engine's achievement check. */

@@ -1,5 +1,6 @@
 import {Chat, Memory, NARRATION_FAILED, tool, string, type Model} from "@airpg/dm";
 import {beatOptions, choiceLabel, encounterView, formatWorldDate, needLevels, toSlotIndex, type CompiledWorld, type GameState} from "@airpg/engine";
+import {questionFor} from "./suggestions.js";
 import {profiles, introduction, type Profile} from "./scenarios.js";
 
 export interface Config {
@@ -31,7 +32,7 @@ export function publicView(game:CompiledWorld,s:GameState) {
   const choices = e ? beatOptions(s,e).filter(k => !field?.moves.some(m => m.id === k)) : [];
   return {
     date: formatWorldDate(game.world,s.clock,s.player),
-    scene:e?.name,
+    scene:e?.name, question:questionFor(game,s)?.text,
     decisions:choices.map(k=>choiceLabel(s,k)),
     actionsLeft:field?.remaining, moves:field?.moves.map(m=>m.label),
     paths:Object.values(s.player.paths).filter(p=>p.status==="active").map(p=>[p.pathId,p.tier]),

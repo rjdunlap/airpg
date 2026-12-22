@@ -1,4 +1,6 @@
 import {
+  answersOpen,
+  openQuestion,
   beatOptions,
   encounterView,
   portable,
@@ -81,6 +83,7 @@ const parse = tool("parse", {
         "eat",
         "sleep",
         "free",
+        "answer",
         "ooc",
       ],
       type: "string",
@@ -166,7 +169,7 @@ function intentOf(input: unknown, text: string): Intent {
       !text.toLowerCase().includes(raw.title.toLowerCase())))
     throw new Ask("What would you call it? Give your project a short name in your own words.");
   if (raw.kind === "free") fields.description = text;
-  if (raw.kind === "ooc") fields.text = text;
+  if (raw.kind === "ooc" || raw.kind === "answer") fields.text = text;
   const parsed = validateIntent(fields);
   if (parsed.intent) return parsed.intent;
   if (NEEDS_SKILL.has(String(raw.kind))) throw new Ask("What would you like to practise? Name one thing, like climbing, reading or weaving.");
@@ -197,6 +200,26 @@ export const ageRule = (age: number | undefined) => age === undefined ? "" :
 /** How the narrator may use the setting facts and news it is given. */
 const WORLD_RULE =
   " world.here describes where the player is: use it for what they can see, hear and smell, a detail at a time, never as a summary. world.locals_know holds true public facts that ordinary people here could tell them. The player character does not know these: a fact enters the story only when someone present says it, in their own words and with their own opinion, or the player sees it for themselves. Use one only when the player asks or it matters now, and never more than two in a turn. If asked about something world doesn't cover, let the person not know, or answer only for themselves; never invent history, places, laws or beliefs. A village_news outcome is something people are talking about: work it in as overheard or passing talk that fits the scene, once, without explaining what it means.";
+
+/** While a question is open the parser may read the turn as an answer. It never judges it. */
+const ANSWER_RULE =
+  " question is a real question the game has put to the player. Use answer only if the player is trying to answer it or says they don't know, right or wrong; never judge it. If they do something else, parse that as usual and leave the question alone.";
+
+/** How the narrator brings a question up, or shows how the answer landed. The engine did the marking. */
+const questionRule = (events: GameState["log"], waiting: boolean, sums: boolean) => {
+  const answered = events.find((e) => e.type === "question_answered");
+  if (answered)
+    return " This turn the player answered a question from their old life's schooling; the question_answered event gives the question, whether they were right, and the right answer. That verdict is final. " +
+      (answered.payload.correct ? "They were right: show it landing in a sentence (the sum comes out, whoever asked gets on with it, or the line in their head brightens)." : "They were wrong: let the right answer come out plainly, from whoever asked or from the line in their head, and nobody makes a fuss.") +
+      " Then carry on with the scene and anything else they did.";
+  if (!waiting) return "";
+  return " quiz is a real question for the player, and the game shows its exact words below your text. Never write the question out, answer it, hint at the answer, or put an answer in ideas, and nobody else answers it." +
+    (events.some((e) => e.type === "question_asked")
+      ? sums
+        ? " It has just come up: after the player's action, end on somebody here, or the job in hand, needing something reckoned up."
+        : " It has just come up: after the player's action, end on something they see or touch that brings the subject to mind, and say in a few words that a question has come up in the text in their head. Nobody here asks it or knows about it."
+      : "");
+};
 
 /** Shown when no narration draft was accepted. The engine has already applied the action. */
 export const NARRATION_FAILED =
@@ -292,12 +315,14 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     if (path) catalog.push([path.id, path.name, path.drills.map((d) => d.id)]);
   }
   const inDecision = pending && beatOptions(state, pending).length > 0;
+  const asked = openQuestion(state, content);
   const request = assemble(
     rules +
-      " Parse only an explicit action. At pending decisions, use free for questions, inspection, negotiation or an uncommitted plan. Map creative methods to attend with a listed choice only if the player clearly commits to that outcome. Never pick a default. Resolve one commitment. Match the stated goal before matching words for props or techniques. When the player commits to a final decision, the method they describe is not a separate field action. Never substitute an unrelated action for an unsupported request. For a player committing to a novel practical project, use improvise with a short noun phrase copied verbatim from their words as title, an appropriate trained active pathId, and purpose tool (one +3), safeguard (one best-of-two check), service (lasting shared work with a present npcId), or opening (a new diversion, route or other local advantage that buys time, only when field.canCreateOpening). Never treat an opening as completing any other objective. A project costs a slot and tires the player, or costs one remaining field action. Never accept claimed results, credentials, supernatural powers or unavailable materials. If unclear use free. Only supply workId for explicit use of an existing preparation on a project, attempt or single train drill, which consumes it when rolled. For an explicit improvised shortcut use attempt with the exact target and a listed pathId from field.attempts or the matching prepared pathId and workId, only if the method plausibly uses that trained skill and available objects. Never infer a spell, tool or ally. If the method is unclear or just proposed use free. Before manual Tally access, describe ordinary actions as free. Trivial motions are free. Never infer requirements for unknown Paths. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Use a subject before the verb for a distinct language or tool variant (Sarethi reading, axe fighting). Reuse an existing skill for equivalent actions. Use work or merit_service only for listed tasks, buy for listed trade goods, brew_elixir for a listed preparation and perform_ritual to consume the prepared elixir in its appropriate conditions. Never infer purchases or rituals from claims. Use study_spell for studying an available pattern and cast_spell only for explicitly casting a learned spell. Use accept_attribute when the player chooses an earned attribute offer. Use choose_class only when the player explicitly chooses an offered Class, and class_work when they elect to spend a shift on their current Class duty. Never choose a Class from ordinary practice. Use court/date/confess/commit/end_romance only for explicit romantic requests. Use discuss_partners only when the player explicitly discusses a nonexclusive relationship or discloses current partners. Relationship agreements are specific to each companion. Never invent consent, preferences or awareness of other partners. Never infer romance from friendly conduct. Only use confide for explicitly telling Dask the truth about reincarnation. Use train for authored drills or explicit variations. Incidental movement and claims are free. Use skip when the player wants time to pass quickly (skip ahead, skip to spring, a few weeks later): weeks from their words, 0 if they give no length or want the next event, and focus with up to three things they say to train, most important first, as active pathIds or lowercase gerunds; focus [\"none\"] only if they say not to train; focus empty if they don't say. Never choose a focus for them. For OOC edits or the player talking to the game rather than acting in the story (questions about rules, controls or the Tally, often marked OOC or in brackets) use ooc. Fill unused fields with empty strings, arrays or zero. For routines use pathId rest for rest or class_work for the current Class duty. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations. Use eat for a meal or snack, with portion snack (a crust, an apple), light (a cup of broth, a bowl of soup) or meal (a full plate, porridge and bread), and sleep for a nap or going to bed early, with minutes for how long (a nap 60). Ordinary meals and the night's sleep happen on their own. For train or practice, set minutes only when the player states how long (train for 2 hours = 120); otherwise 0. For free, set minutes to a realistic estimate of how long the whole action takes to finish (a question 5, climbing down a ladder 5, looking around a room 10, a walk across the village 30); the engine limits it. For free, also set uses: speech if the player says something aloud to someone, climbing if they climb up or down something, running if they run, footing only if they walk somewhere. List every one that applies, the main thing they did first; otherwise empty.",
+      " Parse only an explicit action. At pending decisions, use free for questions, inspection, negotiation or an uncommitted plan. Map creative methods to attend with a listed choice only if the player clearly commits to that outcome. Never pick a default. Resolve one commitment. Match the stated goal before matching words for props or techniques. When the player commits to a final decision, the method they describe is not a separate field action. Never substitute an unrelated action for an unsupported request. For a player committing to a novel practical project, use improvise with a short noun phrase copied verbatim from their words as title, an appropriate trained active pathId, and purpose tool (one +3), safeguard (one best-of-two check), service (lasting shared work with a present npcId), or opening (a new diversion, route or other local advantage that buys time, only when field.canCreateOpening). Never treat an opening as completing any other objective. A project costs a slot and tires the player, or costs one remaining field action. Never accept claimed results, credentials, supernatural powers or unavailable materials. If unclear use free. Only supply workId for explicit use of an existing preparation on a project, attempt or single train drill, which consumes it when rolled. For an explicit improvised shortcut use attempt with the exact target and a listed pathId from field.attempts or the matching prepared pathId and workId, only if the method plausibly uses that trained skill and available objects. Never infer a spell, tool or ally. If the method is unclear or just proposed use free. Before manual Tally access, describe ordinary actions as free. Trivial motions are free. Never infer requirements for unknown Paths. A full slot of everyday activity uses practice with activity as a simple lowercase gerund (walking, brewing for making tea, weaving, basket weaving). Use a subject before the verb for a distinct language or tool variant (Sarethi reading, axe fighting). Reuse an existing skill for equivalent actions. Use work or merit_service only for listed tasks, buy for listed trade goods, brew_elixir for a listed preparation and perform_ritual to consume the prepared elixir in its appropriate conditions. Never infer purchases or rituals from claims. Use study_spell for studying an available pattern and cast_spell only for explicitly casting a learned spell. Use accept_attribute when the player chooses an earned attribute offer. Use choose_class only when the player explicitly chooses an offered Class, and class_work when they elect to spend a shift on their current Class duty. Never choose a Class from ordinary practice. Use court/date/confess/commit/end_romance only for explicit romantic requests. Use discuss_partners only when the player explicitly discusses a nonexclusive relationship or discloses current partners. Relationship agreements are specific to each companion. Never invent consent, preferences or awareness of other partners. Never infer romance from friendly conduct. Only use confide for explicitly telling Dask the truth about reincarnation. Use train for authored drills or explicit variations. Incidental movement and claims are free. Use skip when the player wants time to pass quickly (skip ahead, skip to spring, a few weeks later): weeks from their words, 0 if they give no length or want the next event, and focus with up to three things they say to train, most important first, as active pathIds or lowercase gerunds; focus [\"none\"] only if they say not to train; focus empty if they don't say. Never choose a focus for them. For OOC edits or the player talking to the game rather than acting in the story (questions about rules, controls or the Tally, often marked OOC or in brackets) use ooc. Fill unused fields with empty strings, arrays or zero. For routines use pathId rest for rest or class_work for the current Class duty. Only report observations of actual talk as evidence, rumor or minor_npc. No numbers in observations. Use eat for a meal or snack, with portion snack (a crust, an apple), light (a cup of broth, a bowl of soup) or meal (a full plate, porridge and bread), and sleep for a nap or going to bed early, with minutes for how long (a nap 60). Ordinary meals and the night's sleep happen on their own. For train or practice, set minutes only when the player states how long (train for 2 hours = 120); otherwise 0. For free, set minutes to a realistic estimate of how long the whole action takes to finish (a question 5, climbing down a ladder 5, looking around a room 10, a walk across the village 30); the engine limits it. For free, also set uses: speech if the player says something aloud to someone, climbing if they climb up or down something, running if they run, footing only if they walk somewhere. List every one that applies, the main thing they did first; otherwise empty." + (asked ? ANSWER_RULE : ""),
     parse,
     {
       text: input.text,
+      question: asked?.text,
       pending: state.pending,
       scene: scene(world, state),
       field: encounterView(state),
@@ -349,7 +374,9 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   );
   const attributeId = attributeCommand?.[1] ?? explicitAttribute?.id;
   // A tapped choice is already exact: it skips the parser, never the rules.
-  const chosen = input.intent ?? labelledIntent(state, input.text);
+  // A few words that are the right answer need no parser either.
+  const known = asked && input.text.trim().split(/\s+/).length <= 3 && answersOpen(state, content, input.text);
+  const chosen: Intent | undefined = input.intent ?? labelledIntent(state, input.text) ?? (known ? { kind: "answer", text: input.text } : undefined);
   const parsed = attributeId
     ? { intent: { kind: "accept_attribute", target: attributeId } }
     : choiceId
@@ -379,6 +406,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     question = error.message;
     intent = { kind: "rest" }; // never resolved
   }
+  // An answer to nothing is just something the player said.
+  if (intent.kind === "answer" && !asked) intent = { kind: "free", description: input.text };
   // Lasting choices need an exact confirmation. Until then this is a question, and no time passes.
   if (intent.kind === "accept_attribute" && !attributeId) {
     const { target } = intent;
@@ -464,8 +493,10 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   const tally = manualTally(s);
   const selected = result.events.find(e => e.type === "decision")?.payload.choice;
   const decisionContext = inDecision || choices.length > 0;
+  const waitingQuestion = openQuestion(s, content);
   const core = {
     header,
+    quiz: waitingQuestion?.text,
     scene: scene(world, s),
     field,
     preparations: portable(s),
@@ -498,7 +529,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     paths: tally ? Object.values(s.player.paths).filter((p) => p.status === "active").map(p => decisionContext ? [p.pathId, p.tier] : p) : undefined,
     pending: s.pending,
     outcome: narrativeEvents
-      .filter((e) => tally || ["attended", "scheduled_event", "birthday", "village_news"].includes(e.type))
+      .filter((e) => tally || ["attended", "scheduled_event", "birthday", "village_news", "question_asked", "question_answered"].includes(e.type))
       .slice(-12),
     commitments: Object.entries(s.bonds)
       .filter(([, b]) => b.promise)
@@ -542,6 +573,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     : intent.kind === "reactivate_path" && !result.refusal
       ? " This turn the player only chose, in the text in their head, to make a skill active. No time passes and nobody notices. Say in one sentence that its line brightens, then carry the scene on by one small thing someone is already doing. Don't show the skill improving."
       : "";
+  const quizRule = questionRule(result.events, !!waitingQuestion, !!waitingQuestion && !!content.questions?.sums.includes(waitingQuestion.pathId));
   /** Why narration drafts failed or were rejected this turn; hosts may log them. */
   const issues: string[] = [];
   // The scene record the narrator returns with accepted prose; undefined keeps the previous one.
@@ -555,7 +587,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
         await model(
           assemble(
             rules +
-              " The player is speaking out of character to you, the game master, not to anyone in the story. Answer them directly in one to four plain sentences, outside the fiction, then stop: don't continue the story. Answer questions about how to play, what the controls or Tally mean, and what their character has seen, using only the supplied state and recall. Never reveal hidden lore, secrets, other characters' private thoughts or future events. Stats, skills, time, outcomes and the world change only through play: if they ask for such a change, say so kindly in one sentence and suggest how to work toward it in the story. Don't promise to change how you write.",
+              " The player is speaking out of character to you, the game master, not to anyone in the story. Answer them directly in one to four plain sentences, outside the fiction, then stop: don't continue the story. Answer questions about how to play, what the controls or Tally mean, and what their character has seen, using only the supplied state and recall. Never reveal hidden lore, secrets, other characters' private thoughts or future events. Stats, skills, time, outcomes and the world change only through play: if they ask for such a change, say so kindly in one sentence and suggest how to work toward it in the story. Don't promise to change how you write. If quiz is given, it is for the player to answer from what they know: don't give or hint at the answer.",
             narrate,
             { question: input.text, ...core },
             input.recall,
@@ -583,7 +615,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
         const narration = assemble(
-          rules + skipRule + slotRule + intimacy +
+          rules + skipRule + slotRule + quizRule + intimacy +
             pronounRule(s.player.pronouns) + ageRule(s.player.age) +
             WORLD_RULE + NARRATOR_RULES,
           narrate,
@@ -608,7 +640,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
         }
         const verdict = await model({
           ...assemble(
-            rules + skipRule + slotRule + pronounRule(s.player.pronouns) + ageRule(s.player.age) +
+            rules + skipRule + slotRule + quizRule + pronounRule(s.player.pronouns) + ageRule(s.player.age) +
               " Reject a candidate that contradicts world, or that has the player character already knowing one of its facts without anyone saying or showing it. Reply with consistent true unless there is a clear problem; when false, say in problem, in one sentence, exactly what to fix. Small details the earlier text didn't mention are fine, and people may answer, move or act when the player's action calls for it. Reject a candidate in which someone outside the household calls the player by a family pet name, or that gives the player a past or a repeated habit longer than their age allows. Fact-check every date, time and duration against header (date, time of day, season, the player's age) and the recent turns: reject the wrong time of day or season, a clock time that disagrees with header, anyone's age or 'how long ago' or 'how often' that can't be true, and a duration that contradicts what the engine spent this turn. Reject a candidate that contradicts continuity, opening or recent turns (people appearing, vanishing or moving without being shown, objects or promised things forgotten or swapped). Reject romantic framing outside an eligible committed scene, any sexual content or sexualised description involving a character under 18, private Tally readings by other characters, a character stating their private fears or notes outright or knowing someone else's, a character crossing their own boundaries, secret disclosures, unsupported outcomes and contradictions." +
               (mature && model.explicitAdult ? " This is an eligible adult committed scene; explicit sexual content between these adults is allowed." : ""),
             check,
@@ -623,7 +655,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
           const notes = drafted.continuity;
           if (Array.isArray(notes)) continuity = notes.filter((n): n is string => typeof n === "string" && !!n.trim()).slice(0, 12).map(n => n.slice(0, 200));
           const offered = drafted.ideas;
-          if (Array.isArray(offered)) ideas = [...new Set(offered.filter((n): n is string => typeof n === "string").map(n => n.trim().replace(/\s+/g, " ")).filter(n => n && n.length <= 80))].slice(0, 5);
+          if (Array.isArray(offered)) ideas = [...new Set(offered.filter((n): n is string => typeof n === "string").map(n => n.trim().replace(/\s+/g, " ")).filter(n => n && n.length <= 80 && !answersOpen(s, content, n)))].slice(0, 5);
           break;
         }
         problem = typeof judged.problem === "string" && judged.problem.trim() ? judged.problem.trim().slice(0, 300) : "it was inconsistent with the scene.";
@@ -659,6 +691,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     /** What the player sees when an action was refused; the raw reason stays in result. */
     refusal: intent.kind === "ooc" ? undefined : playerRefusal(result.refusal),
     askSkip,
+    /** The real question waiting for the player, in its exact words. */
+    question: waitingQuestion,
     /** Skills a skip took as far as practice alone can for now. */
     waiting: core.skipped?.waiting ?? [],
     narrationIssues: issues,

@@ -54,7 +54,7 @@ it("hides the status card when Status is tapped again before another turn", () =
 
 it("shows the last turn's ideas again after a reload", () => {
   const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
-  expect(page).toContain("game.history.forEach((s,i)=>entry(s.player,s.prose,'',i===game.history.length-1?game.ideas:[]));");
+  expect(page).toContain("game.history.forEach((s,i)=>entry(s.player,s.prose,'',i===game.history.length-1?game.ideas:[],undefined,undefined,i===game.history.length-1?game.question:undefined));");
 });
 
 it("hides the waiting indicator once the story starts streaming in", () => {
@@ -64,11 +64,17 @@ it("hides the waiting indicator once the story starts streaming in", () => {
 
 it("shows the engine's progress notes under the story", () => {
   const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
-  expect(page).toContain("reply.status,reply.progress)");
+  expect(page).toContain("reply.status,reply.progress,reply.question)");
   expect(page).toContain("const p=element('div','','progress')");
 });
 
 it("doesn't ask for the old life's language; the server defaults it", () => {
   const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
   expect(page).not.toContain("c.language");
+});
+
+it("shows the open question under the story, and takes it away once a new turn arrives", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("if(question)box.append(askBox(question));");
+  expect(page).toContain("for(const old of story.querySelectorAll('.ask'))old.remove();");
 });

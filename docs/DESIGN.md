@@ -73,6 +73,17 @@ An explicit slot of ordinary practice can discover a Basic Path. Trivial motions
 
 The chat lists earned Paths. The parser can recognize eligible discoveries without receiving a checklist. The engine retains detailed eligibility failures for diagnostics. Render the DM's prose and library in player views, keeping raw engine events and saves private.
 
+### Real questions
+
+Some knowledge Paths ask the player, not the character, a real question. The player answers in their own words and earns steps for knowing. The questions and accepted answers are in `content/world/questions.yaml`; Arithmetic makes its own sums. The rules are in `packages/engine/src/questions.ts`.
+
+- **When.** After practising one of these subjects, always. After another ordinary action (talking, eating, looking around), about one time in three. At most one a day, none on the first day, and none during decisions, skips or routines. Subjects in an active slot come first.
+- **Difficulty** follows the Path's tier. The hardest question within reach comes first.
+- **Marking** is done in code from a list of accepted wordings, never by the model. It ignores filler words, plurals and one slip in a longer word, and rejects lists and "this or that". The model only decides whether the player was trying to answer.
+- **Credit** is one good session of the hardest drill in reach (7 steps at tier 3), with no exhaustion. It respects tier gates. A dormant subject earns it too, because remembering isn't practice.
+- **One try.** After a miss the right answer is shown, and that question can come back after 60 days. A question answered right never returns. Ignoring one costs nothing: it goes when the morning, afternoon or evening ends.
+- The narrator brings the subject up in the scene. The exact words come from the engine and appear below the story, and the answer is never stored in the save or sent before the player has replied.
+
 ### Class Paths and Tally privacy
 
 At twelve, earned Path tiers determine available Class Paths, including tiers retained in the dormant library. Six initial Classes cover Marchguard, Spellwright, Lampkeeper, Clockwright, Heathscout and Clerk. The player can defer the choice. A Class occupies its own single slot in addition to ten ordinary active Paths. The engine rejects a second selection. The chat accepts an explicit selection such as Choose Marchguard or the command `/class class_marchguard`. Class selection is permanent.

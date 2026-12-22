@@ -60,7 +60,7 @@ it("groups skills as active, dormant and completed, and leaves the old life off 
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const s = newGameFromWorld(game, { seed: 7, name: "Robert", oldLanguage: "English" });
   s.player.paths = {
-    numeracy: s.player.paths.numeracy!,
+    numeracy: { pathId: "numeracy", steps: 10000, tier: 10, status: "dormant" },
     footing: { pathId: "footing", steps: 25, tier: 1, status: "dormant" },
     letters: { pathId: "letters", steps: 0, tier: 0, status: "active" },
   };

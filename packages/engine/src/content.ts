@@ -161,6 +161,8 @@ export interface Content {
   hybrids?: { id: string; name: string; parts: { pathId: string; drillId: string }[] }[];
   world?: import("./world.js").World;
   maturation?: Maturation;
+  /** Real questions by Path. `sums` lists Paths whose questions are made up as needed. */
+  questions?: { sums: string[]; items: import("./questions.js").QuestionDef[] };
 }
 
 export const DEMO_CONTENT: Content = { id: "demo@2", paths: PATHS, achievements: ACHIEVEMENTS };
