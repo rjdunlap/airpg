@@ -1,6 +1,7 @@
 import {
   STAT_IDS,
   encounterView,
+  everydayPath,
   factionWindow,
   formatWorldDate,
   grade,
@@ -11,6 +12,7 @@ import {
   type CompiledWorld,
   type GameState,
   isFamily,
+  skillName,
   maxTier,
 } from "@airpg/engine";
 
@@ -30,12 +32,12 @@ export interface StatusCard {
   hunger: string;
   fatigue: string;
   calling?: { name: string; rank: string; tier: number };
-  paths: { name: string; tier: number; maxTier: number; steps: number; active: boolean }[];
+  paths: { name: string; tier: number; maxTier: number; steps: number; active: boolean; progress: string }[];
   purse?: { coins: number; merits: number; items: { name: string; count: number }[] };
   works: { title: string; path: string }[];
   people: { name: string; attitude: string; trust: number; affection: number }[];
   groups: { name: string; attitude: string }[];
-  marks: string[];
+  marks: { name: string; text?: string }[];
   /** What carried over from the old life: its language and what it trained you in. */
   oldLife: string[];
 }
@@ -54,7 +56,7 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
   const game = personalizeWorld(compiled, s.player);
   const { world, content } = game;
   const p = s.player;
-  const pathName = (id: string) => content.paths[id]?.name ?? label(id);
+  const pathName = (id: string) => skillName(content.paths[id]?.name ?? everydayPath(id)?.name ?? label(id));
   const cls = p.classPath && content.classPaths?.find(c => c.id === p.classPath!.classId);
   const goods = content.economy?.goods ?? [];
   const field = encounterView(s);
@@ -76,6 +78,7 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     calling: p.classPath && { name: cls?.name ?? label(p.classPath.classId.replace(/^class_/, "")), rank: p.classPath.rank, tier: p.classPath.tier },
     paths: Object.values(p.paths)
       .map(x => ({ name: pathName(x.pathId), tier: x.tier, maxTier: content.paths[x.pathId] ? maxTier(content.paths[x.pathId]!) : x.tier, steps: x.steps, active: x.status === "active" }))
+      .map(x => ({ ...x, progress: skillProgress(x) }))
       .sort((a, b) => Number(b.active) - Number(a.active) || b.tier - a.tier),
     purse: p.economy && {
       coins: p.economy.coins,
@@ -87,10 +90,11 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     people: people(world, s),
     // Only groups the player has had dealings with; the rest of the realm stays unknown.
     groups: factionWindow(world, s).filter(f => f.reasons.length).map(f => ({ name: f.name, attitude: f.attitude })),
-    marks: p.achievements.filter(id => !id.startsWith("knack:")).map(id => content.achievements.find(a => a.id === id)?.name ?? label(id)),
+    marks: p.achievements.filter(id => !id.startsWith("knack:")).map(id => { const mark = content.achievements.find(a => a.id === id); return { name: mark?.name ?? label(id), ...(mark?.text ? { text: mark.text } : {}) }; }),
     oldLife: [
       ...(p.oldLanguage ? [`Language: ${p.oldLanguage}, fluent (nobody here speaks it)`] : []),
-      ...p.achievements.filter(id => id.startsWith("knack:")).map(id => `Trained in: ${(content.achievements.find(a => a.id === id)?.name ?? label(id.slice(6))).replace(/^([^:]+): (.+)$/, "$1 ($2)")}`),
+      ...(p.misses ? [`You miss: ${p.misses}`] : []),
+      ...p.achievements.filter(id => id.startsWith("knack:")).map(id => `Good at: ${(content.achievements.find(a => a.id === id)?.name ?? label(id.slice(6))).replace(/^([^:]+): (.+)$/, "$1 ($2)")}`),
     ],
   };
 }
@@ -109,22 +113,30 @@ function people(world: CompiledWorld["world"], s: GameState) {
   });
 }
 
+const count = (n: number) => (+n.toFixed(2)).toLocaleString("en-US");
+
+/** "Tier 2 of 10 · 25 steps". A finished skill only needs to say so. */
+export function skillProgress(p: Pick<StatusCard["paths"][number], "tier" | "maxTier" | "steps" | "active">): string {
+  if (p.tier && p.tier >= p.maxTier) return "Complete";
+  return `${p.tier ? `Tier ${p.tier} of ${p.maxTier}` : "Just begun"} · ${count(p.steps)} step${p.steps === 1 ? "" : "s"}${p.active ? "" : " (set aside)"}`;
+}
+
 /** The same sheet as plain text, for the terminal game. */
 export function statusText(c: StatusCard): string {
   const out = [c.name, c.date];
   if (c.scene) out.push(`Now: ${c.scene}${c.actionsLeft != null ? ` (${c.actionsLeft} actions left)` : ""}`);
   out.push("", "Attributes: " + c.attributes.map(a => `${a.label} ${a.grade} (${a.value}/100)`).join("  "));
-  out.push(`Daily effort ${c.effort} · ${c.injured ? "Injured" : "Well"} · Hunger ${c.hunger} · Fatigue ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
+  out.push(`Effort left today ${c.effort} · ${c.injured ? "Injured" : "Well"} · Hunger ${c.hunger} · Fatigue ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
   for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };
   list("From your old life", c.oldLife);
-  list("Skills", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier} of ${p.maxTier}${p.tier >= p.maxTier ? " (complete)" : ""}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
+  list("Skills", c.paths.map(p => `${p.name}: ${p.progress}`));
   if (c.purse) list("Belongings", [`${c.purse.coins} coins, ${c.purse.merits} merits`, ...c.purse.items.map(i => `${i.name} ×${i.count}`)]);
   list("Works", c.works.map(w => `${w.title} (${w.path})`));
   list("People you know", c.people.map(p => `${p.name}: ${p.attitude}`));
   list("Standing", c.groups.map(g => `${g.name}: ${g.attitude}`));
-  list("Marks", c.marks);
+  list("Marks", c.marks.map(m => m.text ? `${m.name}: ${m.text}` : m.name));
   return out.join("\n");
 }
 
@@ -135,16 +147,16 @@ export function progressNotes(before: StatusCard, after: StatusCard): string[] {
   const was = new Map(before.paths.map(p => [p.name, p]));
   for (const p of after.paths) {
     const old = was.get(p.name);
-    if (!old) notes.push(`New path: ${p.name}`);
+    if (!old) notes.push(`New skill: ${p.name}`);
     else if (p.tier > old.tier) notes.push(`${p.name} reached tier ${p.tier}`);
-    else if (p.steps > old.steps) notes.push(`${p.name} +${+(p.steps - old.steps).toFixed(2)} step${p.steps - old.steps === 1 ? "" : "s"} (${+p.steps.toFixed(2)} total)`);
+    else if (p.steps > old.steps) notes.push(`${p.name} +${+(p.steps - old.steps).toFixed(2)} step${p.steps - old.steps === 1 ? "" : "s"} (${count(p.steps)} total)`);
   }
   const stats = new Map(before.attributes.map(a => [a.id, a]));
   for (const a of after.attributes) {
     const old = stats.get(a.id);
     if (old && a.value > old.value) notes.push(`${a.label} +${a.value - old.value} (${a.value}/100${a.grade !== old.grade ? `, now ${a.grade}` : ""})`);
   }
-  for (const m of after.marks.filter(m => !before.marks.includes(m))) notes.push(`Mark earned: ${m}`);
+  for (const m of after.marks.filter(m => !before.marks.some(b => b.name === m.name))) notes.push(`Mark earned: ${m.name}${m.text ? `. ${m.text}` : ""}`);
   const people = new Map(before.people.map(p => [p.name, p.attitude]));
   for (const p of after.people) {
     const old = people.get(p.name);

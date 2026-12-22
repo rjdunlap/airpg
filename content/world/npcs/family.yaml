@@ -69,7 +69,7 @@ npcs:
     home: lowbell
     hook: "A loud, fearless ten-year-old who decided the day you were born that you were hers to protect and boss around."
     traits: [bold, bossy, loyal, impatient, funny]
-    voice: "Talks fast, asks questions and answers them herself. Named you Pudding as a baby and the whole house took it up; uses it until you make her stop."
+    voice: "Talks fast and changes subject halfway. Now and then answers her own question before you can. Named you Pudding as a baby and the whole house took it up; uses it until you make her stop."
     facets: { sociability: 85, playfulness: 80, guardedness: 15 }
     values: { courage: 2, family: 3, fairness: 2, rules: -2 }
     wants:

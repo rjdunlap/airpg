@@ -335,7 +335,8 @@ describe("injury", () => {
       for (let i = 0; i < 4; i++) {
         const t = go(state, { kind: "train", pathId: "letters", drillId: "listening" });
         outcomes.push(!t.refusal);
-        state = t.state;
+        // A refusal costs no time, so the injury only heals as real time passes.
+        state = t.refusal ? go(t.state, { kind: "rest" }).state : t.state;
       }
       expect(outcomes).toEqual([false, false, false, true]);
       return;

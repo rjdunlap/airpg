@@ -96,6 +96,8 @@ export interface Character {
   pronouns?: Pronouns;
   /** The language of the player's old life, e.g. English. Known fully; nobody here speaks it. */
   oldLanguage?: string;
+  /** One thing from the old life the player would give anything to see again, in their words. */
+  misses?: string;
   /** The player's family surname (NPC learners leave it unset). */
   familyName?: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades

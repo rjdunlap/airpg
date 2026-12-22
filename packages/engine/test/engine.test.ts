@@ -73,7 +73,7 @@ describe("training", () => {
     s.player.effort = 1;
     const hard = resolve(s, { kind: "train", pathId: "blade", drillId: "forms", intensity: "hard" });
     expect(hard.refusal).toMatch(/out of effort/);
-    expect(hard.state.clock.slot).toBe(1); // a refused attempt still costs the slot
+    expect(hard.state.clock).toEqual(s.clock); // a refused action costs nothing
     s = resolve(hard.state, { kind: "train", pathId: "blade", drillId: "forms" }).state;
     const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
     expect(r.refusal).toMatch(/out of effort/);

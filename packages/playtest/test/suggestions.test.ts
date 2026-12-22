@@ -8,9 +8,9 @@ it("describes legal suggestions using readable choices and character names", () 
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const state = newGameFromWorld(game, { seed: 7 });
   expect(describeSuggestion({ kind: "rest" }, game, state)).toBe("Rest");
-  expect(describeSuggestion({ kind: "attend", choice: "tell_ilse" }, game, state)).toBe("Tell ilse");
+  expect(describeSuggestion({ kind: "attend", choice: "tell_ilse" }, game, state)).toBe("Tap out the gap for Sister Ilse");
   expect(describeSuggestion({ kind: "visit", npcId: "bryn_fenwick", action: "talk" }, game, state)).toBe("Talk to Bryn");
-  expect(describeSuggestion({ kind: "choose_class", classId: "class_marchguard" }, game, state)).toBe("Choose the Marchguard class");
+  expect(describeSuggestion({ kind: "choose_class", classId: "class_marchguard" }, game, state)).toBe("Choose Marchguard for good");
 });
 
 it("never names people the player hasn't met, and uses the player's family name", () => {

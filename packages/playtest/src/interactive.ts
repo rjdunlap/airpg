@@ -41,13 +41,14 @@ async function main() {
       const name = process.env.AIRPG_NAME ?? await ask(`\n${questions.name}\n(A first name alone keeps the family name Fenwick; add a family name to give it to your whole family.)`);
       let knack = process.env.AIRPG_KNACK;
       if (!knack) {
-        const list = questions.knacks.map((k, i) => `  ${i + 1}. ${k.label}`).join("\n");
+        const list = questions.knacks.map((k, i) => `  ${i + 1}. ${k.label}. ${k.gives}`).join("\n");
         const pick = await ask(`\n${questions.knack}\n${list}`);
         knack = questions.knacks[Number(pick) - 1]?.id ?? questions.knacks.find(k => k.id === pick)?.id;
       }
-      const pronouns = process.env.AIRPG_PRONOUNS ?? await ask("\nWho are you in this life? (he, she or they)");
+      const pronouns = process.env.AIRPG_PRONOUNS ?? await ask("\nHow should the story refer to you? (he, she or they)");
+      const misses = process.env.AIRPG_NAME ? "" : await ask(`\n${questions.keep}\n(You can leave this blank.)`);
       try {
-        state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
+        state = newGameFromWorld(game, { misses, seed: randomInt(1, 2 ** 31), name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
         memory.createSave(session, state);
       } catch (error) {
         console.log(error instanceof Error ? error.message : error);
@@ -62,7 +63,7 @@ async function main() {
       console.log(["", intro.guide, intro.prologue, intro.scene].filter(Boolean).join("\n\n"));
       if (intro.ideas.length) console.log("\nIdeas: " + intro.ideas.join(" | "));
     } else console.log(`\nResumed ${state.player.name}'s campaign.`);
-    console.log("\nEnter an action, /status, or /quit. Every completed turn is saved.");
+    console.log("\nType what you do, /status to see how you are, or /quit to finish for today. Every turn is saved.");
     if (process.stdin.isTTY) input.setPrompt("\n> "), input.prompt();
     for (let next = await lines.next(); !next.done; next = await lines.next()) {
       const line = String(next.value);

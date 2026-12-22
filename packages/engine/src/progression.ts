@@ -138,6 +138,9 @@ export function grade(value: number): string {
   return letter + (within < 5 ? "-" : within >= 11 ? "+" : "");
 }
 
+/** "Path of the Bell" is what people in the story say. The interface calls the same skill "Bell". */
+export const skillName = (name: string) => name.replace(/^Path of (the )?/, "");
+
 export function roman(n: number): string {
   const table: [number, string][] = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
   let out = "";

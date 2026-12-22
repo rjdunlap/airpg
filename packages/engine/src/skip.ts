@@ -2,7 +2,7 @@
 import { activityDrill, activityId, everydayPath } from "./everyday.js";
 import { LONGEST_TERM_WEEKS } from "./calendar.js";
 import type { Content } from "./content.js";
-import { checkGates, maxTier, tierThreshold } from "./progression.js";
+import { checkGates, maxTier, skillName, tierThreshold } from "./progression.js";
 import type { Character, PathDef } from "./types.js";
 
 export const MAX_SKIP_FOCUS = 3;
@@ -33,7 +33,7 @@ export function skipChoices(c: Character, content: Content): { id: string; name:
   return Object.values(c.paths).flatMap((p) => {
     const def = everydayPath(p.pathId) ?? content.paths[p.pathId];
     if (!def || p.status !== "active" || !def.drills.length || def.category === "elite" || def.inherited || p.tier >= maxTier(def)) return [];
-    return [{ id: p.pathId, name: def.name.replace(/^Path of (the )?/, ""), tier: p.tier,
+    return [{ id: p.pathId, name: skillName(def.name), tier: p.tier,
       ready: p.steps < tierThreshold(def, p.tier + 1) || !checkGates(c, def.tierGates?.[p.tier + 1], def.id).length }];
   });
 }

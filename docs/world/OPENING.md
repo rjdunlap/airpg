@@ -4,7 +4,7 @@ How a new game starts. Data: [`content/world/opening.yaml`](../../content/world/
 
 ## The idea
 
-You reincarnate as a young child, the way *Gifted* opens with a reborn soul growing up in a remote frontier home, but in our own world and with our own people. You died somewhere else and were born in **Lowbell** on the Long Night of 1184 AR, the bell-keeper's second child. For three years your old life sat under a fog. On the Long Night you turned four, a fever burned it away. You wake on **Ringing Day 1188** remembering everything, in a body that can barely manage the loft ladder, in a world whose words you only half know, able to read your private Tally like the other children counted four. What sets you apart is knowing how to use it.
+You reincarnate as a young child, the way *Gifted* opens with a reborn soul growing up in a remote frontier home, but in our own world and with our own people. You died somewhere else and were born in **Lowbell** on the Long Night of 1184 AR, the bell-keeper's second child. For three years your old life sat under a fog. Three days of fever burned it away, and you wake on **Ringing Day 1188** remembering everything, in a body that can barely manage the loft ladder, in a world you know nothing about, able to read your private Tally like the other children counted four. What sets you apart is knowing how to use it.
 
 Why start at four instead of at birth? Readers of *Gifted* love the earned growth but the most common complaint is the long infant stretch. Starting at four keeps the "reborn small" feeling (you can't talk properly, can't walk far, can't be taken seriously) while giving the player real choices from turn one. A **cradle start** at age 0 is there for anyone who wants the infancy.
 
@@ -17,17 +17,16 @@ Mind is high because you have an adult's mind; Body and Presence are a small chi
 
 ## Character creation
 
-Four questions and one choice:
+The setup screen asks three things: a name (the family is Fenwick unless you add a surname), how the story should refer to you, and what you were good at in your old life. The hint under the last one changes with the answer and comes from `gives` in opening.yaml, so keep it true to what the engine grants.
 
-1. **What do your parents call you?** (Family name is Fenwick unless you change it.)
-2. **Who were you before?** Where, what you did, who you loved.
-3. **How did that life end?** You can leave it blurry.
-4. **Name one thing from that life you'd give anything to see again.** A quiet hook the narrator may echo years later.
+An optional fourth question asks for one thing from that life you'd give anything to see again. It has no mechanical effect. The narrator is given it rarely (a birthday, after a long skip, otherwise about every three weeks) and may let something ordinary recall it.
 
-The answers become canon facts about you with **no mechanical effect**. Two answers carry over, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
+`creation.questions` also holds two questions the game doesn't ask: who you were, and how you died.
+
+Two things carry over from the old life, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
 - **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, shown under "From your old life". Nobody in the Bellreach speaks it.
-- **What your old life trained you in**: knowledge from Earth, never this body's skills or this world's. Earth knowledge a grown mind brings whole starts as a finished Basic path (tier 10 of 10); the rest is a faster start. A path is only given if a four-year-old body passes its unlock gates, and carried tiers pay no stats. Every child starts with Letters 1, a four-year-old's speech.
+- **What you were good at**: knowledge from Earth, never this body's skills or this world's. Earth knowledge a grown mind brings whole starts as a finished Basic path (tier 10 of 10); the rest is a faster start. A path is only given if a four-year-old body passes its unlock gates, and carried tiers pay no stats. Every child starts with Letters 1, a four-year-old's speech.
   - *Numbers* (accounts, science, engineering): Numeracy, tier 10
   - *Noticing* (police, research, nursing): Observation, tier 10
   - *Stillness* (meditation, music, prayer): Breath, tier 2 (sitting still and counting; feeling the Wellspring is this world's and opens at seven)
@@ -45,19 +44,24 @@ Written to read like a person wrote it (Dec 2026 rewrite):
 
 - Second person, present tense in scenes. Short paragraphs, 60-180 words a turn, the first scene a little longer.
 - Concrete nouns and plain verbs; at most one simile a passage. Use two senses, sometimes three.
-- The child understands the world only partly, so show it through what people do and point at, and the words the child catches. No "as you know" exposition.
+- The child knows nothing of this world but follows what people say. Show places and customs through what people do. No "as you know" exposition, and no vocabulary lessons.
 - Dialogue sounds spoken: short, interrupted, with things left unsaid.
 - Avoid the common AI tells: "not X but Y" contrasts, lists of three, stacked metaphors, stock phrases ("a long moment", "somehow", "the weight of", "something shifted"), and closing on a one-line dramatic paragraph.
+- Don't repeat the player's action back to them. Start with what happens next.
+- Don't show love or worry as a look or touch that lasts "longer than it needs to". Give the person something to do or say.
+- Plain text, no asterisks.
 - End a scene on the situation, not an instruction. Suggestions are separate.
 - The out-of-character guide is plain and brief, like help text a person wrote.
+
+The narrator's full instructions are in `packages/dm/src/narrator.ts`. `styleNotes` there spots slips in the last few turns and tells the narrator before the next one, so the player never waits for a rewrite over style.
 
 ## First scene
 
 `Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR · Fenwick house · Clear and very cold`
 
-Before the game starts the player answers two questions: their name (a first name, or a first and family name) and what their old life trained them for. A family name replaces Fenwick for the whole family in every name and scene (`personalizeWorld`); a first name alone keeps Fenwick. A short out-of-character guide then explains that the character knows nothing of this world and how to play.
+A family name replaces Fenwick for the whole family in every name and scene (`personalizeWorld`); a first name alone keeps Fenwick. A short out-of-character guide then explains that the character knows nothing of this world and how to play.
 
-The scene text lives in `content/world/opening.yaml` (`first_scene.text`). It is written for a player with no knowledge of the world: Bryn and Hesper introduce themselves by name, the fever explains why the child knows nothing, and every place and person is named as it's pointed at. The child knows only Bryn and Hesper at the start; anyone else is introduced when met in a scene or spoken to (`GameState.known`), and the narrator and the Ideas line never name a stranger.
+The scene text lives in `content/world/opening.yaml` (`first_scene.text`). It is written for a player with no knowledge of the world: the player learns names from what people call each other, the fever explains why the child knows nothing, and every place and person is named as it's pointed at. The child knows only Bryn and Hesper at the start; anyone else is introduced when met in a scene or spoken to (`GameState.known`), and the narrator and the Ideas line never name a stranger.
 
 Suggested actions: *Ask Bryn where you are.* · *Shut your eyes and try to read it.* · *Ask your mam what happened while you were sick.* · *Ask what the bell is.* · *Try to climb down the ladder on your own.*
 

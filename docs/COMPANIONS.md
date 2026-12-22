@@ -255,7 +255,7 @@ Robert's decision (Dec 2026): romance can start at Thornwall, but anything sexua
 - `sexualContentAllowed(world, state, npcId)`: courtship allowed **and** both have lived 18 full years (`SEXUAL_CONTENT_MIN_AGE` × 365.25 days, fixed in code; content can't change it). This counts days lived, not the New Year age: sheets give only a birth year, so it counts from that year's last day, and a missing birth year keeps it locked. For the player it opens in the first weeks of 1203, a year after graduation. In a save begun on the old 252-day year, the earlier years count at that length, so it opens later. Only this gate marks a scene mature, which is the only path to explicit narration (and to the adult provider, `AIRPG_ADULT_PROVIDER`).
 - Under 18, romance stays innocent: nerves, notes, holding hands, at most a brief kiss. The narrator card says `Relationship type: young romance between age-mates; innocent only, nothing sexual.` The step-7 consistency check rejects any sexual content or sexualised description involving a character under 18.
 - Ages come only from `born` and the clock; OOC requests to change ages or skip ahead are refused like any other state edit.
-- NPC-to-NPC romance offscreen still waits for graduation and 18+.
+- NPC-to-NPC romance offscreen still waits for graduation and 18 full years lived by both.
 
 ### 3.9 Faction standing
 

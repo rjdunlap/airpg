@@ -7,7 +7,7 @@ summary: >
   edge of the Hollow, on the Long Night of 1184 AR. For three years your old life sat under
   a fog. On the Long Night before you were counted four, a fever burned the fog away. You wake on
   Ringing Day 1188 knowing exactly who you were, in a body that can barely climb the stairs,
-  in a world whose words you only half know, able to read your private Tally like any child of four,
+  in a world you know nothing about, able to read your private Tally like any child of four,
   but with an adult’s understanding of what practice can do.
 
 # Each start option builds a GameState (see packages/engine/src/world.ts: newGameFromWorld).
@@ -41,10 +41,10 @@ starts:
 # Mark-style +5% step bonus on a childhood path.
 creation:
   questions:
-    - { id: name, ask: "What's your name in this life? A first name, or a first and family name.", note: "Asked before the game starts. A family name given here replaces Fenwick for the whole family (personalizeWorld); a first name alone keeps Fenwick. The opening scene uses {name} and {family}." }
+    - { id: name, ask: "What's your name in this life?", note: "Asked before the game starts. The hint under the field explains family names. A family name given here replaces Fenwick for the whole family (personalizeWorld); a first name alone keeps Fenwick. The opening scene uses {name} and {family}." }
     - { id: past_life, ask: "Who were you before? Where, what did you do, who did you love?", mechanical: false }
     - { id: death, ask: "How did that life end? (You can leave it blurry.)", mechanical: false }
-    - { id: keep, ask: "Name one thing from that life you'd give anything to see again.", mechanical: false, note: "A quiet hook the narrator may echo years later." }
+    - { id: keep, ask: "Is there one thing from that life you'd give anything to see again?", mechanical: false, note: "Optional on the setup screen. The narrator is reminded of it rarely (missesNow in packages/dm/src/loop.ts)." }
   # Gifted-style: the old life carries over as knowledge from Earth, not as this body's skills or
   # this world's. Earth knowledge a grown mind brings whole (numbers, noticing) starts as a
   # finished Basic path, tier 10 of 10. Stillness starts Breath only as far as sitting still and
@@ -52,15 +52,22 @@ creation:
   # Words, body and hands are this world's language, a four-year-old's legs and tools too big to
   # hold, so they give a faster start (+10% steps) rather than tiers. Every child starts with
   # Letters 1 (a four-year-old's speech) from the start option, not from the knack.
+  # `gives` is what the setup screen tells the player; keep it true to `bonus` and `start_path`.
   knack:
-    ask: "What did your old life train you in?"
+    ask: "What were you good at in your old life?"
     options:
-      - { id: numbers,   label: "Numbers: accounts, science, engineering", bonus: { pathId: numeracy, pct: 0.05 },   start_path: { pathId: numeracy, tier: 10 } }
-      - { id: watcher,   label: "Noticing: police, research, nursing",     bonus: { pathId: observation, pct: 0.05 }, start_path: { pathId: observation, tier: 10 } }
-      - { id: stillness, label: "Stillness: meditation, music, prayer",    bonus: { pathId: breath, pct: 0.05 },     start_path: { pathId: breath, tier: 2 } }
-      - { id: scholar,   label: "Words: study, teaching, languages",       bonus: { pathId: letters, pct: 0.1 } }
-      - { id: athlete,   label: "Your body: sport, labour, dance",         bonus: { pathId: footing, pct: 0.1 } }
-      - { id: maker,     label: "Your hands: building, repair, machines",  bonus: { pathId: bellcraft, pct: 0.1 } }
+      - { id: numbers,   label: "Numbers: accounts, science, engineering", bonus: { pathId: numeracy, pct: 0.05 },   start_path: { pathId: numeracy, tier: 10 },
+          gives: "You keep the whole skill: Numeracy starts finished." }
+      - { id: watcher,   label: "Noticing: police, research, nursing",     bonus: { pathId: observation, pct: 0.05 }, start_path: { pathId: observation, tier: 10 },
+          gives: "You keep the whole skill: Observation starts finished." }
+      - { id: stillness, label: "Stillness: meditation, music, prayer",    bonus: { pathId: breath, pct: 0.05 },     start_path: { pathId: breath, tier: 2 },
+          gives: "You start partway: you can already sit still and count your breath." }
+      - { id: scholar,   label: "Words: study, teaching, languages",       bonus: { pathId: letters, pct: 0.1 },
+          gives: "You start from scratch, but learn to read and write 10% faster." }
+      - { id: athlete,   label: "Your body: sport, labour, dance",         bonus: { pathId: footing, pct: 0.1 },
+          gives: "You start from scratch, but learn to walk, climb and run 10% faster." }
+      - { id: maker,     label: "Your hands: building, repair, machines",  bonus: { pathId: bellcraft, pct: 0.1 },
+          gives: "You start from scratch, but learn your family's bell-keeping 10% faster, from age five." }
   # The old life's language is a setting, not a question: English for now (the game is
   # English-only); later the host can take it from the browser's language.
 
@@ -72,9 +79,9 @@ prologue: |
   as if he was praying, or apologising.
 
   After that, almost nothing for three years. A hand that smelled of rosemary. A girl shouting
-  a word in your face until you shouted it back. Then a fever, the night before your fourth
-  birthday, and when it broke you were yourself again, all of you, in a body that can't reach
-  the latch on the door.
+  a word in your face until you shouted it back. Then three days of fever. It broke on the morning
+  you turned four, and you were yourself again, all of you, in a body too short to reach a door
+  latch.
 
 first_scene:
   id: ringing_day_morning
@@ -85,23 +92,23 @@ first_scene:
   weather: "Clear and very cold. Frost on the inside of the shutters."
   # Out-of-character orientation shown once, before the prologue. Plain words, no lore.
   guide: |
-    Before you start: your character remembers their old life and nothing about this one.
-    Not the people, not the place, barely the language. So ask. Point at things. Get it wrong.
-    People will explain.
+    You remember your old life, but everything here is new to you. Ask about anything. Nobody
+    expects a four-year-old to know.
 
-    Type what you want to do in your own words, or tap a suggestion. The game handles the numbers.
+    Type what you want to do in your own words, or tap a suggestion. The game keeps track of time,
+    skills and health for you.
   text: |
     It's very early and very cold, and someone is sitting on your legs.
 
     A girl, nine or ten, with a gap where a front tooth should be. She sees your eyes open and
-    shrieks down through the floor, "Mam! Pudding's up!" Then she's back to you, talking fast and
-    bright in a language you only half have, though you catch "{name}". Before you can
+    shrieks down through the floor, "Mam! Pudding's up!" Then she's back to you, talking
+    too fast to follow, though you catch "{name}". Before you can
     work out a reply she has pushed a cold cup into your hands and is watching to make sure you drink.
 
     Below you a ladder takes someone's weight, one uneven rung at a time. A woman's head comes up
     through the hatch, flour on one cheek. "Bryn. Off. You'll squash the child." The girl doesn't
     move. The woman climbs up anyway, kneels, and puts the back of her hand to your forehead. She
-    keeps it there a long moment, then lets out a breath that sounds like it has waited three days.
+    keeps it there while the girl fidgets, and then her shoulders come down.
 
     "There you are, Pudding," she says, and smooths your hair down, and then does it again.
     "Hungry? You'll eat. Bryn, the broth."
@@ -111,13 +118,13 @@ first_scene:
     "Because I said."
 
     Overhead the bell starts up and the whole loft hums. Between two strokes a man's voice calls
-    down from somewhere above the ceiling, "Hes? They awake?" The woman shouts back, "Ring your
+    down from somewhere above the ceiling, "Hes? Is Pudding awake?" The woman shouts back, "Ring your
     bell, Oswin," but she's smiling when she says it.
 
     There's something else, too. It has been there since you woke, sitting at the back of your
     mind like a word on the tip of your tongue. If you shut your eyes, you think you could read it.
   narrator_notes:
-    - "The player knows nothing of this world. The family knows the child and never introduces themselves; the player learns names from what people call each other. The fever is the in-world reason for odd questions: if the child asks who someone is, they laugh or worry, then answer. Teach a word or two at a time."
+    - "The player knows nothing of this world. The family knows the child and never introduces themselves; the player learns names from what people call each other. The fever is the in-world reason for odd questions: if the child asks who someone is, they laugh or worry, then answer."
     - "Introduce people only as they're met. Oswin (Da) is up in the tower ringing; he comes down at the Noon bell with honey cake, glad to see the child up, and acts like the father he is."
     - "If the player reads the Tally, show their real sheet (paths, steps, stats as grades) as their private reading, and explain in a line what each part means. Nobody else can see it."
     - "Hesper senses something changed in the child after the fever. She won't say so."
@@ -125,7 +132,7 @@ first_scene:
     - "Today is Ringing Day, the New Year: every bell rings at once and everyone turns a year older, so the child is four today. The family treats it as a birthday and a holiday at once."
     - "The day has a shape, and it moves on whether or not the player pushes it. After breakfast Mam gets the child washed and into a clean smock, because the whole village gathers on the green this morning. Bryn is wild to go and keeps saying so. By mid-morning they walk out to the green: neighbours, children the child's age, someone selling hot chestnuts, all of Lowbell waiting for the great ringing at Noon."
     - "At the Noon bell every bell in Lowbell rings at once from Da's tower. Afterwards Oswin (Da) comes down, finds the family on the green with honey cake, and lifts the child up to see. The afternoon is games and visiting; evening is supper at home and early bed."
-    - "Each turn on this first day should teach the player something concrete: a word, a name, what the bell is, what happened during the fever, what today is, or where the family is going next."
+    - "Each turn on this first day should teach the player something concrete: a name, what the bell is, what happened during the fever, what today is, or where the family is going next."
   suggested_actions:
     - "Ask Bryn where you are."
     - "Shut your eyes and try to read it."

@@ -1,5 +1,5 @@
 import {Chat, Memory, NARRATION_FAILED, tool, string, type Model} from "@airpg/dm";
-import {beatOptions, encounterView, formatWorldDate, toSlotIndex, type CompiledWorld, type GameState} from "@airpg/engine";
+import {beatOptions, choiceLabel, encounterView, formatWorldDate, toSlotIndex, type CompiledWorld, type GameState} from "@airpg/engine";
 import {profiles, introduction, type Profile} from "./scenarios.js";
 
 export interface Config {
@@ -32,7 +32,7 @@ export function publicView(game:CompiledWorld,s:GameState) {
   return {
     date: formatWorldDate(game.world,s.clock,s.player),
     scene:e?.name,
-    decisions:choices.map(k=>k.replaceAll("_"," ")),
+    decisions:choices.map(k=>choiceLabel(s,k)),
     actionsLeft:field?.remaining, moves:field?.moves.map(m=>m.label),
     paths:Object.values(s.player.paths).filter(p=>p.status==="active").map(p=>[p.pathId,p.tier]),
     effort:s.player.effort, preparations:s.creations?.map(w=>w.title),

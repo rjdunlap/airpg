@@ -470,6 +470,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     achievements.push({
       id,
       name: String(m.name),
+      text: str(m.text),
       practiceDrill: condition.kind === "training_days" && str(condition.drill)
         ? practiceKey(String(condition.pathId), String(condition.drill)) : undefined,
       reward: r ? { pathId: String(r.pathId), steps: Number(r.steps) } : undefined,
@@ -857,6 +858,7 @@ export interface NewWorldGameOptions {
   knack?: string;
   /** The language the player spoke in their old life; remembered, not a skill of this world. */
   oldLanguage?: string;
+  misses?: string;
 }
 
 /** The surname the family YAML is written with. A player-chosen family name replaces it everywhere. */
@@ -907,6 +909,8 @@ export function personalizeWorld(compiled: CompiledWorld, player: { name: string
 export function knows(s: GameState, npcId: string): boolean {
   return s.known === undefined || s.known.includes(npcId);
 }
+
+export const MAX_MISSES = 100;
 
 /** Build a fresh GameState from an opening start option. Refuses a world with errors. */
 export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOptions): GameState {
@@ -965,6 +969,11 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     const lang = opts.oldLanguage.trim();
     if (!/^[\p{L}][\p{L} '’-]{0,29}$/u.test(lang)) throw new Error("Give the language as a word or two, like English.");
     player.oldLanguage = lang;
+  }
+  const misses = opts.misses?.replace(/\s+/g, " ").trim();
+  if (misses) {
+    if (misses.length > MAX_MISSES) throw new Error(`Keep what you miss to ${MAX_MISSES} characters.`);
+    player.misses = misses;
   }
   const schedule: ScheduledEvent[] = world.events
     .filter((e) => e.id !== "first_scene" && compare(e.at, start.clock) > 0)

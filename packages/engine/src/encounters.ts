@@ -38,7 +38,7 @@ const encounters: Record<string, Encounter> = {
     ],
     challenges: [{
       target: "gather_flock", paths: ["footing", "observation", "bellcraft", "breath", "everyday_singing", "everyday_herding"],
-      goal: "Guide all three ewes home from inside the boundary in one move.",
+      goal: "Guide all three ewes home from inside the boundary in one go.",
       risk: "They scatter. Bryn follows the bells and maps the fault instead.",
       success: "ewes_home", failure: "drift_map",
       when: has => !has("sound_bucket") && !has("trace_bells"),
@@ -53,12 +53,12 @@ const encounters: Record<string, Encounter> = {
       { id: "compare_clocks", label: "Have the keepers compare and sign the two clocks’ readings." },
       { id: "survey_tracks", label: "Have Finn trace the missing hoofprints with witnesses and sign the drift survey." },
       { id: "seek_easement", label: "Ask Finn to negotiate grazing rights." },
-      { id: "recover_case", label: "Finn retrieves the stranded case too late. Its watch proves drift.",
+      { id: "recover_case", label: "Send Finn after the stranded case.",
         when: has => (has("float_doses") || has("case_stranded")) && !has("doses_delivered") },
     ],
     challenges: [{
       target: "rush_doses", paths: ["archery", "fieldcraft", "bellcraft", "wards", "balance", "spearwork", "everyday_weaving", "everyday_basket_weaving", "everyday_knot_tying"],
-      goal: "Get the six doses across in one move using the equipment on the bank.",
+      goal: "Get the six doses across in one go, using the equipment on the bank.",
       risk: "The case catches in the reeds. Finn can retrieve it if daylight remains.",
       success: "doses_delivered", failure: "case_stranded",
       when: has => !has("float_doses") && !has("rig_line"),
