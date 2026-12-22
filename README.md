@@ -54,7 +54,7 @@ AIRPG_PROVIDER=claude npm run game:web
 
 Claude Sonnet is the default; set `AIRPG_MODEL` or `AIRPG_SMALL_MODEL` to a Claude Code model alias or ID to change it. This sends game instructions, relevant campaign state, and narrative history to Anthropic. The same local campaign is used when switching providers. Sign in with `claude` on the Mac first. Each model request uses a fresh Claude Code session with tools disabled.
 
-Adult intimate scenes (a date between characters who are both 18 or older and already dating or partners, gated by the engine) can go to a different provider. Set `AIRPG_ADULT_PROVIDER=codex` (and optionally `AIRPG_ADULT_MODEL`) to send just those narration and check requests to Codex, where they may be written explicitly; everything else stays on `AIRPG_PROVIDER`. Without it, those scenes fade to black:
+Adult intimate scenes (a date between characters who have both lived 18 full years and already dating or partners, gated by the engine) can go to a different provider. Set `AIRPG_ADULT_PROVIDER=codex` (and optionally `AIRPG_ADULT_MODEL`) to send just those narration and check requests to Codex, where they may be written explicitly; everything else stays on `AIRPG_PROVIDER`. Without it, those scenes fade to black:
 
 ```
 AIRPG_PROVIDER=claude AIRPG_ADULT_PROVIDER=codex npm run game:web

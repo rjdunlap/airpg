@@ -38,10 +38,10 @@ fronts:
       - { id: failing_wards, type: "Failing protection", impulse: "to go dark one stone at a time", doom: destruction }
       - { id: moor_thing, type: "Hollowkin scout", impulse: "to test the fence", doom: pestilence }
     portents:
-      - { year: 1188, term: 3, week: 12, day: 6, slot: 2, text: "Two stones go dark for an hour on the Long Night, then relight (temporary)." }
+      - { year: 1188, term: 3, week: 18, day: 6, slot: 2, text: "Two stones go dark for an hour on the Long Night, then relight (temporary)." }
       - { not_before: 1191, text: "Sheep go missing beyond the south stones.", public: "Sheep have been going missing beyond the south stones, and nobody has found so much as a scrap of wool." }
       - { not_before: 1191, term: 2, text: "Something with too many joints is seen on the moor at Vesper. Bryn sees it.", public: "Bryn swears she saw something on the moor at Vesper with too many joints. The grown-ups tell her it was a trick of the light." }
-      - { not_before: 1192, term: 2, week: 6, day: 4, slot: 2, unless: stones_repaired, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9).", public: "The fifth boundary stone has gone dark, and this time it hasn't lit again." }
+      - { not_before: 1192, term: 2, week: 9, day: 4, slot: 2, unless: stones_repaired, text: "The fifth stone goes dark and stays dark (the lasting failure, ages 7-9).", public: "The fifth boundary stone has gone dark, and this time it hasn't lit again." }
     stakes:
       - "Does Sister Ilse find out why the stones are failing?"
       - "Does the child's presence have anything to do with it?"

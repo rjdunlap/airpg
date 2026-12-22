@@ -40,12 +40,12 @@ it("enlistment splits the family and takes two days to reach Maud", () => {
 it("requires seasonal practice for Oswin's early approval", () => {
   let s = choose(scene("tower_1189"), "repair_tower");
   s.schedule = [];
-  const skip = resolve(s, { kind: "routine", weeks: 12, week: ["rest"] }, game.content).state;
+  const skip = resolve(s, { kind: "routine", weeks: 17, week: ["rest"] }, game.content).state;
   expect(skip.player.mentorApprovals).toEqual([]);
   s = resolve(s, { kind: "unlock_path", pathId: "bellcraft" }, game.content).state;
   const trained = resolve(
     s,
-    { kind: "routine", weeks: 12, week: [{ pathId: "bellcraft", drillId: "oiling" }, "rest", "rest"] },
+    { kind: "routine", weeks: 17, week: [{ pathId: "bellcraft", drillId: "oiling" }, "rest", "rest"] },
     game.content,
   ).state;
   expect(trained.player.mentorApprovals).toContain("oswin_fenwick:bellcraft");
@@ -57,7 +57,7 @@ it("links testimony and wages to the actual funding route", () => {
     let s = choose(fees, choice);
     s.schedule = s.schedule.filter((e) => e.id === "merit_trial_1198");
     for (let i = 0; i < 4 && !s.pending; i++)
-      s = resolve(s, { kind: "routine", week: ["rest"], weeks: 12 }, game.content).state;
+      s = resolve(s, { kind: "routine", week: ["rest"], weeks: 18 }, game.content).state;
     return s;
   }
   const witnessed = trial("testify_fees");

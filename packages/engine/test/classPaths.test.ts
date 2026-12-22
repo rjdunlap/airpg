@@ -78,12 +78,12 @@ it("shares the daily cap between qualifying training and paid career work", () =
   expect(batched.clock).toEqual(next.clock);
 });
 
-it("can complete a dedicated Basic Class in five years and promote once to Adept", () => {
+it("can complete a dedicated Basic Class in 180 weeks and promote once to Adept", () => {
   let s = go(prepare(start()), { kind: "choose_class", classId: "class_marchguard" }).state;
   for (let season = 0; season < 15; season++) {
     s = go(s, { kind: "routine", week: ["class_work", "rest", "rest"], weeks: 12 }).state;
   }
-  expect(s.player.age).toBe(17);
+  expect(s.player.age).toBe(15); // about three and a half years
   expect(s.player.classPath).toMatchObject({ rank: "adept", tier: 2, steps: 80 });
   expect(s.player.seeds).toContainEqual({ pathId: "class_marchguard", grade: "lesser" });
   expect(s.player.seeds.filter((seed) => seed.pathId === "class_marchguard")).toHaveLength(1);

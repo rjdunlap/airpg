@@ -1,4 +1,4 @@
-import { toSlotIndex } from "./calendar.js";
+import { toSlotIndex, WEEKS_PER_YEAR } from "./calendar.js";
 import { validateProposals } from "./proposals.js";
 import type { GameState } from "./types.js";
 import { STAGES, whereIs, type World, type NpcSheet } from "./world.js";
@@ -52,7 +52,7 @@ export function seedFamilyBonds(s: GameState, world: World) {
     // A lifetime together: a standing modifier that never fades (axes are always recomputed from modifiers).
     b.modifiers.push({ label: "family", source: -1, at: now, changes: { familiarity: 90, trust: 60, affection: 75, respect: 40 }, halfLife: 1e9 });
     project(b, now);
-    b.since = b.met = now - 4 * 21 * 12 * 4; // known since birth, for the stage clocks
+    b.since = b.met = now - 4 * WEEKS_PER_YEAR * 21; // known since birth, for the stage clocks
   }
 }
 

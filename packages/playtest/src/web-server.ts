@@ -5,7 +5,7 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chat, Memory, readsTally, type Model, type Session } from "@airpg/dm";
-import { newGameFromWorld, type GameState } from "@airpg/engine";
+import { migrateSave, newGameFromWorld, type GameState } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
@@ -23,7 +23,8 @@ export function createGameServer(model: Model, dir: string, token: string) {
   let session: Session = { campaign: "campaign", branch: "main", session: randomUUID() };
   session.session = memory.unfinishedSession(session) ?? session.session;
   // A new campaign waits for the player to answer the creation questions (name, knack).
-  const saved = memory.loadSave(session);
+  const stored = memory.loadSave(session);
+  const saved = stored && migrateSave(stored, game);
   if (saved && saved.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${saved.ruleset}; loaded ${game.content.id}.`);
   let chat: Chat | undefined = saved ? new Chat(game, saved, model, memory, session, { durable: true }) : undefined;
   // The game is English-only for now, so the old life's language is a setting, not a question.

@@ -56,14 +56,14 @@ Lowbell is mapped down to individual buildings (the Fenwick house, the bell towe
 
 ## 4. Calendar and time
 
-The engine's clock (3 slots a day, 7-day weeks, 12-week terms, 3 terms a year) is this world's real calendar: the three terms *are* the three seasons, and Thornwall's year follows them.
+The engine's clock (3 slots a day, 7-day weeks, 3 terms a year of 17, 17 and 18 weeks, 364 days in all) is this world's real calendar: the three terms *are* the three seasons, and Thornwall's year follows them: classes run in weeks 1-12 of each term, and the rest is holiday.
 
 - **Era**: years *After Ringing* (AR), counted from the hanging of the Great Bell at the end of the Long Dusk. The opening year is **1188 AR**, engine clock year 1.
 - **Seasons**: **Seedtide** (thaw, planting, the Spring Census), **Suntide** (long days, the Midsun Fair, hollowkin are slowest), **Frosttide** (harvest, snow, the Long Night).
 - **Weekdays**: Firstbell, Ironday, Millday, Lampday (shrine lessons), Marketday, Hearthday, Stillday (rest).
 - **Day slots** are named for the bells: *Matin bell* (morning), *Noon bell* (afternoon), *Vesper bell* (evening).
 - **Age** is counted at New Year: everyone turns a year older on **Ringing Day**, not their birthday. The engine does the same, which keeps age gates simple and gives the world a nice custom (a child born on the Long Night is "a year old by morning").
-- **Festivals**: Ringing Day (Seedtide wk 1), the Spring Census (Seedtide wk 3), Midsun Fair (Suntide wk 6), Harvest Home (Frosttide wk 4), the Long Night (last night of the year, bells ring till dawn in remembrance of the Sundering).
+- **Festivals**: Ringing Day (Seedtide wk 1), the Spring Census (Seedtide wk 3), Midsun Fair (Suntide wk 9), Harvest Home (Frosttide wk 4), the Long Night (last night of the year, bells ring till dawn in remembrance of the Sundering).
 
 Status header in childhood: `Age 4 · Firstbell morning, Week 1 of Seedtide, 1188 AR · Fenwick house · Clear`.
 

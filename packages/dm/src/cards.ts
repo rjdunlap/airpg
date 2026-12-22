@@ -2,6 +2,7 @@ import {
   romanceEligible,
   sexualContentAllowed,
   adultNpcEligible,
+  npcCompletedAdult,
   bondCallbacks,
   formatWorldDate,
   npcCompany,
@@ -19,7 +20,7 @@ export function card(world: World, s: GameState, id: string) {
     const otherId = pair.people.find((person) => person !== id);
     const other = otherId && world.npcs[otherId];
     if (!other || pair.meetings < 3 || pair.rapport < 12) return [];
-    const adult = sexualContentAllowed(world, s, id) && adultNpcEligible(world, s.clock, other.id).ok;
+    const adult = sexualContentAllowed(world, s, id) && adultNpcEligible(world, s.clock, other.id).ok && npcCompletedAdult(world, s, other.id);
     return [{
       name: other.name,
       ...(adult && pair.romance && pair.romance.stage !== "none" ? { romanceStage: pair.romance.stage } : {}),

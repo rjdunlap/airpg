@@ -68,7 +68,7 @@ export async function run(game:CompiledWorld, initial:GameState, config:Config, 
     for (let i=0;i<config.turns;i++) {
       const pending = s.schedule.find(e=>e.id===s.pending);
       const request = {system:playerRules+" "+profiles[config.profile]+
-        (config.campaign ? " Play a campaign. Use seasonal training routines of up to 12 weeks between important scenes. Attend scheduled exams and reviews." : "")+
+        (config.campaign ? " Play a campaign. Use seasonal training routines of up to 18 weeks between important scenes. Attend scheduled exams and reviews." : "")+
         (i===0 && config.directive ? " First decision for this comparison: "+config.directive : ""),
         data:JSON.stringify(context()),tool:playerTool};
       const line=config.script?.[i] ?? (i===0 ? config.fixedAction : undefined);

@@ -431,8 +431,8 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     setting: world.name,
   };
   const placed: Recall = { ...input.recall, world: setting(world, s, input.text, { npcId: intent.kind === "visit" ? intent.npcId : undefined, eventId: s.pending ?? (intent.kind === "attend" ? state.pending : undefined) }) };
-  // An intimate scene: a date between partners who are dating or committed and BOTH 18+.
-  // sexualContentAllowed has a fixed 18 minimum, separate from the (lower) courtship age.
+  // An intimate scene: a date between partners who are dating or committed and have BOTH lived 18 full years.
+  // sexualContentAllowed counts days lived, not the New Year age, and is separate from the courtship age.
   const mature = result.events.some(
     (e) =>
       e.type === "rel.romance_visit" &&

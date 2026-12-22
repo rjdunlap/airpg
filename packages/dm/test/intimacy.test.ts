@@ -10,7 +10,7 @@ const npcId = "tamsin_reed";
 function couple(adult: boolean): GameState {
   let s = newGameFromWorld(game, { seed: 11 });
   s.schedule = [];
-  s.clock.year = s.player.bornYear! + 19;
+  s.clock.year = s.player.bornYear! + 20; // both have lived 18 full years
   s.player.flags.push("enrolled", "graduated");
   s = resolve(s, { kind: "visit", npcId, action: "talk" }, game.content).state;
   const b = s.bonds[npcId]!;

@@ -8,6 +8,7 @@ export * from "./content.js";
 export * from "./engine.js";
 export * from "./proposals.js";
 export * from "./world.js";
+export { migrateSave } from "./migrate.js";
 export { options as beatOptions } from "./decisions.js";
 export { encounterView, surveyDaylight, winterProject, independentProjects } from "./encounters.js";
 export { isFamily, reachable, VISITS, type Bond, type Visit } from "./relationships.js";

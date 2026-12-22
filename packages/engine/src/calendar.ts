@@ -2,8 +2,15 @@
 
 import { DAY_SLOTS, SLOT_LENGTH_MINUTES, SLOT_START_MINUTES, type Clock } from "./types.js";
 
-export const WEEKS_PER_TERM = 12;
-export const TERMS_PER_YEAR = 3;
+/** Weeks in each term. 52 weeks make a year of 364 days, as close to 365 as whole weeks allow,
+ *  so every year starts on the first weekday. */
+export const TERM_WEEKS: readonly number[] = [17, 17, 18];
+export const TERMS_PER_YEAR = TERM_WEEKS.length;
+export const WEEKS_PER_YEAR = TERM_WEEKS.reduce((a, b) => a + b, 0);
+/** The longest season, and so the longest stretch one routine can cover. */
+export const LONGEST_TERM_WEEKS = Math.max(...TERM_WEEKS);
+export const weeksInTerm = (term: number) => TERM_WEEKS[term - 1] ?? 0;
+const termStart = (term: number) => TERM_WEEKS.slice(0, term - 1).reduce((a, b) => a + b, 0);
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export function advance(clock: Clock, slots = 1): { clock: Clock; newDays: number } {
@@ -19,7 +26,7 @@ export function advance(clock: Clock, slots = 1): { clock: Clock; newDays: numbe
       if (c.day > 6) {
         c.day = 0;
         c.week++;
-        if (c.week > WEEKS_PER_TERM) {
+        if (c.week > weeksInTerm(c.term)) {
           c.week = 1;
           c.term++;
           if (c.term > TERMS_PER_YEAR) {
@@ -35,8 +42,32 @@ export function advance(clock: Clock, slots = 1): { clock: Clock; newDays: numbe
 
 /** Absolute slot index, for comparing and diffing clocks. */
 export function toSlotIndex(c: Clock): number {
-  const days = (((c.year - 1) * TERMS_PER_YEAR + (c.term - 1)) * WEEKS_PER_TERM + (c.week - 1)) * 7 + c.day;
+  const days = ((c.year - 1) * WEEKS_PER_YEAR + termStart(c.term) + (c.week - 1)) * 7 + c.day;
   return days * DAY_SLOTS.length + c.slot;
+}
+
+/** Slot index in the 252-day year (three 12-week terms) that rulesets up to 10 used. Only for old saves. */
+export function oldSlotIndex(c: Clock): number {
+  return ((((c.year - 1) * 3 + (c.term - 1)) * 12 + (c.week - 1)) * 7 + c.day) * DAY_SLOTS.length + c.slot;
+}
+
+/** An average calendar year. The adult lock measures lived time against this, not the world's count. */
+export const REAL_YEAR_DAYS = 365.25;
+
+/**
+ * Whole days someone has certainly lived. Sheets give only a birth year, so this counts from its last
+ * day. `shortUntil` marks a save begun on the 252-day year: time before it counts at that length.
+ * Returns undefined when anything needed is missing or malformed, so gates can fail closed.
+ */
+export function daysLived(clock: Clock, bornYear: number | undefined, shortUntil?: Clock): number | undefined {
+  const valid = (c: Clock) => [c.year, c.term, c.week, c.day, c.slot].every(Number.isSafeInteger);
+  if (!Number.isSafeInteger(bornYear) || !valid(clock) || (shortUntil !== undefined && (!shortUntil || !valid(shortUntil)))) return undefined;
+  // The first moment of the next year: nobody born in bornYear can have been born later.
+  const born: Clock = { year: bornYear! + 1, term: 1, week: 1, day: 0, slot: 0 };
+  const slots = shortUntil && compare(shortUntil, born) > 0
+    ? oldSlotIndex(shortUntil) - oldSlotIndex(born) + toSlotIndex(clock) - toSlotIndex(shortUntil)
+    : toSlotIndex(clock) - toSlotIndex(born);
+  return Math.floor(slots / DAY_SLOTS.length);
 }
 
 export function compare(a: Clock, b: Clock): number {

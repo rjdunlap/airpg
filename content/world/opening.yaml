@@ -30,7 +30,7 @@ starts:
     name: "Cradle (age 0)"
     pitch: "For the patient: wake as a newborn on the Long Night and live the fog years."
     born_year: 1184
-    clock: { year: -3, term: 3, week: 12, day: 6, slot: 2 }
+    clock: { year: -3, term: 3, week: 18, day: 6, slot: 2 }
     location: fenwick_house
     stats: { body: 2, mana: 4, mind: 18, spirit: 10, presence: 1 }
     flags: [memories_fogged]  # the old life is only fragments until the fever beat at three
@@ -156,7 +156,7 @@ child_limits:
 # Scheduled story beats. Each becomes an engine ScheduledEvent; blocking beats stop montages.
 beats:
   # Cradle start only: the fog lifts. (Awakening starts after it, so it never fires there.)
-  - { id: the_fever_1187, name: "The fever", at: { year: 0, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: fenwick_house,
+  - { id: the_fever_1187, name: "The fever", at: { year: 0, term: 3, week: 18, day: 6, slot: 2 }, blocking: true, location: fenwick_house,
       cast: [hesper_fenwick], set_flags: [memories_clear], clear_flags: [memories_fogged],
       text: "The night before you are counted four, you burn with fever while the bells ring. When it breaks, you remember everything." }
   - { id: spring_census_1188, choices: [protect_secret, tell_ilse], name: "The Spring Census", at: { year: 1, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: lamp_shrine,
@@ -168,24 +168,24 @@ beats:
   - { id: varen_visit_1188, name: "An old comrade", at: { year: 1, term: 3, week: 2, day: 5, slot: 2 }, blocking: true, location: fenwick_house,
       cast: [instructor_varen, hesper_fenwick, oswin_fenwick, bryn_fenwick],
       text: "Mam’s old sergeant, Aldric Varen, stops for supper on his way to Greywatch. He and Mam talk about people you’ve never heard of, and half of them seem to be dead. Partway through, a spoon clatters on the floor, and only after that do Bryn’s fingers open, as if letting it go. She stares at her hand. Varen doesn’t look at Bryn at all. He’s watching Mam. Then Bryn looks at you." }
-  - { id: long_night_1188, name: "The first Long Night", at: { year: 1, term: 3, week: 12, day: 6, slot: 2 }, blocking: true, location: boundary_stones,
+  - { id: long_night_1188, name: "The first Long Night", at: { year: 1, term: 3, week: 18, day: 6, slot: 2 }, blocking: true, location: boundary_stones,
       cast: [sister_ilse, oswin_fenwick, hesper_fenwick, bryn_fenwick],
       text: "The bells ring all night. Out at the boundary stones, two of them go dark for an hour and then light again before dawn. In the dark Sister Ilse holds up two fingers and asks you, very quietly, ‘How many did you see?’" }
   - { id: tower_1189, name: "A season at the escapement", choices: [decline_repair, repair_tower], at: { year: 2, term: 1, week: 1, day: 1, slot: 1 }, blocking: true, location: bell_tower, cast: [oswin_fenwick], text: "Da sets a worn brass tooth on the bench and turns it so you can see where it’s chipped. He needs someone at the foot of the tower to listen on seven practice days this season, and he’d like it to be you. If you’d rather not, he’ll ask Maud." }
   - { id: sheep_1191, name: "Bryn and the missing sheep", choices: [stay_home, check_tracks], at: { year: 4, term: 2, week: 2, day: 1, slot: 1 }, blocking: true, location: green, cast: [bryn_fenwick], text: "The flock came back three short. Bryn wants to look at the tracks by the fifth boundary stone, and she wants you with her. Tamsin swears she heard the sheep bells ring before the flock even moved, and on the south bank the mill clock and the tower clock don’t agree. Out by the stone, two gates stand open and only one leads home, and three ewes are eyeing the feed bucket. Bryn has chalk, a slate, and time for two jobs before Sergeant Pike takes the night watch. Neither of you is allowed past the boundary." }
   - { id: enlistment_1194, name: "Bryn signs the roll", choices: [side_with_hesper, back_bryn], at: { year: 7, term: 1, week: 1, day: 0, slot: 1 }, blocking: true, location: wardens_post, cast: [hesper_fenwick, bryn_fenwick], text: "Bryn has signed the Wardens’ roll. Mam has taught other recruits how to fall, but she won’t drill her own daughter, and supper is very quiet. Bryn wants a proper send-off. Mam wants someone to ask Bryn to wait." }
   - { id: courier_1194, name: "A letter to the Holds", choices: [keep_routes, carry_letters, redraw_letter], at: { year: 7, term: 3, week: 4, day: 5, slot: 1 }, blocking: true, location: green, cast: [rhodri_iskarsson, warden_sergeant_pike], text: "Bryn brings a fosterling home from Greywatch for Harvest Home: a big Kaer Vael boy called Rhodri, who sings half a journey oath and says the other half belongs to someone back home. He asks you to carry a letter for him. There’s a sketch of his patrol in the margin, and Sergeant Pike has forbidden sending routes. Rhodri could redraw it without the map, but the next courier doesn’t leave until winter." }
-  - { id: fees_1197, name: "The clerk asks for witnesses", choices: [prepare_trial, mill_wages, testify_fees], at: { year: 10, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: harrowgate, escort: hesper_fenwick, cast: [tamsin_reed, corisande_aubrecht], text: "In Harrowgate a clerk is taking sworn evidence about illegal trial fees until noon. Corisande has turned up with receipts against her own house. The mill wants a paid clerk for Saltash, and trial practice starts today. You only have time to commit to one of them." }
+  - { id: fees_1197, name: "The clerk asks for witnesses", choices: [prepare_trial, mill_wages, testify_fees], at: { year: 10, term: 2, week: 9, day: 4, slot: 1 }, blocking: true, location: harrowgate, escort: hesper_fenwick, cast: [tamsin_reed, corisande_aubrecht], text: "In Harrowgate a clerk is taking sworn evidence about illegal trial fees until noon. Corisande has turned up with receipts against her own house. The mill wants a paid clerk for Saltash, and trial practice starts today. You only have time to commit to one of them." }
   - { id: primer_school_1191, name: "Shrine school", at: { year: 4, term: 1, week: 1, day: 3, slot: 2 }, blocking: false, location: lamp_shrine,
       cast: [sister_ilse, tamsin_reed],
       text: "At seven you start Sister Ilse’s Lampday lessons with Tamsin and the other village children." }
-  - { id: midsun_fair_harrowgate, choices: [go_to_fair, watch_stones, lend_mirror], name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 6, day: 4, slot: 1 }, blocking: true, location: green,
+  - { id: midsun_fair_harrowgate, choices: [go_to_fair, watch_stones, lend_mirror], name: "Midsun Fair at Harrowgate", at: { year: 5, term: 2, week: 9, day: 4, slot: 1 }, blocking: true, location: green,
       cast: [bryn_fenwick, hesper_fenwick, oswin_fenwick], escort: hesper_fenwick,
       text: "The cart is leaving for the fair at Harrowgate. A counting house there is paying prizes to anyone who catches mistakes in freight accounts. Bryn is staying behind to watch the fifth stone, and she needs proof of the fault before anyone will send a repair crew. Da has a signal mirror, but someone who knows the tower would have to show Bryn how to use it before the cart goes." }
   - { id: choir_census_1196, choices: [offer_kindness, ask_favor], name: "The Choir comes to Harrowgate", at: { year: 9, term: 1, week: 3, day: 3, slot: 1 }, blocking: true, location: harrowgate,
       cast: [sister_ilse, aveline_marsh, mother_orsolya], escort: sister_ilse,
       text: "At twelve you’re too old to be counted, so Sister Ilse takes you to Harrowgate as her clerk to carry the March register. A Listener of the Quiet Choir sits beside the census table, with a girl in grey at her side. The girl asks for a second test on a trembling child, then stops next to you, and her hand is shaking. Before the register changes hands there’s a moment for a kindness, or a quiet favour." }
-  - { id: merit_trial_1198, choices: [service_bond, house_sponsor], name: "The March merit trial", at: { year: 11, term: 2, week: 6, day: 4, slot: 0 }, blocking: true, location: harrowgate,
+  - { id: merit_trial_1198, choices: [service_bond, house_sponsor], name: "The March merit trial", at: { year: 11, term: 2, week: 9, day: 4, slot: 0 }, blocking: true, location: harrowgate,
       escort: hesper_fenwick,
       text: "The clerk lays out the available terms and waits for your answer." }
   - { id: thornwall_entrance_1199, choices: [stay_unaffiliated, pursue_relay, pursue_lane, pursue_gauge], name: "Thornwall entrance trial", at: { year: 12, term: 1, week: 2, day: 0, slot: 0 }, blocking: true, set_flags: [enrolled], location: thornwall_gate,

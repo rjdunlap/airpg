@@ -15,7 +15,7 @@ import { socializeOffscreen } from "./npcBonds.js";
 
 import { tickRelationships, visit, VISITS, type Visit } from "./relationships.js";
 import { eat, exert, nap, NEEDS, passAwake, PORTIONS, restSlot, sleepMinutes, sleepNight, trainingCondition, type Portion } from "./needs.js";
-import { actionMinutes, trainingSession, MINUTE_VISITS, advance, compare, minutesLeftInSlot, toSlotIndex } from "./calendar.js";
+import { LONGEST_TERM_WEEKS, actionMinutes, trainingSession, MINUTE_VISITS, advance, compare, minutesLeftInSlot, toSlotIndex } from "./calendar.js";
 import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
   checkGates,
@@ -50,7 +50,7 @@ import {
 } from "./types.js";
 
 export const MAX_MONTAGE_SLOTS = 21; // one week
-export const MAX_ROUTINE_WEEKS = 12; // one season
+export const MAX_ROUTINE_WEEKS = LONGEST_TERM_WEEKS; // one season
 export const MAX_FREE_TEXT = 280;
 
 export function newGame(seed: number, name = "Student"): GameState {
@@ -341,7 +341,7 @@ class Turn {
     }
     const clock = this.s.clock;
     const event = world.events.find(e => (e.mentor || e.exam || e.setFlags?.includes("enrolled") || e.setFlags?.includes("graduated")) && compare(e.at,clock) === 0);
-    const birthday = clock.slot === 2 && clock.day === 6 && clock.week === 12 && clock.term === 3;
+    const birthday = advance(clock).clock.year !== clock.year;
     const spellLesson = clock.slot === 1 && clock.day === 5 && !event && !birthday;
     const serviceShift = clock.slot===1 && clock.day===6 && !event && !birthday;
     const ritualShift=clock.slot===2 && clock.day===6 && !event && !birthday;

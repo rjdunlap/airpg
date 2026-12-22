@@ -3,7 +3,7 @@
 # and Lumencia Academy (academy of arms and arts, status header), with no names or text copied.
 id: bellreach
 name: The Bellreach
-canon_version: 10
+canon_version: 11
 tagline: "Every hour is rung. Some souls arrive between the bells."
 
 premise: >
@@ -26,13 +26,14 @@ tone:
   - "Political and personal stakes over spectacle. Magic doesn't solve every problem."
   - "People have lives without the player; most of them aren't thinking about you."
 content_notes:
-  romance: "Courtship can begin at 15, at Thornwall, only between age-mates (at most two years apart) and never with staff or family. Under 18 it stays innocent. Anything sexual needs both characters to be 18 or older; that minimum is fixed in the engine (sexualContentAllowed) and can't be lowered here."
+  romance: "Courtship can begin at 15, at Thornwall, only between age-mates (at most two years apart) and never with staff or family. Under 18 it stays innocent. Anything sexual needs both characters to have lived 18 full years of about 365 days, which comes a year or so after the New Year count says 18; that minimum is fixed in the engine (sexualContentAllowed) and can't be lowered here."
   romance_min_age: 15   # courtship floor in the engine (romanceAllowed); the loader rejects anything lower or non-integer
   hollow_time: "Time inside the Hollow runs wrong for the people there, but the engine clock is global: nobody ages, trains or reaches a birthday faster by going in."
   violence: "Frontier danger is real but rarely gory on screen."
 
 # --- Time -----------------------------------------------------------------------------
-# The engine clock has 3 slots/day, 7-day weeks, 12-week terms, 3 terms/year.
+# The engine clock has 3 slots/day, 7-day weeks and 3 terms/year of 17, 17 and 18 weeks: 52 weeks,
+# 364 days, so a year here is as long as one of ours.
 # In this world those terms ARE the seasons, and the academy year follows them.
 calendar:
   era: "AR"
@@ -59,9 +60,9 @@ calendar:
   festivals:
     - { id: ringing_day, name: Ringing Day, at: { term: 1, week: 1, day: 0 }, note: "New Year. Every bell rings at once; everyone turns a year older." }
     - { id: spring_census, name: The Spring Census, at: { term: 1, week: 3, day: 3 }, note: "Lampfaith sisters count every child under twelve and check for echoes with a glass. Older children may serve as clerks." }
-    - { id: midsun_fair, name: Midsun Fair, at: { term: 2, week: 6, day: 4 }, note: "Fairs, contests, merit trials in county towns." }
+    - { id: midsun_fair, name: Midsun Fair, at: { term: 2, week: 9, day: 4 }, note: "Fairs, contests, merit trials in county towns." }
     - { id: harvest_home, name: Harvest Home, at: { term: 3, week: 4, day: 5 }, note: "Feast; debts settled." }
-    - { id: long_night, name: The Long Night, at: { term: 3, week: 12, day: 6 }, note: "Remembrance of the Sundering. Bells ring all night; nobody sleeps alone." }
+    - { id: long_night, name: The Long Night, at: { term: 3, week: 18, day: 6 }, note: "Remembrance of the Sundering. Bells ring all night; nobody sleeps alone." }
 
 # --- Magic: how the world explains the engine's path rules ---------------------------
 magic:
