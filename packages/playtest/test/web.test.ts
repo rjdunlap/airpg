@@ -54,6 +54,13 @@ it("requires the key and saves a phone turn across server restarts", async (test
     const turn = await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "I talk to Bryn." }) });
     expect(turn.status).toBe(200);
     const reply = await turn.json();
+    // Talking finds the first skill. It's dormant, and one tap puts it in a slot.
+    expect(reply.progress.join("\n")).toMatch(/New skill: Speech\nSpeech is dormant, so practice won't improve it yet\. Make it active to start\. You can have 10 active skills at once\./);
+    expect(reply.suggestions[0]).toBe("Make Speech active");
+    const slotted = await (await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "Make Speech active" }) })).json();
+    expect(slotted.progress).toContain("Speech is active and uses 1 of your 10 slots. Practising it now earns steps toward the next tier.");
+    expect(slotted.suggestions).not.toContain("Make Speech active");
+    expect(slotted.view.date).toBe(reply.view.date);
     expect(reply.prose).toBe("Bryn smiles.");
     expect(reply.suggestions.length).toBeGreaterThan(0);
     expect(reply.suggestions.every((suggestion: unknown) => typeof suggestion === "string")).toBe(true);
@@ -69,7 +76,7 @@ it("requires the key and saves a phone turn across server restarts", async (test
     // Skipping ahead is optional, asks what to train, and rejects malformed choices.
     const options = await (await fetch(url + "/api/skip", { headers })).json();
     expect(options).toMatchObject({ available: true, maxFocus: 3 });
-    expect(options.skills.map((k: { name: string }) => k.name)).toContain("Letters");
+    expect(options.skills.map((k: { name: string }) => k.name)).toEqual(["Speech"]);
     for (const skip of [{ weeks: 99, focus: [] }, { weeks: 1 }, { weeks: 1, focus: ["a", "b", "c", "d"] }])
       expect((await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "Skip ahead.", skip }) })).status).toBe(400);
     const status = await (await fetch(url + "/api/status", { headers })).json();
@@ -79,7 +86,7 @@ it("requires the key and saves a phone turn across server restarts", async (test
     app = createGameServer(fake, dir, "test-key");
     url = await listen();
     const resumed = await (await fetch(url + "/api/game", { headers })).json();
-    expect(resumed.history).toHaveLength(2);
+    expect(resumed.history).toHaveLength(3);
     // A reloaded page gets the last turn's ideas back (Robert: they vanished on reload).
     expect(resumed.ideas).toEqual(expect.arrayContaining(["Follow Bryn to the hearth", "Ask what Ringing Day is"]));
     expect(resumed.history[0].prose).toBe("Bryn smiles.");

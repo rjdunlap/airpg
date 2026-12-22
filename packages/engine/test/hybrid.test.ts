@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
@@ -9,7 +10,7 @@ const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.n
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 const climb = { kind: "train", pathId: "footing", drillId: "paced_climb" };
 function start(tier = 2) {
-  const s = rested(newGameFromWorld(game, { seed: 7 }));
+  const s = rested(settled(newGameFromWorld(game, { seed: 7 })));
   s.player.paths.footing = {
     pathId: "footing",
     tier,

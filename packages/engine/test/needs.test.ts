@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
@@ -5,7 +6,7 @@ import { needLevels, newGameFromWorld, resolve, type GameState } from "../src/in
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 // These tests start from fed and rested; the opening's post-fever state is tested below.
-const fresh = () => { const s = newGameFromWorld(game, { seed: 5 }); s.schedule = []; s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const fresh = () => { const s = settled(newGameFromWorld(game, { seed: 5 })); s.schedule = []; s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
 const go = (s: GameState, intent: unknown) => resolve(s, intent, game.content);
 const drill = { kind: "train", pathId: "footing", drillId: "toddling" };
 

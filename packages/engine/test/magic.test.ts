@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
@@ -13,7 +14,7 @@ import {
 } from "../src/index.js";
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 function start(seed = 11) {
-  const s = newGameFromWorld(game, { seed });
+  const s = settled(newGameFromWorld(game, { seed }));
   s.schedule = [];
   s.clock.year = s.player.bornYear! + 15;
   return s;

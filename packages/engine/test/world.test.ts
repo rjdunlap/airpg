@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { describe, expect, it } from "vitest";
@@ -58,7 +59,7 @@ function restUntilYear(s: GameState, year: number): GameState {
 describe("world bible", () => {
   it("compiles with every reference and number checked", () => {
     expect(compileWorld(raw()).errors).toEqual([]);
-    expect(content.id).toBe("bellreach@11");
+    expect(content.id).toBe("bellreach@13");
   });
 
   it("catches broken references", () => {
@@ -110,7 +111,7 @@ describe("world bible", () => {
 describe("ruleset binding", () => {
   it("throws if a world save is resolved without its ruleset, instead of using demo rules", () => {
     const s = start();
-    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@11/);
+    expect(() => resolve(s, { kind: "unlock_path", pathId: "blade" })).toThrow(/ruleset bellreach@13/);
     expect(go(s, { kind: "unlock_path", pathId: "blade" }).refusal).toMatch(/not open to you/);
   });
 
@@ -148,7 +149,7 @@ describe("the awakening opening", () => {
     const s = start({ knack: "scholar" });
     expect(s.player.age).toBe(4);
     expect(formatWorldDate(world, s.clock, s.player)).toBe("Age 4 · Firstbell morning 6:00 AM, Week 1 of Seedtide, 1188 AR");
-    expect(Object.keys(s.player.paths).sort()).toEqual(["footing", "letters"]);
+    expect(s.player.paths).toEqual({}); // Walking and Speech are found by doing them
     expect(s.player.achievements).toEqual(["knack:scholar"]);
     expect(s.player.flags).toContain("memories_clear");
   });
@@ -245,15 +246,15 @@ describe("scheduled events", () => {
   });
 
   it("stops a routine exactly at the Census", () => {
-    const r = go(start(), { kind: "routine", week: [{ pathId: "letters", drillId: "listening" }], weeks: 12 });
+    const r = go(start(), { kind: "routine", week: [{ pathId: "speech", drillId: "listening" }], weeks: 12 });
     expect(r.events.find((e) => e.type === "routine_end")!.payload.stopReason).toBe("interrupted by The Spring Census");
     expect(r.state.clock).toEqual({ year: 1, term: 1, week: 3, day: 3, slot: 1 });
   });
 
   it("plays a routine identically to the same actions taken one by one", () => {
-    const week = Array.from({ length: 21 }, (_, i) => (i % 3 === 2 ? ("rest" as const) : { pathId: i % 3 ? "letters" : "footing", drillId: i % 3 ? "listening" : "toddling" }));
-    const batched = go(start(), { kind: "routine", week, weeks: 1 }).state;
-    let manual = start();
+    const week = Array.from({ length: 21 }, (_, i) => (i % 3 === 2 ? ("rest" as const) : { pathId: i % 3 ? "speech" : "footing", drillId: i % 3 ? "listening" : "toddling" }));
+    const batched = go(settled(start()), { kind: "routine", week, weeks: 1 }).state;
+    let manual = settled(start());
     for (const slot of week) {
       const before = manual.clock;
       const r = go(manual, slot === "rest" ? { kind: "rest" } : { kind: "train", ...slot });
@@ -284,14 +285,14 @@ describe("Marks", () => {
   it("keeps a Mark earned at a threshold in reserve and pays it when the gate opens", () => {
     let s = start();
     s.schedule = [];
-    s.player.paths.letters = { pathId: "letters", steps: 24, tier: 1, status: "active" };
-    s = go(s, { kind: "train", pathId: "letters", drillId: "listening" }).state; // reaches tier II -> A Whole Sentence
+    s.player.paths.speech = { pathId: "speech", steps: 24, tier: 1, status: "active" };
+    s = go(s, { kind: "train", pathId: "speech", drillId: "listening" }).state; // reaches tier II -> A Whole Sentence
     expect(s.player.achievements).toContain("first_sentence");
-    const p = s.player.paths.letters!;
+    const p = s.player.paths.speech!;
     expect(p.tier).toBe(3); // the Mark itself opens tier III
-    expect(p.steps).toBeGreaterThanOrEqual(tierThreshold(content.paths.letters!, 3));
+    expect(p.steps).toBeGreaterThanOrEqual(tierThreshold(content.paths.speech!, 3));
 
-    // At tier III the next gate is Ilse's witness; a Mark landing there waits in reserve.
+    // Letters III waits on Ilse's witness; a Mark landing there waits in reserve.
     const held = structuredClone(s);
     held.player.paths.letters = { pathId: "letters", steps: tierThreshold(content.paths.letters!, 4), tier: 3, status: "active", reserve: 30 };
     held.schedule = [];
@@ -326,14 +327,14 @@ describe("injury", () => {
   it("refuses training in exactly three future slots", () => {
     // Find a seed whose first hard session injures.
     for (let seed = 1; seed < 400; seed++) {
-      const s = rested(newGameFromWorld(compiled, { seed }));
+      const s = rested(settled(newGameFromWorld(compiled, { seed })));
       s.schedule = [];
       const r = go(s, { kind: "train", pathId: "footing", drillId: "toddling", intensity: "hard" });
       if (!r.events.some((e) => e.type === "injury")) continue;
       let state = r.state;
       const outcomes: boolean[] = [];
       for (let i = 0; i < 4; i++) {
-        const t = go(state, { kind: "train", pathId: "letters", drillId: "listening" });
+        const t = go(state, { kind: "train", pathId: "speech", drillId: "listening" });
         outcomes.push(!t.refusal);
         // A refusal costs no time, so the injury only heals as real time passes.
         state = t.refusal ? go(t.state, { kind: "rest" }).state : t.state;
@@ -441,11 +442,11 @@ describe("romance age gate", () => {
 describe("old-life skills", () => {
   it("starts the knack's path at a low tier when the body can use it, and remembers the old language", () => {
     const numbers = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "numbers", oldLanguage: "English" });
-    expect(numbers.player.paths.numeracy).toMatchObject({ tier: 10, status: "active" }); // a finished Basic path
+    expect(numbers.player.paths.numeracy).toMatchObject({ tier: 10, status: "dormant" }); // a finished Basic path holds no slot
     expect(numbers.player.oldLanguage).toBe("English");
-    // Robert: Earth knowledge only. This world's language stays at a four-year-old's level.
-    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "scholar" }).player.paths.letters!.tier).toBe(1);
-    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "athlete" }).player.paths.footing!.tier).toBe(1);
+    // Robert: Earth knowledge only. This world's language and this body are learned from nothing.
+    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "scholar" }).player.paths).toEqual({});
+    expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "athlete" }).player.paths).toEqual({});
     expect(newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "stillness" }).player.paths.breath!.tier).toBe(2);
     // Bellcraft opens at five: the maker knack is only a head start, and no stats are given.
     const maker = newGameFromWorld(compiled, { seed: 7, name: "Wren", knack: "maker" });

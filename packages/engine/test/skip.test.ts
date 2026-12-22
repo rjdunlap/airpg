@@ -1,10 +1,11 @@
+import { settled } from "./settled.js";
 import { describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
 import { newGameFromWorld, resolve, toSlotIndex, type GameState } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => { const s = newGameFromWorld(game, { seed: 5 }); s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const start = () => { const s = settled(newGameFromWorld(game, { seed: 5 })); s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
 const go = (s: GameState, intent: unknown) => resolve(s, intent, game.content);
 const summary = (r: ReturnType<typeof go>) => r.events.find((e) => e.type === "time_skipped")!.payload as { days: number; sessions: Record<string, number>; interrupted?: string };
 
@@ -38,10 +39,10 @@ describe("optional time skips", () => {
   });
 
   it("stops at the next scene and can't skip past it", () => {
-    const r = go(start(), { kind: "skip", focus: ["letters"], weeks: 0 });
+    const r = go(start(), { kind: "skip", focus: ["speech"], weeks: 0 });
     expect(r.state.pending).toBe("spring_census_1188");
     expect(summary(r).interrupted).toBe("The Spring Census");
-    const again = go(r.state, { kind: "skip", focus: ["letters"], weeks: 1 });
+    const again = go(r.state, { kind: "skip", focus: ["speech"], weeks: 1 });
     expect(again.refusal).toMatch(/happening now/);
     expect(toSlotIndex(again.state.clock)).toBe(toSlotIndex(r.state.clock));
   });
@@ -55,17 +56,17 @@ describe("optional time skips", () => {
       expect(r.state.clock).toEqual(s.clock);
       expect(r.state.player.paths).toEqual(s.player.paths);
     }
-    for (const bad of [{ focus: ["a", "b", "c", "d"], weeks: 1 }, { focus: [], weeks: 19 }, { focus: "letters", weeks: 1 }, { focus: [3], weeks: 1 }])
+    for (const bad of [{ focus: ["a", "b", "c", "d"], weeks: 1 }, { focus: [], weeks: 19 }, { focus: "speech", weeks: 1 }, { focus: [3], weeks: 1 }])
       expect(go(start(), { kind: "skip", ...bad }).refusal).toBeTruthy();
   });
 
   it("gives no more practice than playing the same slots by hand", () => {
-    const skipped = go(start(), { kind: "skip", focus: ["letters"], weeks: 1 });
+    const skipped = go(start(), { kind: "skip", focus: ["speech"], weeks: 1 });
     let s = start();
     while (s.clock.week === 1) {
-      const p = s.player.paths.letters!;
-      const drill = game.content.paths.letters!.drills.filter((d) => d.designTier <= p.tier).sort((a, b) => b.designTier - a.designTier || b.baseSteps - a.baseSteps)[0]!;
-      const r = s.clock.slot < 2 ? go(s, { kind: "train", pathId: "letters", drillId: drill.id }) : go(s, { kind: "rest" });
+      const p = s.player.paths.speech!;
+      const drill = game.content.paths.speech!.drills.filter((d) => d.designTier <= p.tier).sort((a, b) => b.designTier - a.designTier || b.baseSteps - a.baseSteps)[0]!;
+      const r = s.clock.slot < 2 ? go(s, { kind: "train", pathId: "speech", drillId: drill.id }) : go(s, { kind: "rest" });
       s = r.refusal ? go(s, { kind: "rest" }).state : r.state;
     }
     expect(skipped.state.player.paths).toEqual(s.player.paths);
@@ -105,7 +106,7 @@ describe("sleep and hunger", () => {
   it("a hard morning of timed training leaves you Hungry before the noon meal", () => {
     let s = start();
     s = go(s, { kind: "train", pathId: "footing", drillId: "toddling", minutes: 240 }).state;
-    s = go(s, { kind: "train", pathId: "letters", drillId: "listening", minutes: 100 }).state;
+    s = go(s, { kind: "train", pathId: "speech", drillId: "listening", minutes: 100 }).state;
     expect(s.clock.slot).toBe(0);
     expect(s.player.needs!.hunger).toBeGreaterThanOrEqual(50);
   });

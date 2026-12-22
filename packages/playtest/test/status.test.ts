@@ -29,9 +29,9 @@ it("shows family by who they are to you, and they start as close family in the e
 it("writes progress notes from the engine's before and after state", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  const footing = s.player.paths.footing = { pathId: "footing", steps: 10, tier: 1, status: "active" as const };
   const before = statusCard(game, s);
   expect(progressNotes(before, statusCard(game, s))).toEqual([]);
-  const footing = s.player.paths.footing!;
   footing.steps += 2;
   s.player.stats.body += 1;
   s.player.achievements.push(game.content.achievements[0]!.id);

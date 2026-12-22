@@ -345,6 +345,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       name: String(p.name),
       category,
       ...(p.inherited === true ? {inherited:true} : {}),
+      ...(p.pickup === true ? { pickup: true } : {}),
       difficulty: p.difficulty as PathDef["difficulty"],
       tierStats: (p.tierStats ?? {}) as PathDef["tierStats"],
       unlockGates: (p.unlockGates ?? []) as Gate[],
@@ -354,6 +355,8 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (p.inherited !== undefined && p.inherited !== true && p.inherited !== false) err(`path ${id}: inherited must be boolean`);
     if (def.inherited && (category !== "elite" || def.unlockGates.length)) err(`path ${id}: inherited Paths must be elite with no ordinary unlock gates`);
     if (!["common", "uncommon", "rare", "legendary"].includes(def.difficulty)) err(`path ${id}: bad difficulty ${String(def.difficulty)}`);
+    if (p.pickup !== undefined && typeof p.pickup !== "boolean") err(`path ${id}: pickup must be boolean`);
+    if (def.pickup && (category !== "basic" || def.unlockGates.length)) err(`path ${id}: a pickup path must be basic with no unlock gates`);
     const count = Object.keys(def.tierStats).length;
     if (category === "elite" ? count !== 0 : count < 1 || count > 3) err(`path ${id}: invalid stat rotation`);
     for (const [k, v] of Object.entries(def.tierStats)) {
@@ -960,7 +963,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   if (carried && def && failingGates(player, def.unlockGates, carried.pathId).length === 0) {
     const have = player.paths[carried.pathId];
     if (!have || have.tier < carried.tier)
-      player.paths[carried.pathId] = { pathId: carried.pathId, steps: Math.max(have?.steps ?? 0, tierThreshold(def, carried.tier)), tier: carried.tier, status: "active" };
+      player.paths[carried.pathId] = { pathId: carried.pathId, steps: Math.max(have?.steps ?? 0, tierThreshold(def, carried.tier)), tier: carried.tier, status: carried.tier >= maxTier(def) ? "dormant" : "active" };
   }
   if (opts.oldLanguage !== undefined) {
     const lang = opts.oldLanguage.trim();

@@ -1,5 +1,11 @@
-// Moves a save made on the old 252-day year (ruleset 10) to the full-length one (ruleset 11).
+// Brings older saves up to the current ruleset, one step at a time.
+//   10 to 11: the 252-day year became a full-length one.
+//   11 to 13: Letters split into Speech (spoken) and Letters (written).
+//   (12 is reserved for the exhaustion rules, in a separate change.)
 import { oldSlotIndex, toSlotIndex } from "./calendar.js";
+import { activityId } from "./everyday.js";
+import { grownSpeech } from "./students.js";
+import { MAX_ACTIVE_PATHS } from "./progression.js";
 import type { GameState } from "./types.js";
 import type { CompiledWorld } from "./world.js";
 
@@ -19,16 +25,55 @@ function shift(value: unknown, slots: number): void {
   }
 }
 
-/** Returns the save ready for `compiled`, or unchanged if there is nothing to convert. */
-export function migrateSave(saved: GameState, compiled: CompiledWorld): GameState {
-  const { world, content } = compiled;
-  if (saved.ruleset !== `${world.id}@10` || content.id !== `${world.id}@11`) return saved;
-  const s = structuredClone(saved);
+function lengthenYear(s: GameState, world: CompiledWorld["world"]): void {
   const slots = toSlotIndex(s.clock) - oldSlotIndex(s.clock); // always whole weeks
   for (const part of [s.player, s.practice, s.bonds, s.offscreen, s.creations]) shift(part, slots);
   const dates = new Map(world.events.map((e) => [e.id, e.at]));
   s.schedule = s.schedule.map((e) => ({ ...e, at: { ...(dates.get(e.id) ?? e.at) } }));
   s.shortYearsUntil = { ...s.clock };
+}
+
+/** The old Letters taught speech up to tier III and reading after that, so its progress becomes
+ *  Speech, and a player who had learned to read keeps the same tier in Letters too. */
+function splitSpeech(s: GameState): void {
+  const { paths } = s.player;
+  const old = paths.letters;
+  const reads = !!old && old.tier >= 4;
+  if (old) {
+    paths.speech = { ...old, pathId: "speech" };
+    if (!reads) delete paths.letters;
+  }
+  // Talking and listening used to be everyday skills of their own. The better record wins.
+  const merged = Object.keys(paths).filter((id) => id.startsWith("everyday_") && activityId(id.slice(9).replaceAll("_", " ")) === "speech");
+  for (const id of merged) {
+    if (paths[id]!.steps > (paths.speech?.steps ?? -1)) paths.speech = { ...paths[id]!, pathId: "speech" };
+    delete paths[id];
+  }
+  if (reads && Object.values(paths).filter((p) => p.status === "active").length > MAX_ACTIVE_PATHS) paths.speech!.status = "dormant";
+
+  // Practice counters: listening and conversation were always speech; the rest follows the skill.
+  for (const record of [s.practice, s.drillsToday] as Record<string, unknown>[]) {
+    for (const key of Object.keys(record)) {
+      const [, id, rest = ""] = /^([a-z_]+)(.*)$/.exec(key) ?? [];
+      if (id && merged.includes(id)) delete record[key];
+      if (id !== "letters") continue;
+      const spoken = /^:(listening|conversation)/.test(rest);
+      if (spoken || !rest || rest.startsWith("@")) record["speech" + rest] = structuredClone(record[key]);
+      if (spoken || !reads) delete record[key];
+    }
+  }
+  for (const work of s.creations ?? []) if (merged.includes(work.pathId) || (work.pathId === "letters" && !reads)) work.pathId = "speech";
+}
+
+/** Returns the save ready for `compiled`, or unchanged if there is nothing to convert. */
+export function migrateSave(saved: GameState, compiled: CompiledWorld): GameState {
+  const { world, content } = compiled;
+  const from = [10, 11].find((v) => saved.ruleset === `${world.id}@${v}`);
+  if (!from || content.id !== `${world.id}@13`) return saved;
+  const s = structuredClone(saved);
+  if (from < 11) lengthenYear(s, world);
+  splitSpeech(s);
+  for (const { character: c } of Object.values(s.offscreen?.learners ?? {})) if (!c.paths.speech && (c.age ?? 0) >= 4) c.paths.speech = grownSpeech(content);
   s.ruleset = content.id;
   return s;
 }

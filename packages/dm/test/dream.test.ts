@@ -5,7 +5,12 @@ import { clockYearOf, newGameFromWorld, resolve, toSlotIndex } from "@airpg/engi
 import { assemble, card, Chat, Memory, play, tool, type Model } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => newGameFromWorld(game, { seed: 7 });
+// A child a few days in, with the first two skills found, active and practised.
+const start = () => {
+  const s = newGameFromWorld(game, { seed: 7 });
+  for (const pathId of ["footing", "speech"]) s.player.paths[pathId] = { pathId, steps: 10, tier: 1, status: "active" };
+  return s;
+};
 const key = { campaign: "test", branch: "one", session: "visit" };
 const text = "I talk to Bryn.";
 const action = { kind: "visit", npcId: "bryn_fenwick", action: "talk" };
@@ -135,21 +140,21 @@ it("offers only the live decision options at the Census", async () => {
 
 it("never silently drops progress on a parser's say-so", async () => {
   const model: Model = async (r) =>
-    r.tool.name === "parse" ? { intent: { kind: "drop_path", pathId: "letters" } } : fake(r);
+    r.tool.name === "parse" ? { intent: { kind: "drop_path", pathId: "speech" } } : fake(r);
   const s = start();
-  s.player.paths.letters!.steps += 5;
+  s.player.paths.speech!.steps += 5;
   const asked = await play(game, s, { text: "I brew tea", revision: 0 }, model);
-  expect(asked.prose).toMatch(/lose 5 steps.*\/drop letters/);
+  expect(asked.prose).toMatch(/lose 5 steps.*\/drop speech/);
   expect(asked.result.state).toEqual(s);
   expect(
-    (await play(game, s, { text: "/drop letters", revision: 0 }, model)).result.state.player.paths.letters!.status,
+    (await play(game, s, { text: "/drop speech", revision: 0 }, model)).result.state.player.paths.speech!.status,
   ).toBe("dormant");
 });
 
 it("keeps pre-awakening Paths and stats out of the narrator view and library", async () => {
   const cradle = newGameFromWorld(game, { seed: 7, start: "cradle" });
   const s = resolve(cradle, { kind: "routine", weeks: 12, week: ["rest"] }, game.content).state;
-  expect(s.player.paths.letters).toBeDefined();
+  expect(s.player.paths.speech).toBeDefined();
   let seen;
   const r = await play(game, s, { text: "rest", revision: s.revision }, async (req) => {
     if (req.tool.name === "parse") return { intent: { kind: "rest" } };
@@ -381,7 +386,7 @@ it("routes an improvised use of a trained craft through the engine and never acc
   s.pending = "south_road_1200";
   s.clock = {...s.schedule.find(e => e.id === s.pending)!.at};
   const pathId = "everyday_weaving";
-  s.player.paths[pathId] = { ...s.player.paths.letters!, pathId, tier: 4 };
+  s.player.paths[pathId] = { ...s.player.paths.speech!, pathId, tier: 4 };
   const requests: string[] = [];
   const reply = await play(game, s, {text:"I weave a sling to send the case across in one throw.",revision:0}, async r => {
     requests.push(r.data);
@@ -399,14 +404,14 @@ it("keeps a named project across turns and exposes the newly available approach"
   s.pending = "south_road_1200";
   s.clock = {...s.schedule.find(e => e.id === s.pending)!.at};
   s.player.age = 16;
-  const intent = {kind:"improvise", purpose:"tool", pathId:"letters", title:"signal cards"};
+  const intent = {kind:"improvise", purpose:"tool", pathId:"speech", title:"signal cards"};
   const create: Model = async r => r.tool.name === "parse" ? {intent} : fake(r);
   const unnamed = await play(game, s, {text:"I look at the ford.",revision:0}, create);
   expect(unnamed.prose).toMatch(/short name/);
   expect(unnamed.result.state).toEqual(s);
   const built = await play(game, s, {text:"I draw signal cards to coordinate the two banks.",revision:0}, create);
   expect(built.creations[0]?.title).toBe("signal cards");
-  const use = {kind:"attempt", target:"rush_doses", pathId:"letters", workId:"work_0"};
+  const use = {kind:"attempt", target:"rush_doses", pathId:"speech", workId:"work_0"};
   expect(built.suggestions).toContainEqual(use);
   const prompts: string[] = [];
   const second = await play(game, built.result.state, {text:"Use the signal cards to send the doses.",revision:1}, async r => {

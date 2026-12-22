@@ -6,6 +6,8 @@
 # tierStats keys rotate in declaration order, paying one whole point per eligible tier.
 # tierGates[N] must pass to ENTER tier N; steps are held at the threshold until they do.
 # A drill can't be used until the path reaches its designTier (no high drills on day one).
+# pickup: true marks a skill the player finds by simply doing it (walking, talking). It arrives
+# dormant, so the first ones teach the player to put a skill in an active slot.
 # Gate kinds: stat, achievement, exam, mentor, path (minTier), age, flag.
 #
 # Childhood paths keep numbers small and make bodily thresholds wait for birthdays.
@@ -21,6 +23,7 @@ paths:
     difficulty: common
     lore: "Crawling, walking, climbing, running. The first path every soul walks, and the first one a body limits."
     tierStats: { body: 1 }
+    pickup: true
     unlockGates: []
     drills:
       - { id: toddling, name: "Walking the house and the green", baseSteps: 4, designTier: 0, stat: body }
@@ -31,23 +34,42 @@ paths:
       5: [{ kind: age, min: 8 }]
       7: [{ kind: age, min: 12 }]
 
+  - id: speech
+    name: Path of Speech
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: >
+      Listening, then speaking. An Unmoored child knows what a language is, but not this one: the
+      words have to be earned like anyone else's.
+    tierStats: { presence: 1 }
+    pickup: true
+    unlockGates: []
+    drills:
+      - { id: listening, name: "Listening to the grown-ups", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: chatter, name: "Talking to anyone who'll stop", baseSteps: 6, designTier: 2, stat: presence }
+      - { id: stories, name: "Telling a story by the fire", baseSteps: 8, designTier: 4, stat: presence }
+    tierGates:
+      3: [{ kind: achievement, id: first_sentence }]
+      5: [{ kind: age, min: 7 }]
+      7: [{ kind: age, min: 12 }]
+
   - id: letters
     name: Path of Letters
     era: childhood
     category: basic
     difficulty: common
     lore: >
-      Listening, speaking, then reading and writing. An Unmoored child knows what a language is,
-      but not this one: the words have to be earned like anyone else's.
-    tierStats: { mind: 1, presence: 1 }
-    unlockGates: []
+      Reading and writing, in letters no Unmoored child has seen before. You need some of the
+      spoken language first.
+    tierStats: { mind: 1 }
+    unlockGates: [{ kind: path, pathId: speech, minTier: 2 }]
     drills:
-      - { id: listening, name: "Listening to the grown-ups", baseSteps: 4, designTier: 0, stat: mind }
+      - { id: shapes, name: "Learning the letters by their shapes", baseSteps: 4, designTier: 0, stat: mind }
       - { id: slate, name: "Slate letters at the shrine", baseSteps: 6, designTier: 2, stat: mind }
       - { id: reading, name: "Reading whatever can be borrowed", baseSteps: 8, designTier: 4, stat: mind }
     tierGates:
-      3: [{ kind: achievement, id: first_sentence }]     # speech
-      4: [{ kind: mentor, npcId: sister_ilse }]          # reading: Ilse teaches letters
+      4: [{ kind: mentor, npcId: sister_ilse }]          # Ilse teaches letters
       6: [{ kind: age, min: 10 }]
 
   - id: breath
@@ -125,7 +147,7 @@ paths:
     category: basic
     difficulty: common
     tierStats: { mind: 1 }
-    unlockGates: [{ kind: age, min: 4 }, { kind: path, pathId: letters, minTier: 1 }]
+    unlockGates: [{ kind: age, min: 4 }]
     drills:
       - { id: practice, name: "Count the strokes of Old Tamar", baseSteps: 4, designTier: 0, stat: mind }
       - { id: exercises, name: "Make change with brass washers", baseSteps: 7, designTier: 3, stat: mind }
@@ -378,9 +400,9 @@ marks:
   - id: first_sentence
     name: "A Whole Sentence"
     text: "You said something true, in this world's words, and were understood."
-    condition: { kind: path_tiers, all: [{ pathId: letters, tier: 2 }] }
-    reward: { pathId: letters, steps: 20 }
-    bonus: { pathId: letters, pct: 0.03 }
+    condition: { kind: path_tiers, all: [{ pathId: speech, tier: 2 }] }
+    reward: { pathId: speech, steps: 20 }
+    bonus: { pathId: speech, pct: 0.03 }
   - id: counted_breath
     name: "The Count Holds"
     text: "A hundred breaths without a stray thought. Something under your ribs answered."
@@ -425,7 +447,7 @@ maturation:
   earned:
     - { pathIds: [footing, blade], days: 40, bonus: { body: 1 } }
     - { pathIds: [breath, circles], days: 40, bonus: { mana: 1 } }
-    - { pathIds: [letters], days: 40, bonus: { mind: 0.5, presence: 0.5 } }
+    - { pathIds: [letters, speech], days: 40, bonus: { mind: 0.5, presence: 0.5 } }
 
 # Named combinations use the same drill counters and prerequisites as individual practice.
 # The first component is the pathId in the intent. Both must already be active.

@@ -61,6 +61,8 @@ export interface PathDef {
   category: PathCategory;
   /** Inherited Path, present at birth and unavailable through ordinary discovery. */
   inherited?: boolean;
+  /** Found by simply doing it (walking, talking). The player finds it dormant and makes it active. */
+  pickup?: boolean;
   difficulty: Difficulty;
   drills: DrillDef[];
   /** Ordered fixed-stat rotation. Each entry has unit weight. */
@@ -224,7 +226,7 @@ export type Intent =
   /** A nap or going to bed early; minutes clamped by the engine. */
   | { kind: "sleep"; minutes?: number }
   /** Minutes is the parser's estimate of how long it takes; the engine clamps it (see actionMinutes). */
-  | { kind: "free"; description: string; minutes?: number }
+  | { kind: "free"; description: string; minutes?: number; uses?: string[] }
   | { kind: "ooc"; text: string };
 
 export interface TurnResult {

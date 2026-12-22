@@ -3,7 +3,7 @@ import { doTask, buyGood, earnExamMerits } from "./economy.js";
 import { ADVANCED_ATTRIBUTE_IDS, acceptAttribute, attributeOffers, grantTalent } from "./attributes.js";
 import { absorbInjury, applySpell, magicTick, spellOptions, spellUseful, studySpell } from "./magic.js";
 import { classOptions, chooseClass, progressClass } from "./classPaths.js";
-import { lesson } from "./students.js";
+import { grownSpeech, lesson } from "./students.js";
 import { activityId, activityDrill, siblingPractice, withEveryday } from "./everyday.js";
 import { MAX_SKIP_FOCUS, MAX_SKIP_WEEKS, skipDrill, skipOrder, skipPath } from "./skip.js";
 import { makeProject, parseProject, preparedRoll, validWorkId, workFor, type Creation } from "./projects.js";
@@ -190,7 +190,8 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       return { intent: { kind, npcId: o.npcId, action: o.action as Visit } };
     case "free":
       if (typeof o.description !== "string") return { error: "free needs a description" };
-      return { intent: { kind, description: o.description, ...(Number.isInteger(o.minutes) ? { minutes: Number(o.minutes) } : {}) } };
+      return { intent: { kind, description: o.description, ...(Number.isInteger(o.minutes) ? { minutes: Number(o.minutes) } : {}),
+        ...(Array.isArray(o.uses) && o.uses.some(isStr) ? { uses: o.uses.filter(isStr).slice(0, 4) } : {}) } };
     case "ooc":
       return { intent: { kind, text: String(o.text ?? "") } };
     case "improvise": {
@@ -225,6 +226,8 @@ const dayIndex = (c: Clock) => Math.floor(toSlotIndex(c) / DAY_SLOTS.length);
 
 class Turn {
   private asleep = false;
+  /** The player named what to train over a stretch of time, so a new skill goes straight into a slot. */
+  planned = false;
   readonly events: GameEvent[] = [];
   constructor(
     public s: GameState,
@@ -251,7 +254,7 @@ class Turn {
     const { age } = this.player;
     const { day, slot } = this.s.clock;
     if (age === undefined || age < 1 || age >= 4 || day !== 0 || slot !== 0) return;
-    for (const id of age < 2 ? ["letters"] : ["letters", "footing"]) {
+    for (const id of age < 2 ? ["speech"] : ["speech", "footing"]) {
       const path = this.content.paths[id];
       if (!path || path.category !== "basic" || path.unlockGates.length) continue;
       const progress = this.player.paths[id];
@@ -329,6 +332,8 @@ class Turn {
       if (newDays && clock.term === 2 && clock.week === 1 && clock.day === 0)
         finishRepairs(this.s, this.emit.bind(this));
       if (clock.year !== year) this.newYear();
+      // Nobody gets through a whole day without walking and talking.
+      if (newDays > 0 && this.playing()) for (const path of Object.values(this.content.paths)) if (path.pickup) this.pickUp(path.id);
       if (Object.keys(this.s.bonds).length) tickRelationships(this.s, this.emit.bind(this));
       if (this.content.world && this.s.offscreen) tickWorld(this.s, this.content.world, this.emit.bind(this));
       this.fireEvents();
@@ -385,6 +390,7 @@ class Turn {
       if (birthday) {
         local.s.clock.year++;
         local.newYear();
+        if (c.age! >= 4 && content.paths.speech && (c.paths.speech?.tier ?? 0) < 2) c.paths.speech = grownSpeech(content);
         continue;
       }
       if (c.age! < 4) {
@@ -501,8 +507,19 @@ class Turn {
     return r.value < p;
   }
 
-  unlock(path: PathDef) {
-    const status = activePathCount(this.player) < MAX_ACTIVE_PATHS ? "active" : "dormant";
+  /** The player's own turn, in a world, once the Tally can be read. NPC learners reuse Turn. */
+  private playing(): boolean {
+    return this.player.id === "player" && !!this.content.world && manualTally(this.s);
+  }
+
+  /** Find a skill by simply doing it. It costs nothing, earns nothing and waits to be made active. */
+  pickUp(id: string) {
+    const path = own(this.content.paths, id);
+    if (path?.pickup && this.playing() && !own(this.player.paths, id)) this.unlock(path, true);
+  }
+
+  unlock(path: PathDef, waits = !!path.pickup && !this.planned && this.playing()) {
+    const status = !waits && activePathCount(this.player) < MAX_ACTIVE_PATHS ? "active" : "dormant";
     this.player.paths[path.id] = { pathId: path.id, steps: 0, tier: 0, status };
     this.emit("path_unlocked", { pathId: path.id, name: path.name, status });
     return status;
@@ -676,7 +693,7 @@ class Turn {
         if (!autoUnlock) return { reason: `You have not unlocked ${path.name}.`, costsTime: false };
       } else if (progress.status === "dormant") {
         const done = progress.tier >= maxTier(path);
-        return { reason: done ? `${path.name} is already complete.` : `${path.name} is dormant. Reactivate it first.`, costsTime: false };
+        return { reason: done ? `${path.name} is already complete.` : `${path.name} is dormant. Make it active first.`, costsTime: false };
       }
       const tier = progress?.tier ?? 0;
       if (tier < drill.designTier) {
@@ -880,8 +897,12 @@ class Turn {
       return p.status === "active" && p.tier < maxTier(path) && !this.isHeld(path, p);
     };
     const barred = ids.filter((id) => !usable(id));
+    const asleep = barred.filter((id) => own(this.player.paths, id)?.status === "dormant" && this.player.paths[id]!.tier < maxTier(this.content.paths[id]!));
+    if (manual && asleep.length)
+      return this.refuse(`${asleep.map((id) => this.content.paths[id]!.name).join(" and ")} ${asleep.length > 1 ? "are" : "is"} dormant. Make ${asleep.length > 1 ? "them" : "it"} active first.`, false);
     if (manual && barred.length)
       return this.refuse(`${barred.map((id) => own(this.player.paths, id) ? this.content.paths[id]!.name : "One of those skills").join(" and ")} can't be trained right now. Choose something else to put first.`, false);
+    this.planned = true;
     const total = (weeks || MAX_SKIP_WEEKS) * 7 * DAY_SLOTS.length;
     const order = manual ? skipOrder(ids.length) : [];
     const sessions: Record<string, number> = {};
@@ -922,6 +943,7 @@ class Turn {
   /** A batched season: the same per-slot transition as manual play, stopping at blocking events. */
   routine(week: RoutineSlot[], weeks: number): TurnResult {
     if (weeks < 1 || weeks > MAX_ROUTINE_WEEKS) return this.refuse(`A routine covers 1-${MAX_ROUTINE_WEEKS} weeks.`, false);
+    this.planned = true;
     const total = weeks * 21;
     const aligned = week.length === 21;
     const skipped: Record<string, number> = {};
@@ -1085,7 +1107,9 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     }
     case "practice": {
       const pathId = activityId(intent.activity)!;
-      const why = t.train(pathId, activityDrill(intent.activity)!, false, true, undefined, intent.minutes);
+      // A first try starts with the basics, even if the word names something harder (reading).
+      const basics = own(c.paths, pathId) ? undefined : own(content.paths, pathId)?.drills.find((d) => d.designTier === 0)?.id;
+      const why = t.train(pathId, basics ?? activityDrill(intent.activity)!, false, true, undefined, intent.minutes);
       return why && why !== "discovered" ? t.refuse(why.reason, false) : { state: s, events: t.events };
     }
     case "train": {
@@ -1101,6 +1125,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       t.emit("montage_start", { pathId: intent.pathId, drillId: intent.drillId, slots: intent.slots });
       let done = 0;
       let stopReason = "completed";
+      t.planned = true;
       while (done < intent.slots) {
         const blocker = t.pendingEvent();
         if (blocker) {
@@ -1148,12 +1173,13 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       if (why) return t.refuse(why, false);
       t.meet([intent.npcId]);
       // A paid conversation provides at most one incidental language step a day.
-      const letters = content.paths.letters;
-      const speech = c.paths.letters;
-      if (intent.action === "talk" && letters && speech?.status === "active" && speech.tier < 2 &&
-          s.practice[practiceKey("letters", "conversation")]?.lastDay !== dayIndex(s.clock)) {
-        t.recordPractice("letters", "conversation");
-        t.addSteps(letters, 1, "conversation");
+      t.pickUp("speech");
+      const spoken = content.paths.speech;
+      const speech = c.paths.speech;
+      if (intent.action === "talk" && spoken && speech?.status === "active" && speech.tier < 2 &&
+          s.practice[practiceKey("speech", "conversation")]?.lastDay !== dayIndex(s.clock)) {
+        t.recordPractice("speech", "conversation");
+        t.addSteps(spoken, 1, "conversation");
       }
       if (Object.hasOwn(MINUTE_VISITS, intent.action)) t.spendMinutes(actionMinutes(intent), intent.npcId);
       else t.spendSlots(1, intent.npcId);
@@ -1263,6 +1289,9 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     case "free": {
       // Flavor only. The text is the player's claim, never a fact: nothing mechanical changes.
       t.emit("free_action", { description: intent.description.slice(0, MAX_FREE_TEXT), status: "player_claim" });
+      // One new skill at a time, so each can be explained.
+      const found = intent.uses?.find((id) => own(content.paths, id)?.pickup && !own(c.paths, id));
+      if (found) t.pickUp(found);
       // Questions within an unresolved decision never advance past its deadline.
       if (!pending) t.spendMinutes(actionMinutes(intent));
       return { state: s, events: t.events };

@@ -73,7 +73,7 @@ const encounters: Record<string, Encounter> = {
       { id: "collect_consent", label: "Get permission to use coded testimony for the Concord hearing." },
     ],
     challenges: [{
-      target: "underwrite", paths: ["letters", "numeracy", "herbalism", "bellcraft", "fieldcraft", "wards", "everyday_carpentry", "everyday_brewing"],
+      target: "underwrite", paths: ["speech", "letters", "numeracy", "herbalism", "bellcraft", "fieldcraft", "wards", "everyday_carpentry", "everyday_brewing"],
       goal: "Demonstrate a cheaper working alternative to secure full backing immediately.",
       risk: "The bursar requires a guarantor. Your demonstration counts as the cost sheet.",
       success: "winter_backing", failure: "demonstrated_cost",

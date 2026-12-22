@@ -23,9 +23,7 @@ starts:
     stats: { body: 4, mana: 6, mind: 22, spirit: 10, presence: 4 }
     needs: { hunger: 70, fatigue: 20 }  # three days of fever: hungry, slept out but a little weak; the broth is coming
     flags: [memories_clear]
-    paths:                    # starting tiers; each must be a path with no unlock gates
-      footing: 1              # weeks in a sickbed: the body walked, the soul relearns it
-      letters: 1              # a few words survived the fog
+    paths: {}                 # Walking and Speech are found on the first day by doing them, dormant until made active
   - id: cradle
     name: "Cradle (age 0)"
     pitch: "For the patient: wake as a newborn on the Long Night and live the fog years."
@@ -49,8 +47,8 @@ creation:
   # finished Basic path, tier 10 of 10. Stillness starts Breath only as far as sitting still and
   # counting goes (tier 2): feeling the Wellspring is this world's, and the well opens at seven.
   # Words, body and hands are this world's language, a four-year-old's legs and tools too big to
-  # hold, so they give a faster start (+10% steps) rather than tiers. Every child starts with
-  # Letters 1 (a four-year-old's speech) from the start option, not from the knack.
+  # hold, so they give a faster start (+10% steps) rather than tiers. Nobody starts with
+  # Walking or Speech: the player finds them on the first day and makes them active.
   # `gives` is what the setup screen tells the player; keep it true to `bonus` and `start_path`.
   knack:
     ask: "What were you good at in your old life?"
@@ -131,7 +129,7 @@ first_scene:
 # What a four-year-old can and can't do. The narrator must stay inside these limits;
 # the consistency check (DESIGN.md §2 step 7) rejects prose that breaks them.
 child_limits:
-  speech_by_letters_tier:
+  language:                 # Speech tiers for the first two, Letters for the last two
     Listening: "Single words and gestures. Understands simple sentences if spoken slowly."
     Speaking: "Short child's sentences. Strangers find the child oddly articulate; adults notice."
     Reading: "Fluent speech, reads and writes. Precocity draws real attention: gossip, the Lamp sister, the Census."

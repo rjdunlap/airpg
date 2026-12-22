@@ -13,6 +13,11 @@ export interface Learner {
   practice: GameState["practice"];
 }
 
+/** Everyone past four already talks well enough to start on Letters. It takes no slot and no lessons. */
+export function grownSpeech(content: Content): Character["paths"][string] {
+  return { pathId: "speech", tier: 2, steps: tierThreshold(content.paths.speech!, 2), status: "dormant" };
+}
+
 export function learners(w: World, content: Content, clock: Clock, seed: number) {
   const roster: Record<string, Learner> = {};
   for (const n of Object.values(w.npcs)) {
@@ -28,6 +33,7 @@ export function learners(w: World, content: Content, clock: Clock, seed: number)
         status: "active",
       };
     }
+    if (content.paths.speech && !paths.speech && age >= 4) paths.speech = grownSpeech(content);
     const adult = age >= 18;
     const character: Character = {
       id: n.id,
