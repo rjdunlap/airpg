@@ -67,6 +67,12 @@ it("requires the key and saves a phone turn across server restarts", async (test
       const done = (await read.text()).trim().split("\n").map(line => JSON.parse(line)).find(event => event.type === "done");
       expect(done?.status?.name).toBe("Wren Ashby");
     }
+    // Skipping ahead is optional, asks what to train, and rejects malformed choices.
+    const options = await (await fetch(url + "/api/skip", { headers })).json();
+    expect(options).toMatchObject({ available: true, maxFocus: 3 });
+    expect(options.skills.map((k: { name: string }) => k.name)).toContain("Letters");
+    for (const skip of [{ weeks: 99, focus: [] }, { weeks: 1 }, { weeks: 1, focus: ["a", "b", "c", "d"] }])
+      expect((await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "Skip ahead.", skip }) })).status).toBe(400);
     const status = await (await fetch(url + "/api/status", { headers })).json();
     expect(status.name).toBe("Wren Ashby");
     expect(status.attributes).toHaveLength(5);

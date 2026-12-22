@@ -48,14 +48,14 @@ npcs:
       - { id: keep_bell_true, text: "Keep Old Tamar ringing true, as four generations of Fenwicks have." }
     needs:
       - { id: tower_repairs, text: "The tower's escapement is wearing out and the shrine can't pay for brass.", status: active }
-    fears: ["That the Church would take his child if it knew", "That he's imagining it"]
+    fears: [{ text: "That the Church would take his child if it knew", secret: bell_stopped }, { text: "That he's imagining it", secret: bell_stopped }]
     boundaries: ["Never lies to the Lamp sister outright; he only fails to mention."]
     likes: { topics: [clockwork, stars, the old Sarethi sun-lines], gifts: [brass, a good file] }
     secrets:
       - { id: bell_stopped, text: "At the moment of your birth Old Tamar fell silent mid-stroke for one breath. He wrote it in the tower log, then cut the page out.", reveal_at: { stage: close_friend } }
     ties:
       - { npc: hesper_fenwick, kind: spouse }
-      - { npc: sister_ilse, kind: friend, note: "They run the shrine and the tower together; he's afraid of what she'd do if she knew." }
+      - { npc: sister_ilse, kind: friend, secret: bell_stopped, note: "They run the shrine and the tower together; he's afraid of what she'd do if she knew." }
     schedule: oswin_fenwick
     mentor_for: [bellcraft]
     mentor_criteria: "Signs off on Helper when the child has kept the works clean for a season and never touched the bell rope without leave."

@@ -16,7 +16,7 @@ npcs:
       - { id: keep_stones_lit, text: "Find out why Lowbell's boundary stones are dimming and fix it before winter." }
     needs:
       - { id: someone_to_teach, text: "She has no student with the gift for wards; she's afraid the craft dies with her in Lowbell.", status: active }
-    fears: ["That the Choir is right", "That the Choir is wrong and she'll hand them a child anyway"]
+    fears: [{ text: "That the Choir is right", secret: saw_second_line }, { text: "That the Choir is wrong and she'll hand them a child anyway", secret: saw_second_line }]
     boundaries: ["Won't lie to her superiors when asked a direct question.", "Won't teach wards to a child who has lied to her."]
     likes: { topics: [scripture, old ward script, honey cakes, astronomy], gifts: [beeswax candles, a smooth river stone] }
     secrets:
@@ -26,7 +26,7 @@ npcs:
       - { id: choir_letter, text: "She has an unanswered letter from the Quiet Choir asking for 'any irregular readings in the March'.", reveal_at: { stage: confidant } }
     ties:
       - { npc: oswin_fenwick, kind: friend }
-      - { npc: aveline_marsh, kind: same_church, note: "Will meet her when the Choir tours the March, and will be frightened for both of you." }
+      - { npc: aveline_marsh, kind: same_church, secret: saw_second_line, note: "Will meet her when the Choir tours the March, and will be frightened for both of you." }
     schedule: sister_ilse
     moves:
       - { year: 1199, home: thornwall_chapel, note: "Called to Thornwall to teach Wards the year you enrol. A younger sister takes Lowbell's shrine." }

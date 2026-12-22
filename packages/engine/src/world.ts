@@ -572,6 +572,9 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     // Arc graph: a beat at stage S may only use secrets revealed at or below S, and only an
     // epilogue may sit at the top stage (there is nothing above it to unlock).
     const secrets = new Map(arr(n.secrets).map((s) => [String(s.id), String((s.reveal_at as Obj | undefined)?.stage ?? "stranger")]));
+    // A fear or tie that would give a secret away names it, and stays out of the narrator's card until then.
+    for (const x of [...arr(n.fears), ...arr(n.ties)])
+      if (x && typeof x === "object" && x.secret !== undefined && !secrets.has(String(x.secret))) err(`${where}: unknown secret ${String(x.secret)}`);
     for (const b of arr(n.arc)) {
       const when = (b.when ?? {}) as Obj;
       const stage = str(when.stage);

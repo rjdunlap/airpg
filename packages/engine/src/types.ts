@@ -200,6 +200,9 @@ export type Intent =
   | { kind: "reactivate_path"; pathId: string }
   | { kind: "allocate"; target: StatId | AdvancedAttribute; amount: number }
   | { kind: "routine"; week: RoutineSlot[]; weeks: number }
+  /** An optional time skip. focus lists what to train, most important first: a Path id or an
+   *  activity such as "climbing"; empty means ordinary life. weeks 0 runs to the next scene. */
+  | { kind: "skip"; focus: string[]; weeks: number }
   | { kind: "visit"; npcId: string; action: import("./relationships.js").Visit }
   | { kind: "attend"; choice?: string }
   | { kind: "attempt"; target: string; pathId: string; workId?: string }

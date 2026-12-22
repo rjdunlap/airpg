@@ -21,7 +21,7 @@ Why: persuasive phrasing raised unearned successes from 3.6% to 17–43% across 
 ## 2. Turn loop
 
 1. **Parse**: player text → `Intent` (no outcome field). OOC requests are split off and never touch state.
-2. **Validate**: path unlocked, drill exists, effort/time available, not injured, gates met. Illegal → refusal, and the slot is still spent (no do-overs).
+2. **Validate**: path unlocked, drill exists, effort/time available, not injured, gates met. Illegal → refusal. A failed attempt in the world still spends the slot; asking for a Path that isn't open doesn't, and the player isn't told its requirements.
 3. **Resolve**: seeded d20 in code, modifiers from the ledger only.
 4. **Commit**: append to the immutable event log, update projections.
 5. **Narrate**: from committed events + state slice + triggered lore + recent turns. Suggested actions are generated from legal moves.
@@ -122,6 +122,8 @@ The supplied research suggests the following directions. These are proposals for
 
 - **Clock**: 3 slots/day (morning, afternoon, evening), 7-day weeks, 12-week terms, 3 terms/year (756 slots, roughly 250 free for training once classes and events are scheduled). Only the engine advances it.
 - **Montage**: train for up to 21 slots in one turn. Stops early at a blocking scheduled event (exams), at a tier bottleneck, or on refusal.
+- **Time skips**: always optional. The player picks a length (up to a season, or until the next scene) and up to three things to train, most important first, or none. Mornings and afternoons go to that list (3:2:1), evenings to home, through the same per-slot transition as manual play, so a skip never earns more than playing it out. It stops at a blocking scene and ends on a morning. A skip typed without a training choice asks for one and spends no time.
+- **Sleep and hunger**: a night's sleep always ends at the morning bell. Meals at home are implied; hard training burns food, so a full morning of drills leaves you Hungry before noon.
 - **NPC schedules** (next): Stardew-style tables keyed by term/weekday/slot/weather, so "where is the professor Thursday night?" costs no LLM call.
 - **Off-screen world** (next): Dungeon World *fronts* (dangers, impulses, grim portents) and weekly faction turns (Force/Cunning/Wealth 1–8, one goal, one action, 1–2 lines of gossip).
 - **Level of detail**: L0 on-scene NPCs get full LLM dialogue; L1 nearby NPCs get schedules plus one daily digest call; L2 everyone else is pure code.

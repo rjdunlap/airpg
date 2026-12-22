@@ -1,16 +1,16 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chat, Memory, readsTally, type Model, type Session } from "@airpg/dm";
-import { newGameFromWorld, type GameState } from "@airpg/engine";
+import { knows, manualTally, MAX_SKIP_FOCUS, MAX_SKIP_WEEKS, newGameFromWorld, skipChoices, type GameState, type Intent } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
-import { ideasFor } from "./suggestions.js";
+import { callName, ideasFor } from "./suggestions.js";
 import { statusCard, progressNotes } from "./status.js";
 
 /** The default language of the player's old life. */
@@ -35,7 +35,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
     if (typeof knack !== "string" || !knacks.includes(knack)) throw new RangeError("Choose what your old life trained you for.");
     let state;
     if (language !== undefined && (typeof language !== "string" || language.length > 30)) throw new RangeError("Give the language as a word or two, like English.");
-    try { state = newGameFromWorld(game, { seed: 7, name, knack, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
+    try { state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name, knack, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
     catch (error) { throw new RangeError(error instanceof Error ? error.message : "That name can't be used."); }
     memory.createSave(session, state);
     return new Chat(game, state, model, memory, session, { durable: true });
@@ -44,6 +44,20 @@ export function createGameServer(model: Model, dir: string, token: string) {
   const lastIdeas = (state: GameState) => {
     const last = memory.history(session, state).at(-1);
     return last ? ideasFor(last.ideas ?? [], [], game, state) : [];
+  };
+  // What the "Skip ahead" panel offers. Skipping is always the player's choice.
+  const skipOptions = (state: GameState) => ({
+    available: !state.pending && manualTally(state),
+    maxFocus: MAX_SKIP_FOCUS,
+    skills: skipChoices(state.player, game.content),
+    promises: Object.entries(state.bonds).filter(([id, b]) => b.promise && knows(state, id)).map(([id]) => callName(id, game.world.npcs[id]?.name ?? "someone")),
+  });
+  const skipIntent = (raw: unknown): Intent => {
+    const o = (raw ?? {}) as Record<string, unknown>;
+    if (!Number.isInteger(o.weeks) || Number(o.weeks) < 0 || Number(o.weeks) > MAX_SKIP_WEEKS) throw new RangeError("Choose how long to skip.");
+    if (!Array.isArray(o.focus) || o.focus.length > MAX_SKIP_FOCUS || !o.focus.every(f => typeof f === "string" && f.trim() && f.length <= 60))
+      throw new RangeError(`Choose up to ${MAX_SKIP_FOCUS} things to train.`);
+    return { kind: "skip", weeks: Number(o.weeks), focus: (o.focus as string[]).map(f => f.trim()) };
   };
   let busy = false;
   // Reading the text in your head (the Tally) plays the turn and shows the status card under it.
@@ -84,11 +98,15 @@ export function createGameServer(model: Model, dir: string, token: string) {
       if (!chat) { json(res, 409, { error: "Choose your name first." }); return; }
       const live = chat;
       if (req.method === "GET" && req.url === "/api/status") { json(res, 200, statusCard(game, live.state)); return; }
+      if (req.method === "GET" && req.url === "/api/skip") { json(res, 200, skipOptions(live.state)); return; }
       if (req.method === "POST" && req.url === "/api/turn") {
         if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
-        let input: { text?: unknown };
+        let input: { text?: unknown; skip?: unknown };
         try { input = await readBody(); } catch { json(res, 413, { error: "Action is too long." }); return; }
         if (typeof input.text !== "string" || !input.text.trim() || input.text.length > 500) { json(res, 400, { error: "Enter an action of up to 500 characters." }); return; }
+        let intent: Intent | undefined;
+        try { intent = input.skip === undefined ? undefined : skipIntent(input.skip); }
+        catch (error) { json(res, 400, { error: error instanceof Error ? error.message : "Choose how to skip." }); return; }
         if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
         busy = true;
         // With Accept: application/x-ndjson the narration streams as {type:"prose"|"reset"} lines,
@@ -98,11 +116,11 @@ export function createGameServer(model: Model, dir: string, token: string) {
         if (streaming) res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
         try {
           const sheetBefore = statusCard(game, live.state);
-          const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined);
+          const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined, intent);
           if (reply.narrationIssues.length) console.error(`[narrator] ${JSON.stringify(input.text.trim().slice(0, 80))}: ${reply.narrationIssues.join(" | ")}`);
           const now = live.state;
           const ideas = ideasFor(reply.ideas, reply.suggestions, game, now);
-          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, progress: progressNotes(sheetBefore, statusCard(game, now)), view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
+          const body = { header: reply.header, prose: reply.prose, refusal: reply.refusal, askSkip: reply.askSkip, suggestions: ideas, progress: [...progressNotes(sheetBefore, statusCard(game, now)), ...reply.waiting.map(name => `${name} has gone as far as practice alone can take it for now`)], view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
           if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
         } catch (error) {
           if (!streaming) throw error;
