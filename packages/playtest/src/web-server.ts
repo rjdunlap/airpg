@@ -5,13 +5,16 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chat, Memory, readsTally, type Model, type Session } from "@airpg/dm";
-import { knows, manualTally, MAX_SKIP_FOCUS, MAX_SKIP_WEEKS, newGameFromWorld, skipChoices, type GameState, type Intent } from "@airpg/engine";
+import { knows, manualTally, MAX_SKIP_FOCUS, MAX_SKIP_WEEKS, newGameFromWorld, skillName, skipChoices, type GameState, type Intent } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
 import { callName, ideasFor } from "./suggestions.js";
 import { statusCard, progressNotes } from "./status.js";
+
+/** Shown when the game itself breaks. The real error goes to the terminal on the Mac. */
+export const TURN_FAILED = "Something went wrong on the game's side. Your last finished turn is saved, so try again.";
 
 /** The default language of the player's old life. */
 export const OLD_LANGUAGE = "English";
@@ -32,7 +35,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
     if (pronouns !== undefined && !["he", "she", "they"].includes(String(pronouns))) throw new RangeError("Choose he, she or they.");
     if (typeof name !== "string" || !name.trim() || name.length > 60) throw new RangeError("Enter a name of up to 60 characters.");
     const knacks = creationQuestions(game).knacks.map(k => k.id);
-    if (typeof knack !== "string" || !knacks.includes(knack)) throw new RangeError("Choose what your old life trained you for.");
+    if (typeof knack !== "string" || !knacks.includes(knack)) throw new RangeError("Choose what you were good at in your old life.");
     let state;
     if (language !== undefined && (typeof language !== "string" || language.length > 30)) throw new RangeError("Give the language as a word or two, like English.");
     try { state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name, knack, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
@@ -77,7 +80,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'", "X-Content-Type-Options": "nosniff" });
         res.end(page); return;
       }
-      if (!authorized(req)) { json(res, 401, { error: "Invalid access key." }); return; }
+      if (!authorized(req)) { json(res, 401, { error: "This link has expired. Open the newest one printed on your Mac." }); return; }
       const readBody = async () => {
         let body = "";
         for await (const chunk of req) { body += chunk; if (body.length > 4096) throw new RangeError("Request is too long."); }
@@ -89,7 +92,7 @@ export function createGameServer(model: Model, dir: string, token: string) {
         json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), ideas: lastIdeas(current), busy }); return;
       }
       if (req.method === "POST" && req.url === "/api/start") {
-        if (chat) { json(res, 409, { error: "This campaign has already begun." }); return; }
+        if (chat) { json(res, 409, { error: "This story has already begun. Reload to carry on." }); return; }
         let input: Record<string, unknown>;
         try { input = await readBody(); chat = begin(input.name, input.knack, input.pronouns, input.language); }
         catch (error) { json(res, 400, { error: error instanceof RangeError ? error.message : "Couldn't start the game." }); return; }
@@ -100,14 +103,14 @@ export function createGameServer(model: Model, dir: string, token: string) {
       if (req.method === "GET" && req.url === "/api/status") { json(res, 200, statusCard(game, live.state)); return; }
       if (req.method === "GET" && req.url === "/api/skip") { json(res, 200, skipOptions(live.state)); return; }
       if (req.method === "POST" && req.url === "/api/turn") {
-        if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
+        if (busy) { json(res, 409, { error: "Your last turn is still being written. Give it a moment." }); return; }
         let input: { text?: unknown; skip?: unknown };
-        try { input = await readBody(); } catch { json(res, 413, { error: "Action is too long." }); return; }
-        if (typeof input.text !== "string" || !input.text.trim() || input.text.length > 500) { json(res, 400, { error: "Enter an action of up to 500 characters." }); return; }
+        try { input = await readBody(); } catch { json(res, 413, { error: "That's too long. Keep it to 500 characters." }); return; }
+        if (typeof input.text !== "string" || !input.text.trim() || input.text.length > 500) { json(res, 400, { error: "Say what you do, in up to 500 characters." }); return; }
         let intent: Intent | undefined;
         try { intent = input.skip === undefined ? undefined : skipIntent(input.skip); }
         catch (error) { json(res, 400, { error: error instanceof Error ? error.message : "Choose how to skip." }); return; }
-        if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
+        if (busy) { json(res, 409, { error: "Your last turn is still being written. Give it a moment." }); return; }
         busy = true;
         // With Accept: application/x-ndjson the narration streams as {type:"prose"|"reset"} lines,
         // then one {type:"done"} line carrying the same reply as the plain JSON response.
@@ -120,17 +123,18 @@ export function createGameServer(model: Model, dir: string, token: string) {
           if (reply.narrationIssues.length) console.error(`[narrator] ${JSON.stringify(input.text.trim().slice(0, 80))}: ${reply.narrationIssues.join(" | ")}`);
           const now = live.state;
           const ideas = ideasFor(reply.ideas, reply.suggestions, game, now);
-          const body = { header: reply.header, prose: reply.prose, refusal: reply.refusal, askSkip: reply.askSkip, suggestions: ideas, progress: [...progressNotes(sheetBefore, statusCard(game, now)), ...reply.waiting.map(name => `${name} has gone as far as practice alone can take it for now`)], view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
+          const body = { header: reply.header, prose: reply.prose, refusal: reply.refusal, askSkip: reply.askSkip, suggestions: ideas, progress: [...progressNotes(sheetBefore, statusCard(game, now)), ...reply.waiting.map(name => `You've taken ${skillName(name ?? "")} as far as practice alone can for now`)], view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
           if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
         } catch (error) {
           if (!streaming) throw error;
-          send({ type: "error", error: error instanceof Error ? error.message : "Request failed." });
+          console.error("[turn failed]", error);
+          send({ type: "error", error: TURN_FAILED });
           res.end();
         } finally { busy = false; }
         return;
       }
       if (req.method === "POST" && req.url === "/api/end") {
-        if (busy) { json(res, 409, { error: "A turn is already in progress." }); return; }
+        if (busy) { json(res, 409, { error: "Your last turn is still being written. Give it a moment." }); return; }
         busy = true;
         try {
           const current = live.state;
@@ -138,12 +142,12 @@ export function createGameServer(model: Model, dir: string, token: string) {
             session = { ...session, session: randomUUID() };
             chat = new Chat(game, current, model, memory, session, { durable: true });
           }
-          json(res, 200, { message: "Session saved and memories consolidated." });
+          json(res, 200, { message: "Saved. The story will remember today when you come back." });
         } finally { busy = false; }
         return;
       }
       json(res, 404, { error: "Not found." });
-    } catch (error) { json(res, 500, { error: error instanceof Error ? error.message : "Request failed." }); }
+    } catch (error) { console.error("[request failed]", error); json(res, 500, { error: TURN_FAILED }); }
   });
   return { server, recover: () => memory.recover(model), dispose: () => memory.dispose() };
 }

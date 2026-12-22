@@ -85,6 +85,8 @@ export const PATHS: Record<string, PathDef> = {
 export interface AchievementDef {
   id: string;
   name: string;
+  /** What the player did to earn it, shown under the name. */
+  text?: string;
   /** A required drill can still count toward a discipline Mark after mastery. */
   practiceDrill?: string;
   /** One-time lump of steps to a path (boosted by talent). */

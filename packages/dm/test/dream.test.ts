@@ -138,7 +138,9 @@ it("never silently drops progress on a parser's say-so", async () => {
     r.tool.name === "parse" ? { intent: { kind: "drop_path", pathId: "letters" } } : fake(r);
   const s = start();
   s.player.paths.letters!.steps += 5;
-  await expect(play(game, s, { text: "I brew tea", revision: 0 }, model)).rejects.toThrow(/loses 5 steps/);
+  const asked = await play(game, s, { text: "I brew tea", revision: 0 }, model);
+  expect(asked.prose).toMatch(/lose 5 steps.*\/drop letters/);
+  expect(asked.result.state).toEqual(s);
   expect(
     (await play(game, s, { text: "/drop letters", revision: 0 }, model)).result.state.player.paths.letters!.status,
   ).toBe("dormant");
@@ -194,14 +196,14 @@ it("keeps NPC Tally records private and presents only eligible Class names to th
   npc.classPath = { classId: "class_marchguard", rank: "adept", tier: 7, steps: 5000 };
   const visibleCard = JSON.stringify(card(game.world, state, "bryn_fenwick"));
   expect(visibleCard).not.toMatch(/blade|marchguard|adept|5000|practice/i);
-  await expect(
-    play(game, state, { text: "Tell me about Marchguards", revision: state.revision }, async (req) => {
+  expect(
+    (await play(game, state, { text: "Tell me about Marchguards", revision: state.revision }, async (req) => {
       const core = JSON.parse(req.data).core;
       expect(core.classTally.options.map((entry: { id: string }) => entry.id)).toEqual(["class_marchguard"]);
       expect(JSON.stringify(core.classTally)).not.toContain("qualifyingPaths");
       return { intent: { kind: "choose_class", classId: "class_marchguard" } };
-    }),
-  ).rejects.toThrow(/Choose a Class explicitly/);
+    })).prose,
+  ).toMatch(/for good.*"Choose Marchguard"/);
   const result = await play(game, state, { text: "Choose Marchguard", revision: state.revision }, async (req) => {
     const core = JSON.parse(req.data).core;
     expect(JSON.stringify(core.cast)).not.toMatch(/adept|5000/);
@@ -228,11 +230,11 @@ it("exposes available spell study and private attribute offers without an NPC's 
     return fake(req);
   });
   expect(reply.magicTally?.patterns[0]?.progress?.study).toBe(1);
-  await expect(
-    play(game, s, { text: "What is endurance?", revision: 0 }, async () => ({
+  expect(
+    (await play(game, s, { text: "What is endurance?", revision: 0 }, async () => ({
       intent: { kind: "accept_attribute", target: "endurance" },
-    })),
-  ).rejects.toThrow(/explicitly/);
+    }))).prose,
+  ).toMatch(/lasting choice.*"Accept Enduring Step"/);
   const accepted = await play(game, s, { text: "Accept Enduring Step", revision: 0 }, fake);
   expect(accepted.attributeTally?.current.endurance).toBe(10);
 });
@@ -399,7 +401,9 @@ it("keeps a named project across turns and exposes the newly available approach"
   s.player.age = 16;
   const intent = {kind:"improvise", purpose:"tool", pathId:"letters", title:"signal cards"};
   const create: Model = async r => r.tool.name === "parse" ? {intent} : fake(r);
-  await expect(play(game, s, {text:"I look at the ford.",revision:0}, create)).rejects.toThrow(/project name/);
+  const unnamed = await play(game, s, {text:"I look at the ford.",revision:0}, create);
+  expect(unnamed.prose).toMatch(/short name/);
+  expect(unnamed.result.state).toEqual(s);
   const built = await play(game, s, {text:"I draw signal cards to coordinate the two banks.",revision:0}, create);
   expect(built.creations[0]?.title).toBe("signal cards");
   const use = {kind:"attempt", target:"rush_doses", pathId:"letters", workId:"work_0"};

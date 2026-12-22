@@ -469,6 +469,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     achievements.push({
       id,
       name: String(m.name),
+      text: str(m.text),
       practiceDrill: condition.kind === "training_days" && str(condition.drill)
         ? practiceKey(String(condition.pathId), String(condition.drill)) : undefined,
       reward: r ? { pathId: String(r.pathId), steps: Number(r.steps) } : undefined,
