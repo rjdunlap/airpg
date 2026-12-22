@@ -217,6 +217,8 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
   }
 }
 
+/** costsTime matters only inside routines and montages, where a blocked session still passes. A
+ *  refused action the player typed costs nothing. */
 type TrainRefusal = { reason: string; costsTime: boolean };
 
 const dayIndex = (c: Clock) => Math.floor(toSlotIndex(c) / DAY_SLOTS.length);
@@ -711,7 +713,7 @@ class Turn {
     if (condition.refusal) return { reason: condition.refusal, costsTime: false };
     const cost = (hard ? 2 : 1) * (timed?.effort ?? 1);
     if (this.player.effort < cost)
-      return { reason: timed && this.player.effort >= (hard ? 2 : 1) ? "You don't have the energy left to train that long today. Try a shorter session." : "You are out of effort for today. Rest until tomorrow.", costsTime: !timed };
+      return { reason: timed && this.player.effort >= (hard ? 2 : 1) ? "You don't have the energy left to train that long today. Try a shorter session." : "You are out of effort for today. You can train again tomorrow.", costsTime: !timed };
 
     if (!hybrid && !this.player.paths[pathId] && this.unlock(ready[0]!.path) === "dormant") {
       // Discovery occupies the activity slot. Only slotted practice earns steps or rolls.
@@ -1023,7 +1025,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       return t.refuse("That approach is unavailable here. No time has passed.", false);
     return { state: s, events: t.events };
   }
-  if (pending && intent.kind !== "attend" && !(intent.kind === "free" && options(s, pending).length)) return t.refuse(`${pending.name} is happening now. Attend it first.`, false);
+  if (pending && intent.kind !== "attend" && !(intent.kind === "free" && options(s, pending).length)) return t.refuse(`${pending.name} is happening now. See it through first.`, false);
 
   const automatic = content.world && !manualTally(s);
   if (automatic && !["free", "rest", "attend", "routine", "skip", "eat", "sleep"].includes(intent.kind))
@@ -1066,7 +1068,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     case "study_spell":
     case "cast_spell": {
       const why = intent.kind === "study_spell" ? t.studyMagic(intent.spellId) : t.castMagic(intent.spellId);
-      return why ? t.refuse(why.reason,why.costsTime) : {state:s,events:t.events};
+      return why ? t.refuse(why.reason, false) : {state:s,events:t.events};
     }
 
     case "choose_class": {
@@ -1076,18 +1078,18 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
     }
     case "class_work": {
       const why = t.classWork();
-      return why ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+      return why ? t.refuse(why.reason, false) : { state: s, events: t.events };
     }
     case "practice": {
       const pathId = activityId(intent.activity)!;
       const why = t.train(pathId, activityDrill(intent.activity)!, false, true, undefined, intent.minutes);
-      return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+      return why && why !== "discovered" ? t.refuse(why.reason, false) : { state: s, events: t.events };
     }
     case "train": {
       const aid = workFor(s, intent.workId);
       if (intent.workId && !aid) return t.refuse("That preparation is unavailable.", false);
       const why = t.train(intent.pathId, intent.drillId, intent.intensity === "hard", false, aid, intent.minutes);
-      return why && why !== "discovered" ? t.refuse(why.reason, why.costsTime) : { state: s, events: t.events };
+      return why && why !== "discovered" ? t.refuse(why.reason, false) : { state: s, events: t.events };
     }
 
     case "montage": {
@@ -1190,7 +1192,7 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
         return t.refuse(`You are not at a breakthrough point on ${path.name}.`, false);
       }
       const missing = checkGates(c, path.tierGates?.[next], path.id);
-      if (missing.length) return t.refuse(`Breakthrough blocked: ${missing.join("; ")}.`, true);
+      if (missing.length) return t.refuse(`Breakthrough blocked: ${missing.join("; ")}.`, false);
       t.climb(path);
       t.spendSlots(1);
       return { state: s, events: t.events };

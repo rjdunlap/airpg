@@ -17,6 +17,9 @@ import {
   checkGates,
   classOptions,
   manualTally,
+  choiceLabel,
+  labelledIntent,
+  skillName,
   everydayPath,
   pathLibrary,
 
@@ -136,6 +139,7 @@ class Ask extends Error {}
  *  never the requirements of something they haven't found yet. */
 export function playerRefusal(refusal: string | undefined): string | undefined {
   if (!refusal) return refusal;
+  refusal = refusal.replace(/\bPath of (the )?(?=[A-Z])/g, "");
   if (/ is not open to you: |^Breakthrough blocked|^You have not unlocked /.test(refusal))
     return "You're not ready for that yet. Growing up, practising what you know, or finding a teacher may open it.";
   const held = /^(.+) is held at its threshold: /.exec(refusal);
@@ -156,7 +160,7 @@ function intentOf(input: unknown, text: string): Intent {
     });
   if (raw.kind === "improvise" && (typeof raw.title !== "string" || !raw.title.trim() ||
       !text.toLowerCase().includes(raw.title.toLowerCase())))
-    throw new Error("The project name must come from the player's own words. No time has passed.");
+    throw new Ask("What would you call it? Give your project a short name in your own words.");
   if (raw.kind === "free") fields.description = text;
   if (raw.kind === "ooc") fields.text = text;
   const parsed = validateIntent(fields);
@@ -291,6 +295,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       field: encounterView(state),
       preparations: portable(state),
       choices: pending ? beatOptions(state, pending) : [],
+      choiceLabels: pending ? Object.fromEntries(beatOptions(state, pending).map((id) => [id, choiceLabel(state, id)])) : undefined,
       local: inDecision ? pending.cast : local,
       catalog: inDecision ? undefined : catalog,
       active: inDecision ? active.filter(p => p.tier >= 1).map(p => p.pathId) : active,
@@ -306,7 +311,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
               (p) =>
                 p.status === "dormant" &&
                 !p.complete &&
-                input.text.toLowerCase().includes(p.name.replace(/^Path of (the )?/, "").toLowerCase()),
+                input.text.toLowerCase().includes(skillName(p.name).toLowerCase()),
             )
             .slice(0, 10)
             .map((p) => p.pathId),
@@ -322,7 +327,7 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
   const classCommand = /^\/class ([a-z_]+)$/.exec(input.text.trim());
   const chosenName = input.text.trim().replace(/[.!]$/, "").toLowerCase();
   const explicitChoice = offeredClasses(state).find((option) =>
-    [`choose ${option.name.toLowerCase()}`, `i choose ${option.name.toLowerCase()}`].includes(chosenName),
+    [`choose ${option.name.toLowerCase()}`, `choose ${option.name.toLowerCase()} for good`, `i choose ${option.name.toLowerCase()}`].includes(chosenName),
   );
   const choiceId = classCommand?.[1] ?? explicitChoice?.id;
   const attributeCommand = /^\/attribute ([a-z_]+)$/.exec(input.text.trim());
@@ -330,21 +335,23 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     [`accept ${option.name.toLowerCase()}`, `i accept ${option.name.toLowerCase()}`].includes(chosenName),
   );
   const attributeId = attributeCommand?.[1] ?? explicitAttribute?.id;
+  // A tapped choice is already exact: it skips the parser, never the rules.
+  const chosen = input.intent ?? labelledIntent(state, input.text);
   const parsed = attributeId
     ? { intent: { kind: "accept_attribute", target: attributeId } }
     : choiceId
       ? { intent: { kind: "choose_class", classId: choiceId } }
       : drop
         ? { intent: { kind: "drop_path", pathId: drop[1] } }
-        : input.intent
-          ? { intent: input.intent }
+        : chosen
+          ? { intent: chosen }
           : record(await model(request));
   let intent: Intent;
   let question: string | undefined;
   /** The player asked to skip time in words but not what to train: the page opens the choices. */
   let askSkip = false;
   try {
-    intent = input.intent ?? intentOf(parsed.intent, input.text);
+    intent = chosen ?? intentOf(parsed.intent, input.text);
     if (intent.kind === "skip" && !input.intent) {
       if (!intent.focus.length && !pending && manualTally(state)) {
         askSkip = true;
@@ -357,18 +364,25 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     question = error.message;
     intent = { kind: "rest" }; // never resolved
   }
-  if (intent.kind === "accept_attribute" && !attributeId)
-    throw new Error(`Accept an attribute explicitly using /attribute ${intent.target}.`);
-  if (intent.kind === "choose_class" && !choiceId)
-    throw new Error(`Choose a Class explicitly using /class ${intent.classId}.`);
+  // Lasting choices need an exact confirmation. Until then this is a question, and no time passes.
+  if (intent.kind === "accept_attribute" && !attributeId) {
+    const { target } = intent;
+    const offer = attributeTally(state)?.offers.find((o) => o.id === target)?.name;
+    question = offer ? `This is a lasting choice. To take it, type "Accept ${offer}".` : "Nothing like that is on offer right now.";
+  }
+  if (intent.kind === "choose_class" && !choiceId) {
+    const { classId } = intent;
+    const offer = offeredClasses(state).find((o) => o.id === classId)?.name;
+    question = offer ? `You can only choose one Class, and it's for good. To take it, type "Choose ${offer}".` : "That Class isn't open to you.";
+  }
+  if (intent.kind === "attend" && pending && beatOptions(state, pending).length && !intent.choice)
+    question = "What will you do? Pick one of the choices, or say it in your own words.";
   if (intent.kind === "drop_path" && !drop) {
     const path = active.find((p) => p.pathId === intent.pathId);
     const def = everydayPath(intent.pathId) ?? content.paths[intent.pathId];
-    if (!path || !def) throw new Error("No such active path");
-    const lost = path.steps - tierThreshold(def, path.tier) + (path.reserve ?? 0);
-    throw new Error(
-      `Dropping ${def.name} keeps tier ${path.tier} and permanently loses ${lost} steps${path.work ? " and partial progress toward the next step" : ""}. Confirm with /drop ${path.pathId}`,
-    );
+    const lost = !path || !def ? 0 : path.steps - tierThreshold(def, path.tier) + (path.reserve ?? 0);
+    question = !path || !def ? "You aren't training that at the moment."
+      : `Stop training ${skillName(def.name)}? You keep tier ${path.tier}, but you lose ${lost} steps${path.work ? " and your progress toward the next one" : ""} for good. To go ahead, type /drop ${path.pathId}`;
   }
   const present =
     (intent.kind === "visit" || (intent.kind === "improvise" && intent.npcId)) && intent.npcId && local.includes(intent.npcId)
@@ -383,8 +397,6 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
     presentNpcIds: new Set(present),
     canonNames: new Set(names),
   }).accepted;
-  if (intent.kind === "attend" && pending && beatOptions(state, pending).length && !intent.choice)
-    throw new Error("Choose an option before attending");
   const result = question
     ? { state: structuredClone(state), events: [], refusal: question }
     : resolve(state, intent, content, { expectedRevision: input.revision, proposals });

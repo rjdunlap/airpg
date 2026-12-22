@@ -36,16 +36,17 @@ it("writes progress notes from the engine's before and after state", () => {
   s.player.stats.body += 1;
   s.player.achievements.push(game.content.achievements[0]!.id);
   const notes = progressNotes(before, statusCard(game, s));
-  expect(notes[0]).toMatch(/^Path of Walking \+2 steps \(\d+ total\)$/);
+  expect(notes[0]).toMatch(/^Walking \+2 steps \(\d+ total\)$/);
   expect(notes).toContain(`Body +1 (${s.player.stats.body}/100)`);
-  expect(notes.some(n => n.startsWith("Mark earned: "))).toBe(true);
+  // The Mark's own description is shown, not just its name.
+  expect(notes).toContain(`Mark earned: ${game.content.achievements[0]!.name}. ${game.content.achievements[0]!.text}`);
 });
 
 it("lists what carried over from the old life, not as a mark", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const s = newGameFromWorld(game, { seed: 7, name: "Robert", knack: "numbers", oldLanguage: "English" });
   const card = statusCard(game, s);
-  expect(card.oldLife).toEqual(["Language: English, fluent (nobody here speaks it)", "Trained in: Numbers (accounts, science, engineering)"]);
-  expect(card.marks.join(" ")).not.toMatch(/Numbers/);
-  expect(card.paths.find(p => p.name === "Path of Numeracy")).toMatchObject({ tier: 10, maxTier: 10 });
+  expect(card.oldLife).toEqual(["Language: English, fluent (nobody here speaks it)", "Good at: Numbers (accounts, science, engineering)"]);
+  expect(card.marks.map(m => m.name).join(" ")).not.toMatch(/Numbers/);
+  expect(card.paths.find(p => p.name === "Numeracy")).toMatchObject({ tier: 10, maxTier: 10, progress: "Complete" });
 });

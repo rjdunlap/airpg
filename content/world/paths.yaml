@@ -407,7 +407,7 @@ marks:
     bonus: { pathId: circles, pct: 0.03 }
   - id: iron_routine
     name: "Iron Routine"
-    text: "Seven days in a row of forms. Not sparring, not skipping: forms."
+    text: "Seven days in a row of sword forms, with no days off and no sparring instead."
     condition: { kind: training_days, pathId: blade, drill: forms, days: 7, consecutive: true }
     reward: { pathId: blade, steps: 60 }
     bonus: { pathId: blade, pct: 0.05 }
