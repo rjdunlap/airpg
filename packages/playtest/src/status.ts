@@ -35,6 +35,8 @@ export interface StatusCard {
   people: { name: string; attitude: string; trust: number; affection: number }[];
   groups: { name: string; attitude: string }[];
   marks: string[];
+  /** What carried over from the old life: its language and what it trained you in. */
+  oldLife: string[];
 }
 
 function needText(p: GameState["player"]) {
@@ -84,7 +86,11 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
     people: people(world, s),
     // Only groups the player has had dealings with; the rest of the realm stays unknown.
     groups: factionWindow(world, s).filter(f => f.reasons.length).map(f => ({ name: f.name, attitude: f.attitude })),
-    marks: p.achievements.map(id => content.achievements.find(a => a.id === id)?.name ?? label(id)),
+    marks: p.achievements.filter(id => !id.startsWith("knack:")).map(id => content.achievements.find(a => a.id === id)?.name ?? label(id)),
+    oldLife: [
+      ...(p.oldLanguage ? [`Language: ${p.oldLanguage}, fluent (nobody here speaks it)`] : []),
+      ...p.achievements.filter(id => id.startsWith("knack:")).map(id => `Trained in: ${(content.achievements.find(a => a.id === id)?.name ?? label(id.slice(6))).replace(/^([^:]+): (.+)$/, "$1 ($2)")}`),
+    ],
   };
 }
 
@@ -111,11 +117,37 @@ export function statusText(c: StatusCard): string {
   for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };
-  list("Paths", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
+  list("From your old life", c.oldLife);
+  list("Skills", c.paths.map(p => `${p.name}: ${p.tier ? `tier ${p.tier}` : "begun"}, ${p.steps} steps${p.active ? "" : " (dormant)"}`));
   if (c.purse) list("Belongings", [`${c.purse.coins} coins, ${c.purse.merits} merits`, ...c.purse.items.map(i => `${i.name} ×${i.count}`)]);
   list("Works", c.works.map(w => `${w.title} (${w.path})`));
   list("People you know", c.people.map(p => `${p.name}: ${p.attitude}`));
   list("Standing", c.groups.map(g => `${g.name}: ${g.attitude}`));
   list("Marks", c.marks);
   return out.join("\n");
+}
+
+/** Engine-written lines for what changed this turn (paths, attributes, marks, people), so progress
+ *  is shown from the real state and never invented or missed by the narrator. */
+export function progressNotes(before: StatusCard, after: StatusCard): string[] {
+  const notes: string[] = [];
+  const was = new Map(before.paths.map(p => [p.name, p]));
+  for (const p of after.paths) {
+    const old = was.get(p.name);
+    if (!old) notes.push(`New path: ${p.name}`);
+    else if (p.tier > old.tier) notes.push(`${p.name} reached tier ${p.tier}`);
+    else if (p.steps > old.steps) notes.push(`${p.name} +${+(p.steps - old.steps).toFixed(2)} step${p.steps - old.steps === 1 ? "" : "s"} (${+p.steps.toFixed(2)} total)`);
+  }
+  const stats = new Map(before.attributes.map(a => [a.id, a]));
+  for (const a of after.attributes) {
+    const old = stats.get(a.id);
+    if (old && a.value > old.value) notes.push(`${a.label} +${a.value - old.value} (${a.value}/100${a.grade !== old.grade ? `, now ${a.grade}` : ""})`);
+  }
+  for (const m of after.marks.filter(m => !before.marks.includes(m))) notes.push(`Mark earned: ${m}`);
+  const people = new Map(before.people.map(p => [p.name, p.attitude]));
+  for (const p of after.people) {
+    const old = people.get(p.name);
+    if (old && old !== p.attitude) notes.push(`${p.name}: now ${p.attitude}`);
+  }
+  return notes;
 }

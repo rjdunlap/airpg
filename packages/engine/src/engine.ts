@@ -14,7 +14,7 @@ import { socializeOffscreen } from "./npcBonds.js";
 // The narrator receives the TurnResult and describes it; it cannot change it.
 
 import { tickRelationships, visit, VISITS, type Visit } from "./relationships.js";
-import { eat, exert, nap, NEEDS, passAwake, restSlot, sleepMinutes, sleepNight, trainingCondition } from "./needs.js";
+import { eat, exert, nap, NEEDS, passAwake, PORTIONS, restSlot, sleepMinutes, sleepNight, trainingCondition, type Portion } from "./needs.js";
 import { actionMinutes, trainingSession, MINUTE_VISITS, advance, compare, minutesLeftInSlot, toSlotIndex } from "./calendar.js";
 import { DEMO_CONTENT, practiceKey, type Content } from "./content.js";
 import {
@@ -201,8 +201,9 @@ export function validateIntent(raw: unknown): { intent?: Intent; error?: string 
       return {intent:{kind, choice:o.choice as string|undefined}};
     case "rest":
     case "class_work":
-    case "eat":
       return { intent: { kind } };
+    case "eat":
+      return { intent: { kind, ...(PORTIONS.includes(o.portion as Portion) ? { portion: o.portion as Portion } : {}) } };
     case "sleep":
       return { intent: { kind, ...minutesOf(o) } };
     default:
@@ -1066,9 +1067,11 @@ function dispatch(t: Turn, intent: Exclude<Intent, { kind: "ooc" }>, proposals: 
       return t.attend(intent.choice);
 
     case "eat": {
-      eat(c);
-      t.emit("ate", { minutes: NEEDS.mealMinutes });
-      t.spendMinutes(NEEDS.mealMinutes);
+      const portion = intent.portion ?? "meal";
+      eat(c, portion);
+      const { minutes } = NEEDS.portions[portion];
+      t.emit("ate", { minutes, portion });
+      t.spendMinutes(minutes);
       return { state: s, events: t.events };
     }
 

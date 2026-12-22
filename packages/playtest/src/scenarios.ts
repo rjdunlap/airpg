@@ -50,7 +50,7 @@ export function checkpoint(game: CompiledWorld, scenario: Scenario, seed: number
 }
 
 type FirstScene = { text: string; guide?: string; suggested_actions?: string[] };
-type Creation = { questions?: { id: string; ask: string }[]; knack?: { ask: string; options: { id: string; label: string }[] } };
+type Creation = { questions?: { id: string; ask: string }[]; knack?: { ask: string; options: { id: string; label: string }[] }; old_language?: { ask: string } };
 
 export function introduction(game:CompiledWorld,s:GameState) {
   const { world } = personalizeWorld(game, s.player);
@@ -80,5 +80,6 @@ export function creationQuestions(game: CompiledWorld) {
     name: creation.questions?.find(q => q.id === "name")?.ask ?? "What's your name?",
     knack: creation.knack?.ask ?? "What did your old life train you for?",
     knacks: (creation.knack?.options ?? []).map(({ id, label }) => ({ id, label })),
+    language: creation.old_language?.ask ?? "What language did you speak?",
   };
 }

@@ -24,12 +24,16 @@ Four questions and one choice:
 3. **How did that life end?** You can leave it blurry.
 4. **Name one thing from that life you'd give anything to see again.** A quiet hook the narrator may echo years later.
 
-The answers become canon facts about you with **no mechanical effect**. The one mechanical choice is a small **knack** from your old life: a permanent +5% step bonus on one childhood path, small enough that it can't snowball:
+The answers become canon facts about you with **no mechanical effect**. Two answers carry over, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
-- *Your body* (sport, labour, dance): Footing
-- *Words* (study, teaching, languages): Letters
-- *Your hands* (building, repair, machines): the Bell
-- *Stillness* (meditation, music, prayer): Breath
+- **Your old language** (default English): known fluently, shown under "From your old life". Nobody in the Bellreach speaks it.
+- **What your old life trained you in**: one childhood path starts at a low tier, plus a permanent +5% step bonus on it. The tier is capped at 2 and only given if a four-year-old body passes the path's unlock gates; no stats change.
+  - *Numbers* (accounts, science, engineering): Numeracy, tier 1
+  - *Words* (study, teaching, languages): Letters, tier 2
+  - *Your body* (sport, labour, dance): Walking (Footing), tier 2
+  - *Noticing* (police, research, nursing): Observation, tier 1
+  - *Stillness* (meditation, music, prayer): Breath, tier 1
+  - *Your hands* (building, repair, machines): the Bell's +5% only, since Bellcraft opens at five
 
 ## Prologue (read before the first turn)
 

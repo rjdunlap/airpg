@@ -46,3 +46,24 @@ it("keeps the new reply anchored at the top while it streams and when the ideas 
   expect(page).toContain("#story{overflow-anchor:none}#story>.entry:last-child{min-height:calc(100dvh - 18rem)}");
   expect(page).toContain("if(shown)window.scrollBy(0,added.getBoundingClientRect().top-anchor);");
 });
+
+it("hides the status card when Status is tapped again before another turn", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("if(!asked&&last&&last.classList.contains('statusOnly')){last.remove();return}");
+});
+
+it("shows the last turn's ideas again after a reload", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("game.history.forEach((s,i)=>entry(s.player,s.prose,'',i===game.history.length-1?game.ideas:[]));");
+});
+
+it("hides the waiting indicator once the story starts streaming in", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("pending.insertBefore(draft,thinking);thinking.hidden=true}");
+});
+
+it("shows the engine's progress notes under the story", () => {
+  const page = readFileSync(fileURLToPath(new URL("../src/web.html", import.meta.url)), "utf8");
+  expect(page).toContain("reply.status,reply.progress)");
+  expect(page).toContain("const p=element('div','','progress')");
+});

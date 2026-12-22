@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { loadWorld } from "@airpg/engine/load";
 import { newGameFromWorld } from "@airpg/engine";
-import { Chat, Memory, NARRATION_FAILED, cleanProse, type Model, type Request } from "../src/index.js";
+import { Chat, Memory, NARRATION_FAILED, ageRule, cleanProse, type Model, type Request } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 
@@ -132,5 +132,33 @@ it("shows dialogue with plain quotes when the narrator escapes them twice, strea
       memory.dispose();
       rmSync(dir, { recursive: true, force: true });
     }
+  }
+});
+
+// Robert: at four, a neighbour "says it every year" about a bite from when the player was three.
+it("tells the narrator and the check the player's age, so their past fits it", async () => {
+  expect(ageRule(4)).toContain("is 4 years old");
+  expect(ageRule(4)).toContain("not 'every year'");
+  const dir = mkdtempSync(join(tmpdir(), "airpg-age-"));
+  const memory = new Memory(join(dir, "c.sqlite"));
+  try {
+    const seen: Request[] = [];
+    const model: Model = async (r) => {
+      seen.push(r);
+      if (r.tool.name === "parse") return { intent: { kind: "free", minutes: 5 }, observations: [] };
+      if (r.tool.name === "narrate") return { prose: "Tam waves.", continuity: [], ideas: [] };
+      if (r.tool.name === "check") return { consistent: true };
+      return { recap: "", facts: [] };
+    };
+    const chat = new Chat(game, newGameFromWorld(game, { seed: 7, name: "Robert" }), model, memory, { campaign: "c", branch: "b", session: "s" }, { durable: false });
+    await chat.turn("Wave at the man", chat.state.revision);
+    for (const name of ["narrate", "check"]) expect(seen.find(r => r.tool.name === name)!.system).toContain("The player character is 4 years old");
+    expect(seen.find(r => r.tool.name === "check")!.system).toMatch(/a past or a repeated habit longer than their age allows/);
+    // Robert: a general fact check on dates and times, not only ages.
+    expect(seen.find(r => r.tool.name === "check")!.system).toMatch(/Fact-check every date, time and duration against header/);
+    expect(JSON.parse(seen.find(r => r.tool.name === "check")!.data).core.core.header).toMatch(/Age 4 .* AM, Week 1 of Seedtide, 1188 AR/);
+  } finally {
+    memory.dispose();
+    rmSync(dir, { recursive: true, force: true });
   }
 });

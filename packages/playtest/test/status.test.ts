@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "@airpg/engine/load";
 import { newGameFromWorld } from "@airpg/engine";
-import { statusCard } from "../src/status.js";
+import { progressNotes, statusCard } from "../src/status.js";
 
 it("builds a readable status sheet that only names people the player has met", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
@@ -23,4 +23,29 @@ it("shows family by who they are to you, and they start as close family in the e
   expect(statusCard(game, state).people.map(p => `${p.name}: ${p.attitude}`)).toEqual(["Hesper Dunlap: your mother", "Bryn Dunlap: your older sister"]);
   expect(state.bonds.bryn_fenwick!.stage).toBe("close_friend");
   expect(state.bonds.bryn_fenwick!.axes.affection).toBeGreaterThanOrEqual(70);
+});
+
+// Robert: a turn that makes progress on a path should say so, from the engine's numbers.
+it("writes progress notes from the engine's before and after state", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  const before = statusCard(game, s);
+  expect(progressNotes(before, statusCard(game, s))).toEqual([]);
+  const footing = s.player.paths.footing!;
+  footing.steps += 2;
+  s.player.stats.body += 1;
+  s.player.achievements.push(game.content.achievements[0]!.id);
+  const notes = progressNotes(before, statusCard(game, s));
+  expect(notes[0]).toMatch(/^Path of Walking \+2 steps \(\d+ total\)$/);
+  expect(notes).toContain(`Body +1 (${s.player.stats.body}/100)`);
+  expect(notes.some(n => n.startsWith("Mark earned: "))).toBe(true);
+});
+
+it("lists what carried over from the old life, not as a mark", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert", knack: "numbers", oldLanguage: "English" });
+  const card = statusCard(game, s);
+  expect(card.oldLife).toEqual(["Language: English, fluent (nobody here speaks it)", "Trained in: Numbers (accounts, science, engineering)"]);
+  expect(card.marks.join(" ")).not.toMatch(/Numbers/);
+  expect(card.paths.map(p => p.name)).toContain("Path of Numeracy");
 });

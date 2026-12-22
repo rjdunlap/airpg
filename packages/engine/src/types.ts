@@ -94,6 +94,8 @@ export interface Character {
   needs?: import("./needs.js").Needs;
   /** How the narrator refers to the player (player only). */
   pronouns?: Pronouns;
+  /** The language of the player's old life, e.g. English. Known fully; nobody here speaks it. */
+  oldLanguage?: string;
   /** The player's family surname (NPC learners leave it unset). */
   familyName?: string;
   stats: Record<StatId, number>; // 0..100, shown as letter grades
@@ -212,7 +214,7 @@ export type Intent =
   | { kind: "class_work" }
   | { kind: "practice"; activity: string; minutes?: number }
   /** A snack or a meal: about half an hour. */
-  | { kind: "eat" }
+  | { kind: "eat"; portion?: "snack" | "light" | "meal" }
   /** A nap or going to bed early; minutes clamped by the engine. */
   | { kind: "sleep"; minutes?: number }
   /** Minutes is the parser's estimate of how long it takes; the engine clamps it (see actionMinutes). */

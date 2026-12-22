@@ -5,13 +5,13 @@ import { networkInterfaces } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Chat, Memory, readsTally, type Model, type Session } from "@airpg/dm";
-import { newGameFromWorld } from "@airpg/engine";
+import { newGameFromWorld, type GameState } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
 import { publicView } from "./runner.js";
 import { ideasFor } from "./suggestions.js";
-import { statusCard } from "./status.js";
+import { statusCard, progressNotes } from "./status.js";
 
 export function createGameServer(model: Model, dir: string, token: string) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -23,16 +23,22 @@ export function createGameServer(model: Model, dir: string, token: string) {
   const saved = memory.loadSave(session);
   if (saved && saved.ruleset !== game.content.id) throw new Error(`Save requires ruleset ${saved.ruleset}; loaded ${game.content.id}.`);
   let chat: Chat | undefined = saved ? new Chat(game, saved, model, memory, session, { durable: true }) : undefined;
-  const begin = (name: unknown, knack: unknown, pronouns: unknown) => {
+  const begin = (name: unknown, knack: unknown, pronouns: unknown, language: unknown) => {
     if (pronouns !== undefined && !["he", "she", "they"].includes(String(pronouns))) throw new RangeError("Choose he, she or they.");
     if (typeof name !== "string" || !name.trim() || name.length > 60) throw new RangeError("Enter a name of up to 60 characters.");
     const knacks = creationQuestions(game).knacks.map(k => k.id);
     if (typeof knack !== "string" || !knacks.includes(knack)) throw new RangeError("Choose what your old life trained you for.");
     let state;
-    try { state = newGameFromWorld(game, { seed: 7, name, knack, ...(pronouns ? { pronouns: String(pronouns) } : {}) }); }
+    if (language !== undefined && (typeof language !== "string" || language.length > 30)) throw new RangeError("Give the language as a word or two, like English.");
+    try { state = newGameFromWorld(game, { seed: 7, name, knack, ...(pronouns ? { pronouns: String(pronouns) } : {}), ...(typeof language === "string" && language.trim() ? { oldLanguage: language } : {}) }); }
     catch (error) { throw new RangeError(error instanceof Error ? error.message : "That name can't be used."); }
     memory.createSave(session, state);
     return new Chat(game, state, model, memory, session, { durable: true });
+  };
+  // Ideas under the latest turn, rebuilt for a reloaded page from what the narrator offered then.
+  const lastIdeas = (state: GameState) => {
+    const last = memory.history(session, state).at(-1);
+    return last ? ideasFor(last.ideas ?? [], [], game, state) : [];
   };
   let busy = false;
   // Reading the text in your head (the Tally) plays the turn and shows the status card under it.
@@ -61,12 +67,12 @@ export function createGameServer(model: Model, dir: string, token: string) {
       if (req.method === "GET" && req.url === "/api/game") {
         if (!chat) { json(res, 200, { create: creationQuestions(game) }); return; }
         const current = chat.state;
-        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), busy }); return;
+        json(res, 200, { intro: opening(game, current), name: [current.player.name, current.player.familyName].filter(Boolean).join(" "), view: publicView(game, current), history: memory.history(session, current), ideas: lastIdeas(current), busy }); return;
       }
       if (req.method === "POST" && req.url === "/api/start") {
         if (chat) { json(res, 409, { error: "This campaign has already begun." }); return; }
         let input: Record<string, unknown>;
-        try { input = await readBody(); chat = begin(input.name, input.knack, input.pronouns); }
+        try { input = await readBody(); chat = begin(input.name, input.knack, input.pronouns, input.language); }
         catch (error) { json(res, 400, { error: error instanceof RangeError ? error.message : "Couldn't start the game." }); return; }
         json(res, 200, { ok: true }); return;
       }
@@ -86,11 +92,12 @@ export function createGameServer(model: Model, dir: string, token: string) {
         const send = (event: unknown) => { if (!res.writableEnded) res.write(JSON.stringify(event) + "\n"); };
         if (streaming) res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
         try {
+          const sheetBefore = statusCard(game, live.state);
           const reply = await live.turn(input.text.trim(), live.state.revision, streaming ? send : undefined);
           if (reply.narrationIssues.length) console.error(`[narrator] ${JSON.stringify(input.text.trim().slice(0, 80))}: ${reply.narrationIssues.join(" | ")}`);
           const now = live.state;
           const ideas = ideasFor(reply.ideas, reply.suggestions, game, now);
-          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
+          const body = { header: reply.header, prose: reply.prose, refusal: reply.result.refusal, suggestions: ideas, progress: progressNotes(sheetBefore, statusCard(game, now)), view: publicView(game, now), ...(readsTally(input.text) ? { status: statusCard(game, now) } : {}) };
           if (streaming) { send({ type: "done", ...body }); res.end(); } else json(res, 200, body);
         } catch (error) {
           if (!streaming) throw error;
