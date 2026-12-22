@@ -19,7 +19,9 @@ Mind is high because you have an adult's mind; Body and Presence are a small chi
 
 The setup screen asks three things: a name (the family is Fenwick unless you add a surname), how the story should refer to you, and what you were good at in your old life. The hint under the last one changes with the answer and comes from `gives` in opening.yaml, so keep it true to what the engine grants.
 
-`creation.questions` also holds three questions the game doesn't ask yet: who you were, how you died, and one thing you'd give anything to see again.
+An optional fourth question asks for one thing from that life you'd give anything to see again. It has no mechanical effect. The narrator is given it rarely (a birthday, after a long skip, otherwise about every three weeks) and may let something ordinary recall it.
+
+`creation.questions` also holds two questions the game doesn't ask: who you were, and how you died.
 
 Two things carry over from the old life, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
@@ -42,11 +44,16 @@ Written to read like a person wrote it (Dec 2026 rewrite):
 
 - Second person, present tense in scenes. Short paragraphs, 60-180 words a turn, the first scene a little longer.
 - Concrete nouns and plain verbs; at most one simile a passage. Use two senses, sometimes three.
-- The child understands the world only partly, so show it through what people do and point at, and the words the child catches. No "as you know" exposition.
+- The child knows nothing of this world but follows what people say. Show places and customs through what people do. No "as you know" exposition, and no vocabulary lessons.
 - Dialogue sounds spoken: short, interrupted, with things left unsaid.
 - Avoid the common AI tells: "not X but Y" contrasts, lists of three, stacked metaphors, stock phrases ("a long moment", "somehow", "the weight of", "something shifted"), and closing on a one-line dramatic paragraph.
+- Don't repeat the player's action back to them. Start with what happens next.
+- Don't show love or worry as a look or touch that lasts "longer than it needs to". Give the person something to do or say.
+- Plain text, no asterisks.
 - End a scene on the situation, not an instruction. Suggestions are separate.
 - The out-of-character guide is plain and brief, like help text a person wrote.
+
+The narrator's full instructions are in `packages/dm/src/narrator.ts`. `styleNotes` there spots slips in the last few turns and tells the narrator before the next one, so the player never waits for a rewrite over style.
 
 ## First scene
 

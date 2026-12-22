@@ -16,6 +16,7 @@ export * from "./claude.js";
 export * from "./cards.js";
 export * from "./dream.js";
 export * from "./loop.js";
+export * from "./narrator.js";
 
 /** The host owns save storage. Use one live chat per branch. */
 export class Chat {

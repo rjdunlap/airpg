@@ -78,6 +78,7 @@ export function creationQuestions(game: CompiledWorld) {
   const creation = (game.world.raw.opening.creation ?? {}) as Creation;
   return {
     name: creation.questions?.find(q => q.id === "name")?.ask ?? "What's your name?",
+    keep: creation.questions?.find(q => q.id === "keep")?.ask ?? "",
     knack: creation.knack?.ask ?? "What were you good at in your old life?",
     knacks: (creation.knack?.options ?? []).map(({ id, label, gives }) => ({ id, label, gives: gives ?? "" })),
   };
