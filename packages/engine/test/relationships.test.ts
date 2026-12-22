@@ -57,7 +57,7 @@ it("rotating talk cannot buy friendship and maintenance gives no credit", () => 
   const { stage, axes } = f.bond();
   f.go({ kind: "routine", weeks: 12, week: ["rest"] });
   expect(f.bond().stage).toBe(stage);
-  expect(f.bond().axes.familiarity).toBeLessThan(axes.familiarity);
+  expect(f.bond().axes).toEqual(axes); // twelve weeks apart costs nothing
 });
 
 it("breaks exactly once on the deadline, including during a routine", () => {
@@ -105,4 +105,26 @@ it("requires elapsed weeks, a real shift and authored scenes, then permits betra
   for (let i = 0; i < 6; i++) week();
   expect(f.bond().stage).toBe("confidant");
   expect(f.bond().beats).toHaveLength(4);
+});
+
+it("never turns a kindness into dislike, however long the absence, while hurts still fade", () => {
+  let s = newGameFromWorld(game, { seed: 7 });
+  const go = (intent: unknown) => { s = resolve(s, intent, game.content).state; };
+  while (s.pending !== "spring_census_1188") go({ kind: "routine", weeks: 1, week: ["rest"] });
+  go({ kind: "attend", choice: "tell_ilse" });
+  const after = { ...s.bonds.sister_ilse!.axes };
+  s.schedule = [];
+  delete s.pending;
+  go({ kind: "routine", weeks: 12, week: ["rest"] });
+  go({ kind: "routine", weeks: 12, week: ["rest"] });
+  expect(s.bonds.sister_ilse!.axes).toEqual(after);
+  expect(after.affection).toBe(0);
+
+  const f = fixture();
+  f.visit("promise");
+  f.wait(21);
+  const hurt = f.bond().axes.trust;
+  expect(hurt).toBeLessThan(0);
+  for (let i = 0; i < 3; i++) f.go({ kind: "routine", weeks: 12, week: ["rest"] });
+  expect(f.bond().axes.trust).toBeGreaterThan(hurt);
 });
