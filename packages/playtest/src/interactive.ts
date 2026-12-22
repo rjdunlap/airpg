@@ -46,9 +46,8 @@ async function main() {
         knack = questions.knacks[Number(pick) - 1]?.id ?? questions.knacks.find(k => k.id === pick)?.id;
       }
       const pronouns = process.env.AIRPG_PRONOUNS ?? await ask("\nHow should the story refer to you? (he, she or they)");
-      const misses = process.env.AIRPG_NAME ? "" : await ask(`\n${questions.keep}\n(You can leave this blank.)`);
       try {
-        state = newGameFromWorld(game, { misses, seed: randomInt(1, 2 ** 31), name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
+        state = newGameFromWorld(game, { seed: randomInt(1, 2 ** 31), name: name || "Wren", knack: knack ?? "maker", ...(["he", "she", "they"].includes(pronouns) ? { pronouns } : {}) });
         memory.createSave(session, state);
       } catch (error) {
         console.log(error instanceof Error ? error.message : error);

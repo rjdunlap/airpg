@@ -46,9 +46,8 @@ it("requires the key and saves a phone turn across server restarts", async (test
     const before = await (await fetch(url + "/api/game", { headers })).json();
     expect(before.history).toHaveLength(0);
     expect(before.name).toBe("Wren Ashby");
-    // English is the default old-life language without asking (Robert).
-    expect((await (await fetch(url + "/api/status", { headers })).json()).oldLife[0]).toBe("Language: English, fluent (nobody here speaks it)");
-    expect(before.intro.guide).toMatch(/everything here is new to you/);
+    expect((await (await fetch(url + "/api/status", { headers })).json())).not.toHaveProperty("oldLife");
+    expect(before.intro.guide).toMatch(/tap a suggestion/);
     expect(before.intro.scene).toContain("Wren");
     expect(before.intro.scene).not.toMatch(/Fenwick|\{name\}/);
     expect(before.intro.ideas.length).toBeGreaterThan(2);

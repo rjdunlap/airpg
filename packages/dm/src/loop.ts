@@ -196,15 +196,6 @@ export const ageRule = (age: number | undefined) => age === undefined ? "" :
 const WORLD_RULE =
   " world.here describes where the player is: use it for what they can see, hear and smell, a detail at a time, never as a summary. world.locals_know holds true public facts that ordinary people here could tell them. The player character does not know these: a fact enters the story only when someone present says it, in their own words and with their own opinion, or the player sees it for themselves. Use one only when the player asks or it matters now, and never more than two in a turn. If asked about something world doesn't cover, let the person not know, or answer only for themselves; never invent history, places, laws or beliefs. A village_news outcome is something people are talking about: work it in as overheard or passing talk that fits the scene, once, without explaining what it means.";
 
-/** The thing the player said they miss comes back rarely: on a birthday, after a long skip, or on
- *  the first turn of every third week. */
-export const missesNow = (before: GameState, after: GameState, skipped: boolean) => {
-  if (!after.player.misses) return false;
-  const day = (s: GameState) => Math.floor(toSlotIndex(s.clock) / 3);
-  const period = (s: GameState) => Math.floor(day(s) / 21);
-  return (after.player.age ?? 0) > (before.player.age ?? 0) || (skipped && day(after) - day(before) >= 21) || period(after) > period(before);
-};
-
 /** Shown when no narration draft was accepted. The engine has already applied the action. */
 export const NARRATION_FAILED =
   "(The story didn't come through this time. Your action still happened, so the clock and anything it changed have moved on. Try what you'd do next, or say it again in different words.)";
@@ -509,7 +500,6 @@ export async function play(game: CompiledWorld, state: GameState, input: TurnInp
       .filter(Boolean),
     readingTally: readsTally(input.text),
     player: { name: s.player.name, familyName: s.player.familyName, pronouns: s.player.pronouns ?? "they", ...(s.player.oldLanguage ? { oldLanguage: s.player.oldLanguage } : {}) },
-    old_life_misses: missesNow(state, s, !!skipped) ? s.player.misses : undefined,
     condition: needLevels(s.player),
     factionStanding: factionWindow(world, s).map(({ id, standing, attitude }) => ({ id, standing, attitude })),
     news: s.offscreen?.news,
