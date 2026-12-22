@@ -24,8 +24,12 @@ const aliases: Record<string, string> = {
 };
 const authored: Record<string, [string, string]> = {
   walking: ["footing", "toddling"],
-  climbing: ["footing", "climbing"],
-  running: ["footing", "heath_runs"],
+  climbing: ["climbing", "ladders"],
+  running: ["running", "green"],
+  talking: ["speech", "chatter"],
+  speaking: ["speech", "chatter"],
+  conversing: ["speech", "chatter"],
+  listening: ["speech", "listening"],
   reading: ["letters", "reading"],
   writing: ["letters", "slate"],
   counting: ["numeracy", "practice"],

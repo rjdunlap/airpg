@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
@@ -13,7 +14,7 @@ import {
 } from "../src/index.js";
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 function start(seed = 11) {
-  const s = newGameFromWorld(game, { seed });
+  const s = settled(newGameFromWorld(game, { seed }));
   s.schedule = [];
   s.clock.year = s.player.bornYear! + 15;
   return s;
@@ -90,7 +91,7 @@ it("blocks excess channel flow and repeated ongoing effects; wards absorb a real
       spells: { spell_windwall: { study: 10, familiarity: 0 } },
     };
     expect(go(s, { kind: "cast_spell", spellId: "spell_windwall" }).refusal).toMatch(/channels/);
-    const train = { kind: "train", pathId: "footing", drillId: "climbing", intensity: "hard" };
+    const train = { kind: "train", pathId: "footing", drillId: "hills", intensity: "hard" };
     const without = go(s, train);
     if (!without.events.some((e) => e.type === "injury")) continue;
     s.player.magic.guardUntil = 100000;
@@ -123,7 +124,12 @@ it("offers only earned attributes, uses two slots, and prices allocation", () =>
   c = go(c, { kind: "allocate", target: "channelcraft", amount: 10 }).state;
   expect(c.player.advanced.channelcraft).toBe(20);
   expect(c.player.unallocated).toBe(90);
-  expect(go(c, { kind: "routine", week: ["rest"], weeks: 1 }).state.player.effort).toBe(5);
+  // Endurance makes the same work less tiring.
+  const walk = { kind: "train", pathId: "wards", drillId: "warding", minutes: 120 };
+  tier(c, "wards", 0);
+  const weaker = structuredClone(c);
+  delete weaker.player.advanced.endurance;
+  expect(go(c, walk).state.player.needs!.aether).toBeLessThan(go(weaker, walk).state.player.needs!.aether!);
 });
 
 it("Spellwright completion rewards upgrade reserve and channels once, and Adept adds an attribute slot", () => {

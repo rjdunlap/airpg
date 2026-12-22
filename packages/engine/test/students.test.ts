@@ -1,9 +1,10 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
 import { activePathCount, compileWorld, newGameFromWorld, resolve } from "../src/index.js";
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => newGameFromWorld(game, { seed: 11 });
+const start = () => settled(newGameFromWorld(game, { seed: 11 }));
 it("tracks individual practice without consuming the player's rolls or changing with batching", () => {
   const s = start();
   let manual = s;

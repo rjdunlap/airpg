@@ -29,9 +29,9 @@ it("shows family by who they are to you, and they start as close family in the e
 it("writes progress notes from the engine's before and after state", () => {
   const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
   const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  const footing = s.player.paths.footing = { pathId: "footing", steps: 10, tier: 1, status: "active" as const };
   const before = statusCard(game, s);
   expect(progressNotes(before, statusCard(game, s))).toEqual([]);
-  const footing = s.player.paths.footing!;
   footing.steps += 2;
   s.player.stats.body += 1;
   s.player.achievements.push(game.content.achievements[0]!.id);
@@ -40,6 +40,19 @@ it("writes progress notes from the engine's before and after state", () => {
   expect(notes).toContain(`Body +1 (${s.player.stats.body}/100)`);
   // The Mark's own description is shown, not just its name.
   expect(notes).toContain(`Mark earned: ${game.content.achievements[0]!.name}. ${game.content.achievements[0]!.text}`);
+});
+
+// Robert: no daily training count; show how worn out the player is instead.
+it("shows exhaustion by kind, and what an injury hurt", () => {
+  const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
+  const s = newGameFromWorld(game, { seed: 7, name: "Robert" });
+  expect(statusCard(game, s).exhaustion.map(e => e.label)).toEqual(["Physical exhaustion", "Mental exhaustion"]);
+  s.player.needs = { hunger: 0, physical: 82, mental: 40, aether: 5 };
+  s.player.injuredSlots = 2;
+  s.player.injury = "mental";
+  const card = statusCard(game, s);
+  expect(card.exhaustion.map(e => e.text)).toEqual(["Exhausted (82/100), pushing on risks injury", "Tired (40/100)", "Rested (5/100)"]);
+  expect(card.health).toMatch(/Burned out/);
 });
 
 // Robert: the old-life block repeated the setup answers, so it's gone. The skill it gave still shows.
@@ -58,7 +71,6 @@ it("groups skills as active, dormant and completed, and leaves the old life off 
   expect(JSON.stringify(card)).not.toMatch(/English|accounts/);
   const text = statusText(card);
   expect(text).toMatch(/Active skills:[\s\S]*Dormant skills:[\s\S]*Completed skills:\n {2}Numeracy/);
-  expect(text).toContain("Training left today: 4 sessions");
 });
 
 it("copes with no skills at all", () => {

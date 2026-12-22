@@ -94,7 +94,7 @@ Every engine rule has an in-world reason, so the narrator never has to explain a
 
 | Path | Difficulty | What it is | Thresholds |
 |---|---|---|---|
-| **Walking** (`footing`) | worn | Crawling, walking, climbing, running | Tier III needs age 5, V age 8, VII age 12 |
+| **Walking** (`footing`) | worn | Crawling, then walking. Climbing and Running are skills of their own | Tier III needs age 5, V age 8, VII age 12 |
 | **Letters** | worn | Listening, speaking, reading. An Unmoored child knows what a language *is*, but not this one. | III needs the Mark *A Whole Sentence*, IV Sister Ilse's witness, VI age 10 |
 | **Breath** | uncommon | Stillness, the first feel of the Wellspring. The Lampfaith teaches a child's well opens at seven. | III needs age 7, V age 10 |
 | **The Bell** | worn | The Fenwick trade: clockwork, sun-lines, ringing the hours true. Opens at age 5. | III needs your father's witness, VI age 12 |

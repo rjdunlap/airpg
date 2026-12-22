@@ -1,3 +1,4 @@
+import { spent } from "./needs.js";
 import { toSlotIndex } from "./calendar.js";
 import type { Bond, Emit } from "./relationships.js";
 import type { GameState } from "./types.js";
@@ -69,7 +70,6 @@ function discussPartners(
   b.romance ??= { stage: "none", attraction: 0, since: now, lastWeek: week - 1 };
   b.romance.nonexclusive = { agreedAt: previous?.agreedAt ?? now, disclosedPartners: partners };
   b.lastContact = now;
-  s.player.effort--;
   emit(previous ? "rel.partners_disclosed" : "rel.nonexclusive_agreed", { npcId: id, partners });
 }
 
@@ -90,7 +90,7 @@ export function romanceVisit(w: World, s: GameState, id: string, action: Romance
   }
   if (npcCommitment(s, id)) return "They have a romantic commitment of their own.";
   if (romance?.cooldownUntil && now < romance.cooldownUntil) return "Give them some space.";
-  if (b.promise || s.player.effort < 1 || s.player.injuredSlots > 0) return "You need a free, healthy shift.";
+  if (b.promise || spent(s.player) || s.player.injuredSlots > 0) return "You need to be free, rested and healthy.";
   if (STAGES.indexOf(b.stage) < 3 || b.axes.trust < 30 || b.axes.affection < 30 || !b.deeds.length)
     return "Build a genuine friendship first.";
   if (action === "discuss_partners") return discussPartners(w, s, id, b, now, week, emit);
@@ -155,7 +155,6 @@ export function romanceVisit(w: World, s: GameState, id: string, action: Romance
   if (!romance) return "There is no mutual courtship.";
   romance.lastWeek = week;
   b.lastContact = now;
-  s.player.effort--;
   emit("rel.romance_visit", { npcId: id, action, stage: romance.stage, attraction: romance.attraction });
 }
 

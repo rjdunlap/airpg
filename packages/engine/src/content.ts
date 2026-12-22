@@ -55,7 +55,7 @@ export const PATHS: Record<string, PathDef> = {
     tierStats: { spirit: 1 },
     unlockGates: [{ kind: "path", pathId: "circles", minTier: 5 }, { kind: "stat", stat: "spirit", min: 25 }],
     tierGates: { 3: [{ kind: "mentor", npcId: "sister_ilse" }] },
-    drills: [{ id: "warding", name: "Ward weaving", baseSteps: 6, designTier: 0, stat: "spirit" }],
+    drills: [{ id: "warding", name: "Ward weaving", baseSteps: 6, designTier: 0, stat: "spirit", strain: "aether" }],
   },
   hourglass: {
     id: "hourglass",

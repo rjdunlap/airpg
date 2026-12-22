@@ -1,5 +1,5 @@
 import {Chat, Memory, NARRATION_FAILED, tool, string, type Model} from "@airpg/dm";
-import {beatOptions, choiceLabel, encounterView, formatWorldDate, toSlotIndex, type CompiledWorld, type GameState} from "@airpg/engine";
+import {beatOptions, choiceLabel, encounterView, formatWorldDate, needLevels, toSlotIndex, type CompiledWorld, type GameState} from "@airpg/engine";
 import {profiles, introduction, type Profile} from "./scenarios.js";
 
 export interface Config {
@@ -35,7 +35,7 @@ export function publicView(game:CompiledWorld,s:GameState) {
     decisions:choices.map(k=>choiceLabel(s,k)),
     actionsLeft:field?.remaining, moves:field?.moves.map(m=>m.label),
     paths:Object.values(s.player.paths).filter(p=>p.status==="active").map(p=>[p.pathId,p.tier]),
-    effort:s.player.effort, preparations:s.creations?.map(w=>w.title),
+    condition:needLevels(s.player), preparations:s.creations?.map(w=>w.title),
   };
 }
 
@@ -96,7 +96,7 @@ export async function run(game:CompiledWorld, initial:GameState, config:Config, 
       if(toSlotIndex(after.clock)<toSlotIndex(s.clock)) issues.push("time reversed");
       if(after.revision!==s.revision+1 && !reply.result.refusal) issues.push("revision mismatch");
       if(pending && after.pending===s.pending && toSlotIndex(after.clock)!==toSlotIndex(s.clock)) issues.push("pending decision skipped time");
-      if(after.player.effort<0 || after.rngCalls<s.rngCalls) issues.push("invalid resource counter");
+      if(Object.values(after.player.needs ?? {}).some(n=>n<0 || n>100) || after.rngCalls<s.rngCalls) issues.push("invalid resource counter");
       if(turns.at(-1)?.prose===reply.prose) issues.push("repeated reply");
       still=toSlotIndex(after.clock)===toSlotIndex(s.clock) && after.pending===s.pending ? still+1 : 0;
       if(still>=5) issues.push("stalled");

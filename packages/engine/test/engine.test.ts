@@ -68,15 +68,16 @@ describe("training", () => {
     expect(sessionSteps({ ...base, character: s.player }).steps).toBeGreaterThan(plain);
   });
 
-  it("spends effort and time, and refuses once effort runs out", () => {
-    let s = newGame(2);
-    s.player.effort = 1;
-    const hard = resolve(s, { kind: "train", pathId: "blade", drillId: "forms", intensity: "hard" });
-    expect(hard.refusal).toMatch(/out of effort/);
-    expect(hard.state.clock).toEqual(s.clock); // a refused action costs nothing
-    s = resolve(hard.state, { kind: "train", pathId: "blade", drillId: "forms" }).state;
-    const r = resolve(s, { kind: "train", pathId: "blade", drillId: "forms" });
-    expect(r.refusal).toMatch(/out of effort/);
+  it("tires the player and takes time, and refuses only once nothing is left", () => {
+    const s = newGame(2);
+    const forms = { kind: "train", pathId: "blade", drillId: "forms" };
+    const trained = resolve(s, forms).state;
+    expect(trained.player.needs!.physical).toBeGreaterThan(trained.player.needs!.mental);
+    expect(trained.clock.slot).toBe(1);
+    s.player.needs = { hunger: 0, physical: 100, mental: 0 };
+    const r = resolve(s, forms);
+    expect(r.refusal).toMatch(/nothing left/);
+    expect(r.state.clock).toEqual(s.clock); // a refused action costs nothing
   });
 
   it("is deterministic for a given seed", () => {

@@ -14,6 +14,8 @@ function setup(intent: unknown) {
     return { consistent: true };
   };
   const s = newGameFromWorld(game, { seed: 7 });
+  s.player.paths.speech = { pathId: "speech", steps: 25, tier: 2, status: "active" };
+  s.player.paths.letters = { pathId: "letters", steps: 60, tier: 3, status: "active" };
   const turn = (text: string, chosen?: Intent) => play(game, s, { text, revision: 0, intent: chosen,
     recall: { recent: ["old turn"], continuity: ["Broth is on the way"], direction: ["Go to the green"], opening: "The loft." } }, model);
   return { seen, s, turn };
@@ -47,6 +49,9 @@ it("plays a chosen skip without the parser and tells the narrator what passed", 
 });
 
 it("never shows internal errors or hidden requirements", async () => {
+  const walk = setup({ kind: "skip", focus: ["footing"], weeks: 1 });
+  walk.s.player.paths.footing = { pathId: "footing", steps: 0, tier: 0, status: "dormant" };
+  expect((await walk.turn("skip a week, walking")).refusal).toBe("Walking is dormant. Make it active first.");
   const job = await setup({ kind: "work" }).turn("I ask the baker for a job");
   expect(job.prose).toBe("The weeks go by."); // played as an ordinary action
   const train = await setup({ kind: "train" }).turn("I train");

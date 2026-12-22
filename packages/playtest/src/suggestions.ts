@@ -1,4 +1,4 @@
-import { attendLabel, choiceLabel, encounterView, everydayPath, knows, needLevels, skillName, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
+import { activePathCount, attendLabel, choiceLabel, encounterView, everydayPath, knows, manualTally, MAX_ACTIVE_PATHS, needLevels, worstExhaustion, skillName, type CompiledWorld, type GameState, type Intent } from "@airpg/engine";
 
 const words = (id: string) => id.replace(/^class_/, "").replaceAll("_", " ");
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -52,17 +52,35 @@ export function ideasFor(narrated: string[], intents: Intent[], game: CompiledWo
     intents.filter(keep).map(i => describeSuggestion(i, game, state)).filter((idea): idea is string => !!idea);
   const told = narrated.filter(idea => !names.some(n => n.test(idea)) && !asksWhatAWordMeans(idea));
   const list = told.length >= 2 ? [...fromEngine(i => i.kind !== "rest" && i.kind !== "visit"), ...needIdeas(state), ...told] : [...needIdeas(state), ...fromEngine(() => true)];
-  return [...new Set(list)].slice(0, 7);
+  return [...new Set([...slotIdeas(game, state), ...list])].slice(0, 7);
+}
+
+/** A skill just found waits for the player to put it in a slot. The game reads this exact wording. */
+export function slotIdeas(game: CompiledWorld, state: GameState): string[] {
+  if (state.pending || !manualTally(state) || activePathCount(state.player) >= MAX_ACTIVE_PATHS) return [];
+  return Object.values(state.player.paths)
+    .filter(p => p.status === "dormant" && p.tier === 0 && p.steps === 0)
+    .slice(0, 2)
+    .map(p => `Make ${nameOf(p.pathId, game)} active`);
+}
+
+const nameOf = (id: string, game: CompiledWorld) => skillName(game.content.paths[id]?.name ?? everydayPath(id)?.name ?? words(id));
+
+/** A line for each skill just made active. A newly found one is already announced by progressNotes. */
+export function slotNotes(events: GameState["log"], game: CompiledWorld, state: GameState): string[] {
+  return events.filter(e => e.type === "path_reactivated")
+    .map(e => `${nameOf(String(e.payload.pathId), game)} is active (${activePathCount(state.player)} of ${MAX_ACTIVE_PATHS} slots used)`);
 }
 
 /** How the body feels comes from the engine, so these ideas never depend on the narrator. */
 export function needIdeas(state: GameState): string[] {
-  const { hunger, fatigue } = needLevels(state.player);
+  const { hunger } = needLevels(state.player);
+  const tired = worstExhaustion(state.player);
   const ideas: string[] = [];
   if (hunger === "Hungry" || hunger === "Starving") ideas.push("Find something to eat");
-  if (fatigue === "Exhausted") ideas.push("Go to sleep");
-  else if (fatigue === "Tired") ideas.push("Lie down for a nap");
-  if (state.player.injuredSlots > 0 && fatigue !== "Exhausted") ideas.push("Rest and let it heal");
+  if (tired === "Exhausted") ideas.push("Go to sleep");
+  else if (tired === "Tired") ideas.push("Lie down for a nap");
+  if (state.player.injuredSlots > 0 && tired !== "Exhausted") ideas.push("Rest and let it heal");
   return ideas;
 }
 

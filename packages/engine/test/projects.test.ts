@@ -1,17 +1,18 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
 import { encounterView, newGameFromWorld, resolve, rollDie, type GameState } from "../src/index.js";
 
 // The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
-const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, physical: 0, mental: 0 }; return s; };
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => rested(newGameFromWorld(game, {seed: 7}));
+const start = () => rested(settled(newGameFromWorld(game, {seed: 7})));
 const go = (s: GameState, intent: unknown) => resolve(s, intent, game.content);
-const tool = {kind: "improvise", purpose: "tool", title: "Bank signal cards", pathId: "letters"};
-const attempt = {kind: "attempt", target: "rush_doses", pathId: "letters"};
-const drill = {kind: "train", pathId: "letters", drillId: "listening"};
+const tool = {kind: "improvise", purpose: "tool", title: "Bank signal cards", pathId: "speech"};
+const attempt = {kind: "attempt", target: "rush_doses", pathId: "speech"};
+const drill = {kind: "train", pathId: "speech", drillId: "listening"};
 function nextRoll(s: GameState, first: number, second?: number) {
   for (let seed = 0; seed < 10000; seed++) {
     const a = rollDie(seed, s.rngCalls, 20);
@@ -30,13 +31,13 @@ function scene(s: GameState, id = "south_road_1200") {
 it("carries a player invention across scenes and admits a new approach only with the earned aid", () => {
   const s = nextRoll(start(), 20);
   const built = go(s, {...tool, flags:["graduated"], bonus:1000, id:"chosen"});
-  expect(built.state.creations).toEqual([{id:"work_0", title:tool.title, purpose:"tool", pathId:"letters"}]);
+  expect(built.state.creations).toEqual([{id:"work_0", title:tool.title, purpose:"tool", pathId:"speech"}]);
   expect(built.state.player.flags).toEqual(s.player.flags);
-  expect(built.state.player.effort).toBe(s.player.effort - 1);
+  expect(built.state.player.needs!.mental).toBeGreaterThan(s.player.needs?.mental ?? 0);
   expect(built.state.clock.slot).toBe(s.clock.slot + 1);
   const road = nextRoll(scene(structuredClone(built.state)), 8);
   expect(go(road, attempt).refusal).toBeTruthy();
-  expect(encounterView(road)?.attempts[0]?.prepared).toContainEqual({workId:"work_0",pathId:"letters"});
+  expect(encounterView(road)?.attempts[0]?.prepared).toContainEqual({workId:"work_0",pathId:"speech"});
   const use = {...attempt,workId:"work_0"};
   const result = go(road, use);
   expect(result).toEqual(go(road, use));

@@ -7,7 +7,7 @@ import { migrateSave, newGameFromWorld } from "@airpg/engine";
 import { loadWorld } from "@airpg/engine/load";
 import { gameModel } from "./providers.js";
 import { creationQuestions, opening } from "./scenarios.js";
-import { describeSuggestion } from "./suggestions.js";
+import { describeSuggestion, slotIdeas, slotNotes } from "./suggestions.js";
 import { statusCard, statusText } from "./status.js";
 
 async function main() {
@@ -74,7 +74,9 @@ async function main() {
           const reply = await chat.turn(text, chat.state.revision);
           console.log(`\n${reply.header}\n\n${reply.prose}`);
           if (reply.refusal && reply.refusal !== reply.prose) console.log(`\n${reply.refusal}`);
-          const ideas = reply.suggestions.map(idea => describeSuggestion(idea, game, chat!.state)).filter(Boolean);
+          const notes = slotNotes(reply.result.events, game, chat.state);
+          if (notes.length) console.log("\n" + notes.join("\n"));
+          const ideas = [...slotIdeas(game, chat.state), ...reply.suggestions.map(idea => describeSuggestion(idea, game, chat!.state)).filter(Boolean)];
           if (ideas.length) console.log("\nIdeas: " + ideas.join(" | "));
         } catch (error) { console.error("Turn failed:", error instanceof Error ? error.message : error); }
       }

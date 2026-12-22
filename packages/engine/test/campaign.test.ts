@@ -12,8 +12,8 @@ import { newGameFromWorld, resolve, type GameState, type Intent, type RoutineSlo
 const compiled = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 const { content } = compiled;
 const GRADUATION_YEAR = 15; // clock year of Ringing Day 1202
-const PRIORITY = ["circles", "blade", "wards", "breath", "footing", "letters", "lamp", "bellcraft"];
-const UNLOCKS = ["footing", "letters", "breath", "bellcraft", "lamp", "blade", "circles", "wards", "hourglass"];
+const PRIORITY = ["circles", "blade", "wards", "breath", "footing", "speech", "letters", "lamp", "bellcraft"];
+const UNLOCKS = ["footing", "speech", "letters", "breath", "bellcraft", "lamp", "blade", "circles", "wards", "hourglass"];
 
 function weekPlan(s: GameState): RoutineSlot[] {
   const active = PRIORITY.filter((id) => s.player.paths[id]?.status === "active");
@@ -41,6 +41,8 @@ function campaign(startId: string, seed: number) {
   while (s.clock.year < GRADUATION_YEAR && guard++ < 5000) {
     if (s.pending) { go({ kind: "attend" }); continue; }
     for (const id of UNLOCKS) if (!s.player.paths[id]) go({ kind: "unlock_path", pathId: id });
+    // Skills found by doing them wait to be made active.
+    for (const p of Object.values(s.player.paths)) if (p.status === "dormant" && p.tier === 0) go({ kind: "reactivate_path", pathId: p.pathId });
     const need: StatId[] = ["mana", "body", "spirit"];
     while (s.player.unallocated > 0) {
       const stat = need.sort((a, b) => s.player.stats[a] - s.player.stats[b])[0]!;

@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
@@ -10,7 +11,7 @@ const sheep = "sheep_1191";
 const road = "south_road_1200";
 const winter = "winter_fund_1200";
 const hearing = "concord_1201";
-function arrive(id: string, s = newGameFromWorld(game, {seed: 7})) {
+function arrive(id: string, s = settled(newGameFromWorld(game, {seed: 7}))) {
   const event = s.schedule.find(e => e.id === id)!;
   s.clock = { ...event.at };
   s.player.age = s.clock.year - s.player.bornYear!;
@@ -51,13 +52,13 @@ it("supports a safe sequence and a replayable shortcut with failure that advance
 it("rejects unrelated, missing, dormant and exhausted approaches before rolling", () => {
   const s = arrive(road);
   const rush = { kind: "attempt", target: "rush_doses", pathId: "balance" };
-  for (const raw of [rush, {...rush, pathId: "letters"}, {...rush, target: "constructor"}, {...rush, target: "underwrite"}]) {
+  for (const raw of [rush, {...rush, pathId: "speech"}, {...rush, target: "constructor"}, {...rush, target: "underwrite"}]) {
     const r = go(s, raw);
     expect(r.refusal).toBeTruthy();
     expect(r.state.rngCalls).toBe(s.rngCalls);
     expect(r.state.player).toEqual(s.player);
   }
-  s.player.paths.balance = {...s.player.paths.letters!, pathId: "balance", status: "dormant"};
+  s.player.paths.balance = {...s.player.paths.speech!, pathId: "balance", status: "dormant"};
   expect(go(s, rush).refusal).toBeTruthy();
   s.player.paths.balance.status = "active";
   const dusk = choose(choose(s, "seek_easement"), "compare_clocks");
@@ -88,7 +89,7 @@ it("lets the player's cause coexist with a companion's independent project at th
 });
 
 it("selects an invitation by unresolved harm, profession, trust or previous-life knack", () => {
-  const s = arrive(winter, newGameFromWorld(game, {seed: 2, knack: "scholar"}));
+  const s = arrive(winter, settled(newGameFromWorld(game, {seed: 2, knack: "scholar"})));
   expect(winterProject(s).id).toBe("lane");
   s.player.classPath = {classId:"class_clockwright", rank:"basic", steps:0, tier:0};
   expect(winterProject(s).id).toBe("gauge");
@@ -102,7 +103,7 @@ it("selects an invitation by unresolved harm, profession, trust or previous-life
 
 it("offers coded testimony only with consent, and lets a failed demonstration support a guarantee", () => {
   const s = arrive(winter);
-  const pitch = {kind:"attempt", target:"underwrite", pathId:"letters"};
+  const pitch = {kind:"attempt", target:"underwrite", pathId:"speech"};
   const failed = go(rollFor(s, false), pitch).state;
   expect(choose(failed, "fund_project").pending).toBe(winter);
   const recovered = choose(choose(failed, "find_guarantor"), "fund_project");

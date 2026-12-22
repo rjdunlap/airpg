@@ -2,7 +2,7 @@ import { applyBirthProfile } from "./birth.js";
 import { everydayPath } from "./everyday.js";
 import type { Content } from "./content.js";
 import type { Character, Clock, GameState } from "./types.js";
-import { DAILY_EFFORT, tierThreshold, checkGates } from "./progression.js";
+import { tierThreshold, checkGates } from "./progression.js";
 import type { World } from "./world.js";
 import { toSlotIndex } from "./calendar.js";
 
@@ -11,6 +11,11 @@ export interface Learner {
   seed: number;
   calls: number;
   practice: GameState["practice"];
+}
+
+/** Everyone past four already talks well enough to start on Letters. It takes no slot and no lessons. */
+export function grownSpeech(content: Content): Character["paths"][string] {
+  return { pathId: "speech", tier: 2, steps: tierThreshold(content.paths.speech!, 2), status: "dormant" };
 }
 
 export function learners(w: World, content: Content, clock: Clock, seed: number) {
@@ -28,6 +33,7 @@ export function learners(w: World, content: Content, clock: Clock, seed: number)
         status: "active",
       };
     }
+    if (content.paths.speech && !paths.speech && age >= 4) paths.speech = grownSpeech(content);
     const adult = age >= 18;
     const character: Character = {
       id: n.id,
@@ -45,7 +51,6 @@ export function learners(w: World, content: Content, clock: Clock, seed: number)
       achievements: [],
       examsPassed: [],
       mentorApprovals: [],
-      effort: DAILY_EFFORT,
       injuredSlots: 0,
       flags: [],
     };

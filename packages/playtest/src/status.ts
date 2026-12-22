@@ -6,6 +6,8 @@ import {
   formatWorldDate,
   grade,
   needLevels,
+  STRAINS,
+  type Strain,
   knows,
   personalizeWorld,
   relationshipWindow,
@@ -30,11 +32,10 @@ export interface StatusCard {
   attributes: { id: string; label: string; grade: string; value: number }[];
   advanced: { label: string; grade: string }[];
   unallocated: number;
-  /** Training sessions left today, in words. The engine calls these effort. */
-  training: string;
-  injured: boolean;
+  health: string;
   hunger: string;
-  fatigue: string;
+  /** Physical and mental, and aether once the player has worked with it. */
+  exhaustion: { label: string; text: string }[];
   calling?: { name: string; rank: string; tier: number };
   paths: { name: string; tier: number; maxTier: number; steps: number; group: SkillGroup; progress: string }[];
   purse?: { coins: number; merits: number; items: { name: string; count: number }[] };
@@ -44,12 +45,21 @@ export interface StatusCard {
   marks: { name: string; text?: string }[];
 }
 
+const INJURIES: Record<Strain, string> = {
+  physical: "Injured (rest to heal)",
+  mental: "Burned out (rest to recover)",
+  aether: "Aether-burned (rest to heal)",
+};
+
 function needText(p: GameState["player"]) {
   const levels = needLevels(p);
-  const n = p.needs ?? { hunger: 0, fatigue: 0 };
+  const n = p.needs ?? { hunger: 0, physical: 0, mental: 0 };
   return {
     hunger: `${levels.hunger} (${Math.round(n.hunger)}/100)`,
-    fatigue: `${levels.fatigue} (${Math.round(n.fatigue)}/100)`,
+    exhaustion: STRAINS.filter(k => levels[k] !== undefined).map(k => ({
+      label: `${label(k)} exhaustion`,
+      text: `${levels[k]} (${Math.round(n[k]!)}/100)${levels[k] === "Exhausted" ? ", pushing on risks injury" : ""}`,
+    })),
   };
 }
 
@@ -73,9 +83,8 @@ export function statusCard(compiled: CompiledWorld, s: GameState): StatusCard {
       .filter(([, v]) => typeof v === "number")
       .map(([id, v]) => ({ label: content.attributeOffers?.find(a => a.id === id)?.name ?? label(id), grade: grade(v!) })),
     unallocated: p.unallocated,
-    training: trainingLeft(p.effort),
-    injured: p.injuredSlots > 0,
-    // Engine values are 0-100: 0 hunger is just fed, 0 fatigue is fully rested.
+    health: p.injuredSlots > 0 ? INJURIES[p.injury ?? "physical"] : "Well",
+    // Engine values are 0-100: 0 hunger is just fed, 0 exhaustion is fully rested.
     ...needText(p),
     calling: p.classPath && { name: cls?.name ?? label(p.classPath.classId.replace(/^class_/, "")), rank: p.classPath.rank, tier: p.classPath.tier },
     paths: Object.values(p.paths)
@@ -120,14 +129,12 @@ export function skillProgress(p: Pick<StatusCard["paths"][number], "tier" | "max
   return `${p.tier ? `Tier ${p.tier} of ${p.maxTier}` : "Just begun"} · ${count(p.steps)} step${p.steps === 1 ? "" : "s"}`;
 }
 
-const trainingLeft = (n: number) => n > 0 ? `${n} session${n === 1 ? "" : "s"}` : "None";
-
 /** The same sheet as plain text, for the terminal game. */
 export function statusText(c: StatusCard): string {
   const out = [c.name, c.date];
   if (c.scene) out.push(`Now: ${c.scene}${c.actionsLeft != null ? ` (${c.actionsLeft} actions left)` : ""}`);
   out.push("", "Attributes: " + c.attributes.map(a => `${a.label} ${a.grade} (${a.value}/100)`).join("  "));
-  out.push(`Training left today: ${c.training}${c.injured ? " · Injured" : ""} · Hunger ${c.hunger} · Fatigue ${c.fatigue}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
+  out.push(`Health: ${c.health} · Hunger: ${c.hunger} · ${c.exhaustion.map(e => `${e.label}: ${e.text}`).join(" · ")}${c.unallocated ? ` · ${c.unallocated} unspent points` : ""}`);
   for (const a of c.advanced) out.push(`${a.label}: ${a.grade}`);
   if (c.calling) out.push(`Calling: ${c.calling.name}, ${c.calling.rank} tier ${c.calling.tier}`);
   const list = (title: string, rows: string[]) => { if (rows.length) out.push("", title + ":", ...rows.map(r => "  " + r)); };

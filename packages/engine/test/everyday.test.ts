@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
@@ -14,16 +15,16 @@ import {
 } from "../src/index.js";
 
 // The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
-const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, physical: 0, mental: 0 }; return s; };
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => rested(newGameFromWorld(game, { seed: 7 }));
+const start = () => rested(settled(newGameFromWorld(game, { seed: 7 })));
 const practice = (s: GameState, activity: string) =>
   resolve(s, { kind: "practice", activity, steps: 999, tier: 10, stats: { body: 99 } }, game.content);
 
 it("charges one session for tea, shares repeats, and keeps authored Walking", () => {
   const first = practice(start(), "making tea");
   expect(first.state.player.paths.everyday_brewing?.steps).toBeLessThan(10);
-  expect(first.state.player.effort).toBe(3);
+  expect(first.state.player.needs!.mental).toBeGreaterThan(first.state.player.needs!.physical);
   const second = practice(JSON.parse(JSON.stringify(first.state)), "Steeping Tea");
   expect(second.state.drillsToday["everyday_brewing:practice"]).toBe(2);
   expect(practice(second.state, "walking").state.player.paths.footing!.steps).toBeGreaterThan(10);
@@ -37,7 +38,7 @@ it("shares exactly ten slots and permanently loses partial steps and reserve on 
     s = practice(s, name).state;
   expect(MAX_ACTIVE_PATHS).toBe(10);
   expect(activePathCount(s.player)).toBe(10);
-  s = resolve(s, { kind: "rest" }, game.content).state; // Start before the daily effort reset.
+  s = resolve(s, { kind: "rest" }, game.content).state; // Start partway through a day.
   const discovery = practice(s, "gardening");
   expect(discovery.refusal).toBeUndefined();
   const garden = "everyday_gardening";
@@ -46,7 +47,6 @@ it("shares exactly ten slots and permanently loses partial steps and reserve on 
     [garden]: { pathId: garden, status: "dormant", tier: 0, steps: 0 },
   });
   expect(discovery.state.rngCalls).toBe(s.rngCalls);
-  expect(discovery.state.player.effort).toBe(s.player.effort);
   expect(discovery.state.practice).toEqual(s.practice);
   s = JSON.parse(JSON.stringify(discovery.state));
   expect(practice(s, "gardening").refusal).toMatch(/dormant/);

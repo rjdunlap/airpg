@@ -1,3 +1,4 @@
+import { settled } from "./settled.js";
 import { expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { loadWorld } from "../src/load.js";
@@ -16,7 +17,7 @@ it("builds both foundations before manual access and cannot smuggle training int
   expect(first.clock).toEqual(s.clock);
   for (let i = 0; i < 20 && !s.pending; i++) s = go(s, skip).state;
   expect(s.pending).toBe("the_fever_1187");
-  for (const id of ["footing", "letters"]) expect(s.player.paths[id]).toMatchObject({ tier: 1, steps: 10 });
+  for (const id of ["footing", "speech"]) expect(s.player.paths[id]).toMatchObject({ tier: 1, steps: 10 });
   expect(s.player.paths.breath).toBeUndefined();
   expect(s.rngCalls).toBe(0);
   const drop = { kind: "drop_path", pathId: "footing" };
@@ -47,23 +48,23 @@ it("lets familiar tea-making occupy time but requires a harder drill to improve"
   expect(go(s, { kind: "routine", week: [drill], weeks: 1 }).state.player.paths[pathId]!.steps).toBe(50);
   expect(go(s, { kind: "train", pathId, drillId: "variation" }).state.player.paths[pathId]!.steps).toBeGreaterThan(50);
 });
-it("pays incidental Letters only once per day for paid conversation and only before II", () => {
+it("pays incidental Speech only once per day for paid conversation and only before II", () => {
   const talk = { kind: "visit", npcId: "bryn_fenwick", action: "talk" };
-  let s = start();
-  s.player.paths.letters!.steps = 23;
+  let s = settled(start());
+  s.player.paths.speech!.steps = 23;
   s = go(s, talk).state;
-  expect(s.player.paths.letters!.steps).toBe(24);
+  expect(s.player.paths.speech!.steps).toBe(24);
   s = go(s, talk).state;
-  expect(s.player.paths.letters!.steps).toBe(24);
+  expect(s.player.paths.speech!.steps).toBe(24);
   // Talks take minutes now, so rest through to the next day.
   for (let i = 0; i < 3; i++) s = go(s, { kind: "rest" }).state;
   s = go(s, talk).state;
-  expect(s.player.paths.letters!.tier).toBe(2);
-  const steps = s.player.paths.letters!.steps;
+  expect(s.player.paths.speech!.tier).toBe(2);
+  const steps = s.player.paths.speech!.steps;
   for (let i = 0; i < 4; i++) s = go(s, talk).state;
-  expect(s.player.paths.letters!.steps).toBe(steps);
-  const dropped = go(start(), { kind: "drop_path", pathId: "letters" }).state;
-  expect(go(dropped, talk).state.player.paths.letters).toEqual(dropped.player.paths.letters);
+  expect(s.player.paths.speech!.steps).toBe(steps);
+  const dropped = go(settled(start()), { kind: "drop_path", pathId: "speech" }).state;
+  expect(go(dropped, talk).state.player.paths.speech).toEqual(dropped.player.paths.speech);
 });
 
 it("counts prescribed forms for Iron Routine at a held tier without paying drill XP", () => {

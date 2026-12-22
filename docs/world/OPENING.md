@@ -10,7 +10,7 @@ Why start at four instead of at birth? Readers of *Gifted* love the earned growt
 
 | Start | Age | Clock | Starting paths | Stats (Body/Mana/Mind/Spirit/Presence) |
 |---|---|---|---|---|
-| **Awakening** (default) | 4 | Ringing Day 1188, Matin bell | Footing I, Letters I | 4 / 6 / 22 / 10 / 4 |
+| **Awakening** (default) | 4 | Ringing Day 1188, Matin bell | None: Walking and Speech are found on the first day | 4 / 6 / 22 / 10 / 4 |
 | **Cradle** | 0 | Long Night 1184, Vesper bell | none (memories fogged until the fever at three) | 2 / 4 / 18 / 10 / 1 |
 
 Mind is high because you have an adult's mind; Body and Presence are a small child's; Spirit is low because Unmoored souls are loosely anchored. Every child also grows a little each Ringing Day (more on paths practised 40+ days that year), so academy stat gates are reachable by honest training.
@@ -24,11 +24,11 @@ The setup screen asks three things: a name (the family is Fenwick unless you add
 Two things carry over from the old life, the way *Gifted*'s hero wakes with Numerology and his old language rather than stat bumps:
 
 - **Your old language**: a setting, English for now (later from the browser's language), not a question. Known fluently, and not shown on the status card. Nobody in the Bellreach speaks it.
-- **What you were good at**: knowledge from Earth, never this body's skills or this world's. Earth knowledge a grown mind brings whole starts as a finished Basic path (tier 10 of 10); the rest is a faster start. A path is only given if a four-year-old body passes its unlock gates, and carried tiers pay no stats. Every child starts with Letters 1, a four-year-old's speech.
+- **What you were good at**: knowledge from Earth, never this body's skills or this world's. Earth knowledge a grown mind brings whole starts as a finished Basic path (tier 10 of 10); the rest is a faster start. A path is only given if a four-year-old body passes its unlock gates, and carried tiers pay no stats. Nobody starts with Walking or Speech.
   - *Numbers* (accounts, science, engineering): Numeracy, tier 10
   - *Noticing* (police, research, nursing): Observation, tier 10
   - *Stillness* (meditation, music, prayer): Breath, tier 2 (sitting still and counting; feeling the Wellspring is this world's and opens at seven)
-  - *Words* (study, teaching, languages): +10% steps on Letters, this world's language
+  - *Words* (study, teaching, languages): +10% steps on Letters, reading and writing this world's language
   - *Your body* (sport, labour, dance): +10% steps on Walking
   - *Your hands* (building, repair, machines): +10% steps on the Bell, which opens at five
 
@@ -69,7 +69,7 @@ Narrator notes: show the player their real sheet when they read the Tally (paths
 
 The narrator has to keep the player inside a child's limits. These are data (`child_limits` in opening.yaml) so the consistency check can enforce them:
 
-- **Speech follows the Letters path.** At *Listening* you have single words and gestures. At *Speaking*, short sentences, and adults start noticing you're oddly articulate. At *Reading*, fluent speech, and your precocity draws real attention. This makes learning the language a real early goal instead of a skipped formality.
+- **Language follows the Speech and Letters paths.** Speech is spoken, Letters is written. At *Listening* you have single words and gestures. At *Speaking*, short sentences, and adults start noticing you're oddly articulate. At *Reading*, fluent speech, and your precocity draws real attention. This makes learning the language a real early goal instead of a skipped formality.
 - **Body**: no adult tools or weapons; you can't outrun or overpower adults or older kids until Footing and Body say so. Bodily thresholds wait for birthdays (Footing's first threshold needs age 5).
 - **Freedom grows with age**: house and green in sight of an adult or Bryn until 6; the village and heath up to the stones until 10; Harrowgate with an adult from 14.
 - **Adults** don't believe a small child without proof, and they get *worried*, not impressed, by one who acts too old.
@@ -104,7 +104,7 @@ Childhood arc beats on NPC sheets (`arc` with `when: { age: N }`) give each year
 Working now (`packages/engine`, tests in `test/world.test.ts`):
 
 - `loadWorld("content/world")` reads and cross-checks the whole bible: every place, NPC, faction, schedule, path gate, Mark and beat reference must resolve, or loading fails with a list of errors.
-- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@11` ruleset.
+- `newGameFromWorld(compiled, { seed, name, start, knack })` builds the awakening or cradle start and binds the campaign to the `bellreach@13` ruleset.
 - `routine` plays a weekly plan for up to 18 weeks (a whole season) through the same per-slot rules as manual play, stopping at blocking events (the Census, reviews, exams); `attend` resolves them. Mentor reviews decline with what's missing, and you can retake them next year. NPCs move on dated years (Bryn to Greywatch in 1194, everyone to Thornwall in 1199).
 - `resolve(state, intent, content)` plays with the world's paths and Marks. Childhood training works; academy paths are refused to a four-year-old however they're asked; Footing holds at its first threshold until age 5.
 - The engine ages the player at Ringing Day and logs a `birthday` event.

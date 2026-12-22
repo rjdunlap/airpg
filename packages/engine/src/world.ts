@@ -12,7 +12,8 @@ import { choices } from "./decisions.js";
 import { initialWorld, type Project, type Portent } from "./worldTick.js";
 import { toSlotIndex, compare, formatTimeOfDay, TERMS_PER_YEAR, weeksInTerm, daysLived, REAL_YEAR_DAYS } from "./calendar.js";
 import { practiceKey, type AchievementDef, type Content, type Maturation } from "./content.js";
-import { MAX_ACTIVE_PATHS, DAILY_EFFORT, checkGates as failingGates, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
+import { STRAINS } from "./needs.js";
+import { MAX_ACTIVE_PATHS, checkGates as failingGates, maxTier, TIER_LADDERS, tierThreshold } from "./progression.js";
 import {
   DAY_SLOTS,
   PRONOUNS,
@@ -97,7 +98,7 @@ export interface StartOption {
   paths: Record<string, number>; // pathId -> starting tier
   birth?: BirthProfile;
   /** How hungry and tired the player wakes (0-100); omitted means fed and rested. */
-  needs?: { hunger: number; fatigue: number };
+  needs?: { hunger: number; physical: number; mental: number };
 }
 
 export interface Beat extends ScheduledEvent {
@@ -345,6 +346,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       name: String(p.name),
       category,
       ...(p.inherited === true ? {inherited:true} : {}),
+      ...(p.pickup === true || p.pickup === "first_day" ? { pickup: p.pickup } : {}),
       difficulty: p.difficulty as PathDef["difficulty"],
       tierStats: (p.tierStats ?? {}) as PathDef["tierStats"],
       unlockGates: (p.unlockGates ?? []) as Gate[],
@@ -354,6 +356,8 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (p.inherited !== undefined && p.inherited !== true && p.inherited !== false) err(`path ${id}: inherited must be boolean`);
     if (def.inherited && (category !== "elite" || def.unlockGates.length)) err(`path ${id}: inherited Paths must be elite with no ordinary unlock gates`);
     if (!["common", "uncommon", "rare", "legendary"].includes(def.difficulty)) err(`path ${id}: bad difficulty ${String(def.difficulty)}`);
+    if (p.pickup !== undefined && typeof p.pickup !== "boolean" && p.pickup !== "first_day") err(`path ${id}: pickup must be true, false or first_day`);
+    if (def.pickup && (category !== "basic" || def.unlockGates.length)) err(`path ${id}: a pickup path must be basic with no unlock gates`);
     const count = Object.keys(def.tierStats).length;
     if (category === "elite" ? count !== 0 : count < 1 || count > 3) err(`path ${id}: invalid stat rotation`);
     for (const [k, v] of Object.entries(def.tierStats)) {
@@ -365,6 +369,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       if (drillIds.has(d.id)) err(`path ${id}: duplicate drill ${d.id}`);
       drillIds.add(d.id);
       if (!STAT_IDS.includes(d.stat)) err(`path ${id}: drill ${d.id} uses unknown stat ${String(d.stat)}`);
+      if (d.strain !== undefined && !STRAINS.includes(d.strain)) err(`path ${id}: drill ${d.id} has unknown strain ${String(d.strain)}`);
       if (!isNum(d.baseSteps, 1, LIMITS.baseSteps)) err(`path ${id}: drill ${d.id} baseSteps must be 1-${LIMITS.baseSteps}`);
       if (!isInt(d.designTier) || d.designTier < 0 || d.designTier >= top) err(`path ${id}: drill ${d.id} designTier must be 0-${top - 1}`);
     }
@@ -643,10 +648,10 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     }
     const location = String(s.location);
     if (!places[location]) err(`start ${id}: unknown location ${location}`);
-    const n = s.needs as { hunger?: unknown; fatigue?: unknown } | undefined;
-    if (n !== undefined && (!isNum(n.hunger, 0, 100) || !isNum(n.fatigue, 0, 100))) err(`start ${id}: needs must give hunger and fatigue 0-100`);
+    const n = s.needs as { hunger?: unknown; physical?: unknown; mental?: unknown } | undefined;
+    if (n !== undefined && (!isNum(n.hunger, 0, 100) || !isNum(n.physical, 0, 100) || !isNum(n.mental, 0, 100))) err(`start ${id}: needs must give hunger, physical and mental 0-100`);
     starts[id] = { id, name: String(s.name ?? id), bornYear: Number(s.born_year), clock, location, stats, flags: strs(s.flags), paths: startPaths, birth,
-      ...(n ? { needs: { hunger: Number(n.hunger), fatigue: Number(n.fatigue) } } : {}) };
+      ...(n ? { needs: { hunger: Number(n.hunger), physical: Number(n.physical), mental: Number(n.mental) } } : {}) };
   }
   const defaultStart = String(op.default_start ?? Object.keys(starts)[0] ?? "");
   if (!starts[defaultStart]) err(`opening: default_start ${defaultStart} is not a start option`);
@@ -942,7 +947,6 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
     achievements,
     examsPassed: [],
     mentorApprovals: [],
-    effort: DAILY_EFFORT,
     injuredSlots: 0,
     bornYear,
     age: start.clock.year - bornYear,
@@ -960,7 +964,7 @@ export function newGameFromWorld(compiled: CompiledWorld, opts: NewWorldGameOpti
   if (carried && def && failingGates(player, def.unlockGates, carried.pathId).length === 0) {
     const have = player.paths[carried.pathId];
     if (!have || have.tier < carried.tier)
-      player.paths[carried.pathId] = { pathId: carried.pathId, steps: Math.max(have?.steps ?? 0, tierThreshold(def, carried.tier)), tier: carried.tier, status: "active" };
+      player.paths[carried.pathId] = { pathId: carried.pathId, steps: Math.max(have?.steps ?? 0, tierThreshold(def, carried.tier)), tier: carried.tier, status: carried.tier >= maxTier(def) ? "dormant" : "active" };
   }
   if (opts.oldLanguage !== undefined) {
     const lang = opts.oldLanguage.trim();

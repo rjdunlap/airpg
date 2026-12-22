@@ -78,7 +78,7 @@ Normally it takes both actions to price materials and get a guarantee. A trusted
 
 Start with the player's purpose. A new idea can be a project even when no designer wrote a matching move. Ask what they mean if the method or intended benefit is unclear. A name on a project does not establish its claims. A student calling a sketch “the king’s warrant” has made a sketch.
 
-Each check uses an active Path at tier I or above. The engine rolls a d20 plus the tier, capped at eight, against twelve. Outside an encounter the cost is one slot and one effort. In a field encounter it costs one of the remaining actions. Failed checks pay the same cost. Other blocking events still require resolution first.
+Each check uses an active Path at tier I or above. The engine rolls a d20 plus the tier, capped at eight, against twelve. Outside an encounter it takes one slot and tires like one session. In a field encounter it costs one of the remaining actions. Failed checks pay the same cost. Other blocking events still require resolution first.
 
 | Purpose | Example | On success |
 |---|---|---|
