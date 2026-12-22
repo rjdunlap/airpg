@@ -17,10 +17,10 @@ function setup(intent: unknown) {
   return { seen, model, s: newGameFromWorld(game, { seed: 7 }) };
 }
 
-it("finds Walking when the parser says the child moved, and has the narrator show the new line", async () => {
-  const { seen, model, s } = setup({ kind: "free", minutes: 5, uses: ["footing"] });
+it("finds Climbing when the child climbs, and has the narrator show the new line", async () => {
+  const { seen, model, s } = setup({ kind: "free", minutes: 5, uses: ["climbing"] });
   const reply = await play(game, s, { text: "I climb down the ladder", revision: 0 }, model);
-  expect(reply.result.state.player.paths.footing).toMatchObject({ status: "dormant", steps: 0 });
+  expect(reply.result.state.player.paths.climbing).toMatchObject({ status: "dormant", steps: 0 });
   expect(seen.map((r) => r.tool.name)).toEqual(["parse", "narrate", "check"]);
   for (const r of seen.slice(1)) expect(r.system).toMatch(/a new line has come up/);
 });

@@ -345,7 +345,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       name: String(p.name),
       category,
       ...(p.inherited === true ? {inherited:true} : {}),
-      ...(p.pickup === true ? { pickup: true } : {}),
+      ...(p.pickup === true || p.pickup === "first_day" ? { pickup: p.pickup } : {}),
       difficulty: p.difficulty as PathDef["difficulty"],
       tierStats: (p.tierStats ?? {}) as PathDef["tierStats"],
       unlockGates: (p.unlockGates ?? []) as Gate[],
@@ -355,7 +355,7 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
     if (p.inherited !== undefined && p.inherited !== true && p.inherited !== false) err(`path ${id}: inherited must be boolean`);
     if (def.inherited && (category !== "elite" || def.unlockGates.length)) err(`path ${id}: inherited Paths must be elite with no ordinary unlock gates`);
     if (!["common", "uncommon", "rare", "legendary"].includes(def.difficulty)) err(`path ${id}: bad difficulty ${String(def.difficulty)}`);
-    if (p.pickup !== undefined && typeof p.pickup !== "boolean") err(`path ${id}: pickup must be boolean`);
+    if (p.pickup !== undefined && typeof p.pickup !== "boolean" && p.pickup !== "first_day") err(`path ${id}: pickup must be true, false or first_day`);
     if (def.pickup && (category !== "basic" || def.unlockGates.length)) err(`path ${id}: a pickup path must be basic with no unlock gates`);
     const count = Object.keys(def.tierStats).length;
     if (category === "elite" ? count !== 0 : count < 1 || count > 3) err(`path ${id}: invalid stat rotation`);

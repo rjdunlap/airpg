@@ -333,7 +333,7 @@ class Turn {
         finishRepairs(this.s, this.emit.bind(this));
       if (clock.year !== year) this.newYear();
       // Nobody gets through a whole day without walking and talking.
-      if (newDays > 0 && this.playing()) for (const path of Object.values(this.content.paths)) if (path.pickup) this.pickUp(path.id);
+      if (newDays > 0 && this.playing()) for (const path of Object.values(this.content.paths)) if (path.pickup === "first_day") this.pickUp(path.id);
       if (Object.keys(this.s.bonds).length) tickRelationships(this.s, this.emit.bind(this));
       if (this.content.world && this.s.offscreen) tickWorld(this.s, this.content.world, this.emit.bind(this));
       this.fireEvents();

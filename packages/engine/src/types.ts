@@ -61,8 +61,9 @@ export interface PathDef {
   category: PathCategory;
   /** Inherited Path, present at birth and unavailable through ordinary discovery. */
   inherited?: boolean;
-  /** Found by simply doing it (walking, talking). The player finds it dormant and makes it active. */
-  pickup?: boolean;
+  /** Found by simply doing it (climbing, talking). The player finds it dormant and makes it active.
+   *  "first_day" ones are found by the end of the first day in any case. */
+  pickup?: true | "first_day";
   difficulty: Difficulty;
   drills: DrillDef[];
   /** Ordered fixed-stat rotation. Each entry has unit weight. */

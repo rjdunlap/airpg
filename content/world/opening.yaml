@@ -62,7 +62,7 @@ creation:
       - { id: scholar,   label: "Words: study, teaching, languages",       bonus: { pathId: letters, pct: 0.1 },
           gives: "You learn to read and write 10% faster." }
       - { id: athlete,   label: "Your body: sport, labour, dance",         bonus: { pathId: footing, pct: 0.1 },
-          gives: "You learn to walk, climb and run 10% faster." }
+          gives: "You learn to walk 10% faster." }
       - { id: maker,     label: "Your hands: building, repair, machines",  bonus: { pathId: bellcraft, pct: 0.1 },
           gives: "You learn bell-keeping 10% faster, from age five." }
   # The old life's language is a setting, not a question: English for now (the game is

@@ -66,23 +66,10 @@ export function slotIdeas(game: CompiledWorld, state: GameState): string[] {
 
 const nameOf = (id: string, game: CompiledWorld) => skillName(game.content.paths[id]?.name ?? everydayPath(id)?.name ?? words(id));
 
-/** What the game says when a skill is found or made active: in full the first time, short after that. */
+/** A line for each skill just made active. A newly found one is already announced by progressNotes. */
 export function slotNotes(events: GameState["log"], game: CompiledWorld, state: GameState): string[] {
-  const active = activePathCount(state.player);
-  // How many times this had happened before the turn.
-  const before = (type: string) => state.log.filter(e => e.type === type && e.seq < (events[0]?.seq ?? 0)).length;
-  return events.flatMap(e => {
-    const name = nameOf(String(e.payload.pathId), game);
-    if (e.type === "path_unlocked" && e.payload.status === "dormant") {
-      if (active >= MAX_ACTIVE_PATHS) return [`${name} is dormant: all ${MAX_ACTIVE_PATHS} of your active slots are full.`];
-      return [before("path_reactivated") ? `${name} is dormant until you make it active.`
-        : `${name} is dormant, so practice won't improve it yet. Make it active to start. You can have ${MAX_ACTIVE_PATHS} active skills at once.`];
-    }
-    if (e.type === "path_reactivated")
-      return [before("path_reactivated") ? `${name} is active (${active} of ${MAX_ACTIVE_PATHS} slots used).`
-        : `${name} is active and uses 1 of your ${MAX_ACTIVE_PATHS} slots. Practising it now earns steps toward the next tier.`];
-    return [];
-  });
+  return events.filter(e => e.type === "path_reactivated")
+    .map(e => `${nameOf(String(e.payload.pathId), game)} is active (${activePathCount(state.player)} of ${MAX_ACTIVE_PATHS} slots used)`);
 }
 
 /** How the body feels comes from the engine, so these ideas never depend on the narrator. */

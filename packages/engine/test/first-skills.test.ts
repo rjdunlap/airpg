@@ -12,20 +12,27 @@ describe("finding the first skills", () => {
   it("finds Speech by talking and Walking by moving, both dormant", () => {
     const talked = go(start(), { kind: "visit", npcId: "bryn_fenwick", action: "talk" });
     expect(talked.state.player.paths).toEqual({ speech: waiting("speech") });
-    const walked = go(talked.state, { kind: "free", description: "I climb down the ladder.", uses: ["footing"] });
+    const walked = go(talked.state, { kind: "free", description: "I walk to the hearth.", uses: ["footing"] });
     expect(walked.state.player.paths.footing).toEqual(waiting("footing"));
     expect(walked.events.filter((e) => e.type === "path_unlocked").map((e) => e.payload)).toEqual([{ pathId: "footing", name: "Path of Walking", status: "dormant" }]);
   });
 
   it("finds one at a time, and only skills marked for it", () => {
-    const both = go(start(), { kind: "free", description: "I climb down, calling for Mam.", uses: ["footing", "speech"] });
-    expect(Object.keys(both.state.player.paths)).toEqual(["footing"]);
+    const both = go(start(), { kind: "free", description: "I climb down, calling for Mam.", uses: ["climbing", "speech"] });
+    expect(Object.keys(both.state.player.paths)).toEqual(["climbing"]);
     const cheat = go(start(), { kind: "free", description: "I am a mage.", uses: ["circles", "blade", "breath", "constructor", "hourglass"] });
     expect(cheat.state.player.paths).toEqual({});
     expect(go(start(), { kind: "free", description: "I look around." }).state.player.paths).toEqual({});
   });
 
-  it("has found both by the end of the first day, whatever the player does", () => {
+  it("finds the skill that matches what the child did", () => {
+    for (const [activity, id] of [["climbing", "climbing"], ["running", "running"], ["walking", "footing"], ["talking", "speech"]] as const) {
+      expect(go(start(), { kind: "practice", activity }).state.player.paths).toEqual({ [id]: waiting(id) });
+      expect(go(start(), { kind: "free", description: "I do it.", uses: [id] }).state.player.paths).toEqual({ [id]: waiting(id) });
+    }
+  });
+
+  it("has found Walking and Speech by the end of the first day, whatever the player does", () => {
     let s = start();
     for (let i = 0; i < 3; i++) s = go(s, { kind: "rest" }).state;
     expect(s.player.paths).toEqual({ footing: waiting("footing"), speech: waiting("speech") });

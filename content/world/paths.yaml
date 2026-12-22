@@ -6,7 +6,8 @@
 # tierStats keys rotate in declaration order, paying one whole point per eligible tier.
 # tierGates[N] must pass to ENTER tier N; steps are held at the threshold until they do.
 # A drill can't be used until the path reaches its designTier (no high drills on day one).
-# pickup: true marks a skill the player finds by simply doing it (walking, talking). It arrives
+# pickup: true marks a skill the player finds by simply doing it (climbing a ladder, running).
+# pickup: first_day is the same, but found by the end of the first day in any case. Both arrive
 # dormant, so the first ones teach the player to put a skill in an active slot.
 # Gate kinds: stat, achievement, exam, mentor, path (minTier), age, flag.
 #
@@ -21,13 +22,49 @@ paths:
     era: childhood
     category: basic
     difficulty: common
-    lore: "Crawling, walking, climbing, running. The first path every soul walks, and the first one a body limits."
+    lore: "Crawling, then walking. The first path every soul walks, and the first one a body limits."
+    tierStats: { body: 1 }
+    pickup: first_day
+    unlockGates: []
+    drills:
+      - { id: toddling, name: "Walking the house and the green", baseSteps: 4, designTier: 0, stat: body }
+      - { id: hills, name: "Walking the hill road and back", baseSteps: 6, designTier: 2, stat: body }
+      - { id: distance, name: "Walking the heath to the stones and home by dusk", baseSteps: 8, designTier: 4, stat: body }
+    tierGates:
+      3: [{ kind: age, min: 5 }]
+      5: [{ kind: age, min: 8 }]
+      7: [{ kind: age, min: 12 }]
+
+  - id: climbing
+    name: Path of Climbing
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: "Ladders, trees, then stone. Lowbell children learn it on the mill fence and get shouted at."
     tierStats: { body: 1 }
     pickup: true
     unlockGates: []
     drills:
-      - { id: toddling, name: "Walking the house and the green", baseSteps: 4, designTier: 0, stat: body }
-      - { id: climbing, name: "Climbing walls, trees and the mill fence", baseSteps: 6, designTier: 2, stat: body }
+      - { id: ladders, name: "Up and down the loft ladder", baseSteps: 4, designTier: 0, stat: body }
+      - { id: fences, name: "Climbing walls, trees and the mill fence", baseSteps: 6, designTier: 2, stat: body }
+      - { id: tower, name: "Climbing the outside of the bell tower stair", baseSteps: 8, designTier: 4, stat: body }
+    tierGates:
+      3: [{ kind: age, min: 5 }]
+      5: [{ kind: age, min: 8 }]
+      7: [{ kind: age, min: 12 }]
+
+  - id: running
+    name: Path of Running
+    era: childhood
+    category: basic
+    difficulty: common
+    lore: "Away from Bryn, mostly, and later toward things."
+    tierStats: { body: 1 }
+    pickup: true
+    unlockGates: []
+    drills:
+      - { id: green, name: "Racing across the green", baseSteps: 4, designTier: 0, stat: body }
+      - { id: laps, name: "Laps of the mill pond", baseSteps: 6, designTier: 2, stat: body }
       - { id: heath_runs, name: "Running the heath to the stones", baseSteps: 8, designTier: 4, stat: body }
     tierGates:
       3: [{ kind: age, min: 5 }]
@@ -43,7 +80,7 @@ paths:
       Listening, then speaking. An Unmoored child knows what a language is, but not this one: the
       words have to be earned like anyone else's.
     tierStats: { presence: 1 }
-    pickup: true
+    pickup: first_day
     unlockGates: []
     drills:
       - { id: listening, name: "Listening to the grown-ups", baseSteps: 4, designTier: 0, stat: mind }
@@ -445,7 +482,7 @@ maturation:
   toAge: 17
   perYear: { body: 1, mana: 1, mind: 0.5, spirit: 0.5, presence: 0.5 }
   earned:
-    - { pathIds: [footing, blade], days: 40, bonus: { body: 1 } }
+    - { pathIds: [footing, climbing, running, blade], days: 40, bonus: { body: 1 } }
     - { pathIds: [breath, circles], days: 40, bonus: { mana: 1 } }
     - { pathIds: [letters, speech], days: 40, bonus: { mind: 0.5, presence: 0.5 } }
 
@@ -454,14 +491,14 @@ maturation:
 hybrids:
   - id: paced_climb
     name: "Climb the mill fence on counted breaths"
-    parts: [{pathId: footing, drillId: climbing}, {pathId: breath, drillId: counting_breaths}]
+    parts: [{pathId: climbing, drillId: fences}, {pathId: breath, drillId: counting_breaths}]
   - id: shrine_copy
     name: "Copy the Hours onto slates for the shrine"
     parts: [{pathId: letters, drillId: slate}, {pathId: lamp, drillId: shrine_service}]
 
   - id: beam_run
     name: "Run a marked line across the low beam"
-    parts: [{pathId: footing, drillId: heath_runs}, {pathId: balance, drillId: exercises}]
+    parts: [{pathId: running, drillId: heath_runs}, {pathId: balance, drillId: exercises}]
   - id: plant_survey
     name: "Trace the winter roots from a broken trail"
     parts: [{pathId: observation, drillId: application}, {pathId: herbalism, drillId: application}]

@@ -55,10 +55,10 @@ it("requires the key and saves a phone turn across server restarts", async (test
     expect(turn.status).toBe(200);
     const reply = await turn.json();
     // Talking finds the first skill. It's dormant, and one tap puts it in a slot.
-    expect(reply.progress.join("\n")).toMatch(/New skill: Speech\nSpeech is dormant, so practice won't improve it yet\. Make it active to start\. You can have 10 active skills at once\./);
+    expect(reply.progress).toEqual(["New skill: Speech"]);
     expect(reply.suggestions[0]).toBe("Make Speech active");
     const slotted = await (await fetch(url + "/api/turn", { method: "POST", headers, body: JSON.stringify({ text: "Make Speech active" }) })).json();
-    expect(slotted.progress).toContain("Speech is active and uses 1 of your 10 slots. Practising it now earns steps toward the next tier.");
+    expect(slotted.progress).toContain("Speech is active (1 of 10 slots used)");
     expect(slotted.suggestions).not.toContain("Make Speech active");
     expect(slotted.view.date).toBe(reply.view.date);
     expect(reply.prose).toBe("Bryn smiles.");

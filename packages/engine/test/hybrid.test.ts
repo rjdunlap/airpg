@@ -8,14 +8,14 @@ import { compileWorld, newGameFromWorld, resolve, tierThreshold, toSlotIndex } f
 const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const climb = { kind: "train", pathId: "footing", drillId: "paced_climb" };
+const climb = { kind: "train", pathId: "climbing", drillId: "paced_climb" };
 function start(tier = 2) {
   const s = rested(settled(newGameFromWorld(game, { seed: 7 })));
-  s.player.paths.footing = {
-    pathId: "footing",
+  s.player.paths.climbing = {
+    pathId: "climbing",
     tier,
     status: "active",
-    steps: tierThreshold(game.content.paths.footing!, tier),
+    steps: tierThreshold(game.content.paths.climbing!, tier),
   };
   s.player.paths.breath = { pathId: "breath", tier: 0, status: "active", steps: 0 };
   return s;
@@ -30,7 +30,7 @@ it("splits at 65% using one roll, slot and effort, and shares repeat counters wi
   expect(r.state.player.effort).toBe(3);
   expect(r.state.rngCalls).toBe(1);
   expect(toSlotIndex(r.state.clock)).toBe(1);
-  const next = resolve(r.state, { ...climb, drillId: "climbing" }, game.content);
+  const next = resolve(r.state, { ...climb, drillId: "fences" }, game.content);
   expect(next.events.find((e) => e.type === "training")?.payload.repeatsToday).toBe(1);
   expect(r.state.drillsToday["breath:counting_breaths"]).toBe(1);
 });
@@ -58,7 +58,7 @@ it("refuses the whole session if either path is unavailable, dormant, held or un
 
 it("rejects arbitrary chains, self-pairs and missing drills", () => {
   const raw = structuredClone(game.world.raw);
-  const part = { pathId: "footing", drillId: "climbing" };
+  const part = { pathId: "climbing", drillId: "fences" };
   for (const parts of [
     [part, part],
     [part, part, part],

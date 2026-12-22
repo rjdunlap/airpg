@@ -91,7 +91,7 @@ it("blocks excess channel flow and repeated ongoing effects; wards absorb a real
       spells: { spell_windwall: { study: 10, familiarity: 0 } },
     };
     expect(go(s, { kind: "cast_spell", spellId: "spell_windwall" }).refusal).toMatch(/channels/);
-    const train = { kind: "train", pathId: "footing", drillId: "climbing", intensity: "hard" };
+    const train = { kind: "train", pathId: "footing", drillId: "hills", intensity: "hard" };
     const without = go(s, train);
     if (!without.events.some((e) => e.type === "injury")) continue;
     s.player.magic.guardUntil = 100000;

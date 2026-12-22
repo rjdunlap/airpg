@@ -163,7 +163,7 @@ describe("the awakening opening", () => {
 
   it("gates drills by ability: no heath runs on day one", () => {
     const s = start();
-    const r = go(s, { kind: "train", pathId: "footing", drillId: "heath_runs" });
+    const r = go(s, { kind: "train", pathId: "running", drillId: "heath_runs" });
     expect(r.refusal).toMatch(/beyond you for now/);
     expect(r.state.clock).toEqual(s.clock);
     expect(go(s, { kind: "train", pathId: "footing", drillId: "toddling" }).refusal).toBeUndefined();
@@ -197,12 +197,12 @@ describe("the awakening opening", () => {
     let s = start();
     s.schedule = [];
     s.player.paths.footing = { pathId: "footing", steps: tierThreshold(content.paths.footing!, 3), tier: 2, status: "active" };
-    const held = go(s, { kind: "train", pathId: "footing", drillId: "climbing" });
+    const held = go(s, { kind: "train", pathId: "footing", drillId: "hills" });
     expect(held.refusal).toMatch(/held at its threshold: must be at least 5 years old/);
     s = restUntilYear(held.state, 2);
     expect(s.player.age).toBe(5);
     expect(s.log.some((e) => e.type === "matured")).toBe(true);
-    const later = go(s, { kind: "train", pathId: "footing", drillId: "climbing" });
+    const later = go(s, { kind: "train", pathId: "footing", drillId: "hills" });
     expect(later.state.player.paths.footing!.tier).toBe(3);
   });
 

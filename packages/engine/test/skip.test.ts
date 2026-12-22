@@ -12,9 +12,9 @@ const summary = (r: ReturnType<typeof go>) => r.events.find((e) => e.type === "t
 describe("optional time skips", () => {
   it("skips a week, puts the first choice first and ends on a morning", () => {
     let s = go(start(), { kind: "free", description: "look around", minutes: 90 }).state;
-    const r = go(s, { kind: "skip", focus: ["footing", "climbing", "singing"], weeks: 1 });
+    const r = go(s, { kind: "skip", focus: ["footing", "walking", "singing"], weeks: 1 });
     expect(r.refusal).toBeUndefined();
-    // Climbing is Walking's drill, so it counts once.
+    // Both names mean Walking, so it counts once.
     const { sessions, days } = summary(r);
     expect(Object.keys(sessions).sort()).toEqual(["everyday_singing", "footing"]);
     expect(sessions.footing).toBeGreaterThan(sessions.everyday_singing!);
