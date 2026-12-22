@@ -2,7 +2,7 @@ import { applyBirthProfile } from "./birth.js";
 import { everydayPath } from "./everyday.js";
 import type { Content } from "./content.js";
 import type { Character, Clock, GameState } from "./types.js";
-import { DAILY_EFFORT, tierThreshold, checkGates } from "./progression.js";
+import { tierThreshold, checkGates } from "./progression.js";
 import type { World } from "./world.js";
 import { toSlotIndex } from "./calendar.js";
 
@@ -51,7 +51,6 @@ export function learners(w: World, content: Content, clock: Clock, seed: number)
       achievements: [],
       examsPassed: [],
       mentorApprovals: [],
-      effort: DAILY_EFFORT,
       injuredSlots: 0,
       flags: [],
     };

@@ -21,7 +21,7 @@ starts:
     clock: { year: 1, term: 1, week: 1, day: 0, slot: 0 }
     location: fenwick_house
     stats: { body: 4, mana: 6, mind: 22, spirit: 10, presence: 4 }
-    needs: { hunger: 70, fatigue: 20 }  # three days of fever: hungry, slept out but a little weak; the broth is coming
+    needs: { hunger: 70, physical: 20, mental: 0 }  # three days of fever: hungry, slept out but a little weak; the broth is coming
     flags: [memories_clear]
     paths: {}                 # Walking and Speech are found on the first day by doing them, dormant until made active
   - id: cradle

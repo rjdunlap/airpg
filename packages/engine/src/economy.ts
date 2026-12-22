@@ -1,3 +1,4 @@
+import { spent } from "./needs.js";
 import { toSlotIndex } from "./calendar.js";
 import type { Character, GameState, PathDef } from "./types.js";
 import type { Emit } from "./relationships.js";
@@ -51,7 +52,7 @@ export function earnExamMerits(c: Character, def: EconomyDef | undefined, emit: 
 export function taskAvailable(s: GameState, def: TaskDef, service: boolean) {
   const c = s.player;
   const now = toSlotIndex(s.clock);
-  if (!earnedTier(c, def.pathId, def.minTier) || c.effort < 1 || c.injuredSlots > 0) return false;
+  if (!earnedTier(c, def.pathId, def.minTier) || spent(c) || c.injuredSlots > 0) return false;
   if (service) return enrolled(c) && c.economy?.lastServiceWeek !== Math.floor(now / 21);
   return !enrolled(c) && (c.age ?? 0) >= 8 && c.economy?.lastWorkDay !== Math.floor(now / 3);
 }
@@ -61,7 +62,6 @@ export function doTask(s: GameState, def: EconomyDef, taskId: string, service: b
   const c = s.player;
   const e = wallet(c);
   const now = toSlotIndex(s.clock);
-  c.effort--;
   if (service) {
     e.lastServiceWeek = Math.floor(now / 21);
     e.merits += def.serviceReward;

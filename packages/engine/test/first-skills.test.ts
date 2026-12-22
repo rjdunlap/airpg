@@ -42,7 +42,7 @@ describe("finding the first skills", () => {
     const train = { kind: "practice", activity: "walking" };
     let s = go(start(), train).state;
     expect(s.player.paths).toEqual({ footing: waiting("footing") });
-    expect(s.player.effort).toBe(4);
+    expect(s.practice).toEqual({}); // finding it is not a training session
     expect(go(s, train).refusal).toMatch(/Make it active first/);
     const active = go(s, { kind: "reactivate_path", pathId: "footing" }).state;
     expect(toSlotIndex(active.clock)).toBe(toSlotIndex(s.clock));

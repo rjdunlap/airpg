@@ -1,7 +1,7 @@
 // Brings older saves up to the current ruleset, one step at a time.
 //   10 to 11: the 252-day year became a full-length one.
-//   11 to 13: Letters split into Speech (spoken) and Letters (written).
-//   (12 is reserved for the exhaustion rules, in a separate change.)
+//   11 to 12: the daily effort count and single fatigue number became physical and mental exhaustion.
+//   12 to 13: Letters split into Speech (spoken) and Letters (written).
 import { oldSlotIndex, toSlotIndex } from "./calendar.js";
 import { activityId } from "./everyday.js";
 import { grownSpeech } from "./students.js";
@@ -31,6 +31,15 @@ function lengthenYear(s: GameState, world: CompiledWorld["world"]): void {
   const dates = new Map(world.events.map((e) => [e.id, e.at]));
   s.schedule = s.schedule.map((e) => ({ ...e, at: { ...(dates.get(e.id) ?? e.at) } }));
   s.shortYearsUntil = { ...s.clock };
+}
+
+function exhaustion(s: GameState): void {
+  for (const c of [s.player, ...Object.values(s.offscreen?.learners ?? {}).map((l) => l.character)]) {
+    const old = c as typeof c & { effort?: number; needs?: { fatigue?: number } };
+    delete old.effort;
+    if (old.needs && old.needs.fatigue !== undefined)
+      c.needs = { hunger: old.needs.hunger, physical: old.needs.fatigue, mental: old.needs.fatigue };
+  }
 }
 
 /** The old Letters taught speech up to tier III and reading after that, so its progress becomes
@@ -68,10 +77,11 @@ function splitSpeech(s: GameState): void {
 /** Returns the save ready for `compiled`, or unchanged if there is nothing to convert. */
 export function migrateSave(saved: GameState, compiled: CompiledWorld): GameState {
   const { world, content } = compiled;
-  const from = [10, 11].find((v) => saved.ruleset === `${world.id}@${v}`);
+  const from = [10, 11, 12].find((v) => saved.ruleset === `${world.id}@${v}`);
   if (!from || content.id !== `${world.id}@13`) return saved;
   const s = structuredClone(saved);
   if (from < 11) lengthenYear(s, world);
+  if (from < 12) exhaustion(s);
   splitSpeech(s);
   for (const { character: c } of Object.values(s.offscreen?.learners ?? {})) if (!c.paths.speech && (c.age ?? 0) >= 4) c.paths.speech = grownSpeech(content);
   s.ruleset = content.id;

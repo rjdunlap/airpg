@@ -21,7 +21,7 @@ import {
 } from "../src/index.js";
 
 // The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
-const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, physical: 0, mental: 0 }; return s; };
 
 const WORLD_DIR = fileURLToPath(new URL("../../../content/world", import.meta.url));
 const compiled = loadWorld(WORLD_DIR);

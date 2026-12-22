@@ -5,7 +5,7 @@ import { loadWorld } from "../src/load.js";
 import { newGameFromWorld, resolve, toSlotIndex, type GameState } from "../src/index.js";
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
-const start = () => { const s = settled(newGameFromWorld(game, { seed: 5 })); s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const start = () => { const s = settled(newGameFromWorld(game, { seed: 5 })); s.player.needs = { hunger: 0, physical: 0, mental: 0 }; return s; };
 const go = (s: GameState, intent: unknown) => resolve(s, intent, game.content);
 const summary = (r: ReturnType<typeof go>) => r.events.find((e) => e.type === "time_skipped")!.payload as { days: number; sessions: Record<string, number>; interrupted?: string };
 
@@ -91,7 +91,7 @@ describe("sleep and hunger", () => {
       const r = go(evening(), { kind: "sleep", minutes });
       expect(r.state.clock).toMatchObject({ day: 1, slot: 0 });
       expect(r.state.clock.minute).toBeUndefined();
-      expect(r.state.player.needs!.fatigue).toBe(0);
+      expect(r.state.player.needs!.physical).toBe(0);
     }
   });
   it("a long sleep from the afternoon also stops at morning, and a short evening nap doesn't", () => {
@@ -101,7 +101,7 @@ describe("sleep and hunger", () => {
     expect(go(evening(), { kind: "sleep", minutes: 45 }).state.clock).toMatchObject({ day: 0, slot: 2, minute: 45 });
   });
   it("sleep never makes you more tired", () => {
-    expect(go(start(), { kind: "sleep", minutes: 60 }).state.player.needs!.fatigue).toBe(0);
+    expect(go(start(), { kind: "sleep", minutes: 60 }).state.player.needs!.physical).toBe(0);
   });
   it("a hard morning of timed training leaves you Hungry before the noon meal", () => {
     let s = start();

@@ -5,7 +5,7 @@ import { loadWorld } from "../src/load.js";
 import { compileWorld, newGameFromWorld, resolve, tierThreshold, toSlotIndex } from "../src/index.js";
 
 // The opening wakes the player hungry and tired after the fever; these tests start fed and rested.
-const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, fatigue: 0 }; return s; };
+const rested = <T extends { player: { needs?: unknown } }>(s: T) => { s.player.needs = { hunger: 0, physical: 0, mental: 0 }; return s; };
 
 const game = loadWorld(fileURLToPath(new URL("../../../content/world", import.meta.url)));
 const climb = { kind: "train", pathId: "climbing", drillId: "paced_climb" };
@@ -20,14 +20,15 @@ function start(tier = 2) {
   s.player.paths.breath = { pathId: "breath", tier: 0, status: "active", steps: 0 };
   return s;
 }
-it("splits at 65% using one roll, slot and effort, and shares repeat counters with solo practice", () => {
+it("splits at 65% using one roll, slot and load, and shares repeat counters with solo practice", () => {
   const s = start();
   const r = resolve(s, climb, game.content);
   const events = r.events.filter((e) => e.type === "training").map((e) => e.payload);
   expect(events).toHaveLength(2);
   expect(events[0]!.roll).toBe(events[1]!.roll);
   expect(events.map((e) => e.steps)).toEqual([Math.round((6 * 0.65) / 1.06), Math.round((4 * 0.65) / 1.06)]);
-  expect(r.state.player.effort).toBe(3);
+  // One session's load, split evenly between the body and the mind, plus a morning awake.
+  expect(r.state.player.needs).toMatchObject({ physical: 28, mental: 28 });
   expect(r.state.rngCalls).toBe(1);
   expect(toSlotIndex(r.state.clock)).toBe(1);
   const next = resolve(r.state, { ...climb, drillId: "fences" }, game.content);
@@ -69,7 +70,7 @@ it("rejects arbitrary chains, self-pairs and missing drills", () => {
   }
 });
 
-it("stops a montage at the secondary threshold and charges hard effort once", () => {
+it("stops a montage at the secondary threshold and charges a hard session once", () => {
   const s = start();
   s.player.achievements.push("steps_again");
   s.player.paths.breath = { pathId: "breath", status: "active", tier: 2, steps: 74 };
@@ -78,5 +79,5 @@ it("stops a montage at the secondary threshold and charges hard effort once", ()
   expect(r.events.at(-1)?.payload.stopReason).toMatch(/bottleneck/);
   const hard = resolve(s, { ...climb, intensity: "hard" }, game.content);
   expect(hard.state.rngCalls).toBe(2);
-  expect(hard.state.player.effort).toBe(2);
+  expect(hard.state.player.needs).toMatchObject({ physical: 41, mental: 41 });
 });
