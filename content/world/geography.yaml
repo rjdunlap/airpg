@@ -1,5 +1,7 @@
 # Regions and locations. `parent` builds the place tree. Ids are referenced by NPCs,
 # schedules and the opening; the loader rejects unknown ids.
+# `text` is public and reaches the narrator (packages/dm/src/setting.ts); put anything hidden in
+# `private`, which never does. `topics` are extra words a player might use to ask about a place.
 regions:
   - id: lake_country
     name: The Lake Country
@@ -36,6 +38,7 @@ regions:
 
   - id: the_hollow
     name: The Hollow
+    topics: [south, moor, waste, hollowkin, monster, monsters]
     text: >
       The ruin of the Sarethi empire, south of the March. Time runs wrong there: a day inside
       can be an hour or a week outside. Grey dust, still rivers, cities frozen mid-collapse.
@@ -74,7 +77,7 @@ locations:
 
   # --- Capitals and the academy ------------------------------------------------------------
   - { id: sollen, name: Sollen, region: arvenne, kind: city, text: "Capital of Arvenne on the River Ves. The Great Bell, the royal palace, the Lampfaith cathedral of the Hours." }
-  - { id: cathedral_hours, name: The Cathedral of the Hours, parent: sollen, kind: shrine, text: "Seat of the Hierarch. Beneath it, the Quiet Choir keeps its cloister." }
+  - { id: cathedral_hours, name: The Cathedral of the Hours, parent: sollen, kind: shrine, text: "Seat of the Hierarch, who leads the Lampfaith.", private: "Beneath it, the Quiet Choir keeps its cloister." }
   - { id: varossa, name: Varossa, region: tessaline_coast, kind: city, text: "Largest city of the Tessaline League: canals, banks, the Exchange, the Saltash counting house." }
   - { id: kaer_dun, name: Kaer Dun, region: kaer_vael, kind: city, text: "Moot-seat of the Holds, carved into a cliff above a glacier lake." }
 

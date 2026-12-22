@@ -13,6 +13,7 @@ import type { Model } from "./claude.js";
 
 export * from "./claude.js";
 export * from "./cards.js";
+export * from "./setting.js";
 export * from "./dream.js";
 export * from "./loop.js";
 

@@ -59,3 +59,26 @@ it("rejects invalid targets and undated portents", () => {
   expect(errors).toMatch(/portent/);
   expect(errors).toMatch(/project/);
 });
+
+it("turns public portents into news two days later, told once, and keeps the rest hidden", () => {
+  const s = start();
+  s.clock.year = 4; // 1191: the king falls ill and sheep go missing
+  let now = rest(s);
+  const told = () => now.log.filter((e) => e.type === "village_news").map((e) => String(e.payload.text));
+  expect(now.offscreen!.rumors!.map((r) => r.text).join()).toMatch(/king is ill/);
+  expect(told()).toEqual([]);
+  for (let i = 0; i < 12; i++) now = rest(now);
+  expect(told()).toHaveLength(2);
+  expect(told().join(" ")).toMatch(/king is ill.*sheep|sheep.*king is ill/i);
+  expect(now.offscreen!.rumors).toEqual([]);
+  expect(told().join(" ")).not.toMatch(/flicker/);
+});
+
+it("tells several items after a long stretch, and never marks a secret portent public", () => {
+  const s = start();
+  s.clock.year = 4;
+  const after = rest(s, 2);
+  expect(after.log.filter((e) => e.type === "village_news")).toHaveLength(2);
+  const spoken = Object.values(game.world.portents).flat().map((p) => p.public ?? "").join(" ");
+  expect(spoken).not.toMatch(/Choir|Court|Listener|Unmoored|echo/);
+});

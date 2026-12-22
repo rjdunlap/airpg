@@ -8,7 +8,7 @@ import { activityId, activityDrill, siblingPractice, withEveryday } from "./ever
 import { makeProject, parseProject, preparedRoll, validWorkId, workFor, type Creation } from "./projects.js";
 import { attempt, invite, takeMove, remainingActions } from "./encounters.js";
 import { decide, options, finishRepairs } from "./decisions.js";
-import { tickWorld } from "./worldTick.js";
+import { tellNews, tickWorld } from "./worldTick.js";
 import { socializeOffscreen } from "./npcBonds.js";
 // The turn resolver: validate -> resolve -> commit. Pure function of (state, intent, ruleset).
 // The narrator receives the TurnResult and describes it; it cannot change it.
@@ -906,6 +906,9 @@ export function resolve(input: GameState, rawIntent: Intent | unknown, content: 
   if (intent.kind === "practice") ids.push(activityId(intent.activity)!);
   const t = new Turn(structuredClone(input), withEveryday(content, ids));
   const result = dispatch(t, intent, opts.proposals ?? []);
+  // News reaches the player between scenes, one item a turn, or a few after a long stretch.
+  if (!result.refusal && !result.state.pending && !["attend", "sleep"].includes(intent.kind))
+    tellNews(t.s, ["montage", "routine"].includes(intent.kind) ? 3 : 1, t.emit.bind(t));
   result.state.revision++;
   // Hand back copies so callers can't mutate the committed log through the event list.
   return { ...result, events: structuredClone(result.events) };

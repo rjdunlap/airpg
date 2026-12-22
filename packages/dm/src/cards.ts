@@ -63,6 +63,8 @@ export function card(world: World, s: GameState, id: string) {
 }
 
 export interface Recall {
+  /** Where the player is and the public facts that bear on this turn (setting.ts). */
+  world?: import("./setting.js").Setting;
   recap?: string;
   recent?: string[];
   snippets?: string[];
@@ -83,8 +85,10 @@ export function assemble(system: string, tool: Tool, core: object, memory: Recal
   let opening = "";
   const continuity = memory.continuity ?? [];
   const direction = memory.direction ?? [];
-  const pack = () => ({ system, tool, data: JSON.stringify({ core, continuity, direction, opening, recent, recap, snippets }) });
+  let world = memory.world;
+  const pack = () => ({ system, tool, data: JSON.stringify({ core, ...(world ? { world } : {}), continuity, direction, opening, recent, recap, snippets }) });
   const fits = () => Buffer.byteLength(JSON.stringify(pack())) <= 40_000;
+  if (!fits()) world = undefined;
   if (!fits()) throw new Error("Mandatory context exceeds budget");
   opening = memory.opening ?? "";
   if (!fits()) opening = "";

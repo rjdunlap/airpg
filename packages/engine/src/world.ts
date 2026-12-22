@@ -603,11 +603,11 @@ export function compileWorld(raw: RawWorld): CompiledWorld {
       const year = p.year ?? p.not_before;
       const at = isInt(year) && clockOf({ year: clockYearOfWorld(year), term: p.term ?? 1, week: p.week ?? 1, day: p.day ?? 0, slot: p.slot ?? 0 });
       if (!at || !str(p.text) || toSlotIndex(at) <= (steps.at(-1)?.at ?? -Infinity) ||
-          ["requires","unless","flag"].some(k=>p[k] !== undefined && !str(p[k]))) {
+          ["requires","unless","flag","public"].some(k=>p[k] !== undefined && !str(p[k]))) {
         err("Invalid or unordered portent in " + id);
         continue;
       }
-      steps.push({at: toSlotIndex(at), text: String(p.text), requires: str(p.requires), unless: str(p.unless), flag: str(p.flag)});
+      steps.push({at: toSlotIndex(at), text: String(p.text), ...(str(p.public) ? { public: str(p.public) } : {}), requires: str(p.requires), unless: str(p.unless), flag: str(p.flag)});
     }
     portents[id] = steps;
     for (const d of arr(f.dangers)) if (d.faction && !factions[String(d.faction)]) err(`front ${String(f.id)}: unknown faction ${String(d.faction)}`);
